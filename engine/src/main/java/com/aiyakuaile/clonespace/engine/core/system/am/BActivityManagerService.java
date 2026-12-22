@@ -16,9 +16,11 @@ import java.util.List;
 import java.util.Map;
 
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager;
 import com.aiyakuaile.clonespace.engine.core.system.BProcessManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.ISystemService;
 import com.aiyakuaile.clonespace.engine.core.system.ProcessRecord;
+import com.aiyakuaile.clonespace.engine.core.system.notification.BNotificationManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.pm.BPackageManagerService;
 import com.aiyakuaile.clonespace.engine.entity.AppConfig;
 import com.aiyakuaile.clonespace.engine.entity.UnbindRecord;
@@ -49,6 +51,16 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
     @Override
     public ComponentName startService(Intent intent, String resolvedType, boolean requireForeground, int userId) {
         UserSpace userSpace = getOrCreateSpaceLocked(userId);
+        ResolveInfo resolveInfo = mPms.resolveService(intent, 0, resolvedType, userId);
+        if (resolveInfo != null && resolveInfo.serviceInfo != null) {
+            String targetPkg = resolveInfo.serviceInfo.packageName;
+            if (!requireForeground
+                    && !AppPolicyManager.isBackgroundRunAllowed(userId, targetPkg)
+                    && !userSpace.mStack.hasActiveActivity(userId, targetPkg)) {
+                Slog.d(TAG, "Blocked background startService for " + targetPkg + " in space " + userId);
+                return null;
+            }
+        }
         synchronized (userSpace.mActiveServices) {
             userSpace.mActiveServices.startService(intent, resolvedType, requireForeground, userId);
         }
@@ -365,6 +377,26 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
             mUserSpace.put(userId, userSpace);
             return userSpace;
         }
+    }
+
+    @Override
+    public int killAllByUserId(int userId) {
+        return BProcessManagerService.get().killAllByUserId(userId);
+    }
+
+    @Override
+    public int killAllRunning() {
+        return BProcessManagerService.get().killAllRunning();
+    }
+
+    @Override
+    public int getRunningProcessCount(int userId) {
+        return BProcessManagerService.get().getRunningProcessCount(userId);
+    }
+
+    @Override
+    public void cancelPackageNotifications(String packageName, int userId) {
+        BNotificationManagerService.get().cancelActiveNotifications(packageName, userId);
     }
 
     @Override

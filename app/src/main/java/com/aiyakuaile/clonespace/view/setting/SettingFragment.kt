@@ -32,6 +32,8 @@ class SettingFragment : PreferenceFragmentCompat() {
 
     private var pendingLockAction: String? = null
     private var logStatsRefresh: (() -> Unit)? = null
+    private var deviceProfileRefresh: (() -> Unit)? = null
+    private var ramCleanerRefresh: (() -> Unit)? = null
 
     private val lockLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -48,8 +50,10 @@ class SettingFragment : PreferenceFragmentCompat() {
 
     override fun onResume() {
         super.onResume()
-        // Log sizes may have changed while this page was in the back stack.
+        // Log sizes, device profile, and live running count may have changed while away.
         logStatsRefresh?.invoke()
+        deviceProfileRefresh?.invoke()
+        ramCleanerRefresh?.invoke()
     }
 
     override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
@@ -130,12 +134,12 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun iconTileBackground(key: String?): Int = when (key) {
-        "device_profile_regenerate", "app_lock_change", "check_update", "log_clear_all_spaces" ->
+        "device_profile_regenerate", "device_profile_editor", "app_lock_change", "check_update", "log_clear_all_spaces" ->
             R.drawable.bg_set_icon_violet
         "app_lock_biometric", "gms_enable", "disable_flag_secure" ->
             R.drawable.bg_set_icon_blue
-        "root_hide" -> R.drawable.bg_set_icon_green
-        "daemon_enable" -> R.drawable.bg_set_icon_orange
+        "root_hide", "one_key_repair" -> R.drawable.bg_set_icon_green
+        "daemon_enable", "ram_cleaner" -> R.drawable.bg_set_icon_orange
         else -> R.drawable.bg_set_icon_indigo
     }
 
@@ -145,6 +149,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         initGms()
         initLogManagement()
         initDeviceProfile()
+        initMaintenance()
         initAppLock()
         initAbout()
 
@@ -288,9 +293,14 @@ class SettingFragment : PreferenceFragmentCompat() {
                 profile.androidId.take(8)
             )
         }
+        deviceProfileRefresh = { refresh() }
         refresh()
         profilePreference.setOnPreferenceClickListener {
             showDeviceModelPicker(userId) { refresh() }
+            true
+        }
+        findPreference<Preference>("device_profile_editor")?.setOnPreferenceClickListener {
+            DeviceProfileEditorActivity.startForSpace(requireContext(), userId)
             true
         }
         val regeneratePreference: Preference = findPreference("device_profile_regenerate")!!
@@ -305,6 +315,126 @@ class SettingFragment : PreferenceFragmentCompat() {
                 }
                 negativeButton(res = R.string.cancel)
             }
+            true
+        }
+    }
+
+    private fun initMaintenance() {
+        val userId = arguments?.getInt(SettingActivity.EXTRA_USER_ID, 0) ?: 0
+        val ramPref = findPreference<Preference>("ram_cleaner")
+        val repairPref = findPreference<Preference>("one_key_repair")
+
+        fun refreshRam() {
+            if (ramPref == null) return
+            thread {
+                val spaceRunning = try {
+                    CloneSpaceCore.get().getRunningProcessCount(userId)
+                } catch (_: Throwable) {
+                    0
+                }
+                val totalRunning = try {
+                    CloneSpaceCore.get().getRunningProcessCount(-1)
+                } catch (_: Throwable) {
+                    0
+                }
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    ramPref.summary = getString(
+                        R.string.ram_cleaner_summary,
+                        spaceRunning,
+                        totalRunning
+                    )
+                }
+            }
+        }
+        ramCleanerRefresh = { refreshRam() }
+        refreshRam()
+
+        ramPref?.setOnPreferenceClickListener {
+            thread {
+                val spaceRunning = try {
+                    CloneSpaceCore.get().getRunningProcessCount(userId)
+                } catch (_: Throwable) {
+                    0
+                }
+                val totalRunning = try {
+                    CloneSpaceCore.get().getRunningProcessCount(-1)
+                } catch (_: Throwable) {
+                    0
+                }
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    val options = arrayOf(
+                        getString(
+                            R.string.ram_cleaner_option_space,
+                            getString(R.string.space_name, userId + 1),
+                            spaceRunning
+                        ),
+                        getString(R.string.ram_cleaner_option_all, totalRunning)
+                    )
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.ram_cleaner_title)
+                        .setItems(options) { _, which ->
+                            thread {
+                                val killed = try {
+                                    if (which == 0) {
+                                        CloneSpaceCore.get().killAllApps(userId)
+                                    } else {
+                                        CloneSpaceCore.get().killAllAppsAllSpaces()
+                                    }
+                                } catch (_: Throwable) {
+                                    0
+                                }
+                                activity?.runOnUiThread {
+                                    if (!isAdded) return@runOnUiThread
+                                    if (killed > 0) {
+                                        toast(getString(R.string.ram_cleaner_done, killed))
+                                    } else {
+                                        toast(R.string.ram_cleaner_none)
+                                    }
+                                    refreshRam()
+                                }
+                            }
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+            }
+            true
+        }
+
+        repairPref?.setOnPreferenceClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.one_key_repair_title)
+                .setMessage(
+                    getString(
+                        R.string.one_key_repair_space_confirm,
+                        getString(R.string.space_name, userId + 1)
+                    )
+                )
+                .setPositiveButton(R.string.done) { _, _ ->
+                    repairPref.isEnabled = false
+                    toast(R.string.one_key_repair_running)
+                    thread {
+                        val report = CloneSpaceCore.get().repairSpace(userId)
+                        activity?.runOnUiThread {
+                            if (!isAdded) return@runOnUiThread
+                            repairPref.isEnabled = true
+                            toast(
+                                getString(
+                                    R.string.one_key_repair_space_done,
+                                    report.appsRepaired,
+                                    LogCapture.formatSize(report.bytesCleared),
+                                    report.apksFixed,
+                                    report.libsExtracted
+                                )
+                            )
+                            refreshRam()
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
             true
         }
     }

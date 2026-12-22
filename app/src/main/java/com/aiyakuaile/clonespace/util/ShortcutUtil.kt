@@ -69,7 +69,8 @@ object ShortcutUtil {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
             .putExtra("pkg", info.packageName)
             .putExtra("userId", userID)
-        val iconBitmap = renderIcon(context, info.icon)
+        val resolvedIcon = CloneCustomization.resolveIcon(context, userID, info.packageName, info.icon)
+        val iconBitmap = renderIcon(context, resolvedIcon)
 
         val shortcutManager = context.getSystemService(ShortcutManager::class.java)
         val shortcutId = info.packageName + "_" + userID

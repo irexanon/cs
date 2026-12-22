@@ -44,12 +44,37 @@ public class BLocation implements Parcelable {
         return mLongitude;
     }
 
+    public double getAltitude() {
+        return mAltitude;
+    }
+
+    public float getSpeed() {
+        return mSpeed;
+    }
+
+    public float getBearing() {
+        return mBearing;
+    }
+
+    public float getAccuracy() {
+        return mAccuracy;
+    }
+
     public BLocation() {
     }
 
     public BLocation(double latitude, double mLongitude) {
         this.mLatitude = latitude;
         this.mLongitude = mLongitude;
+    }
+
+    public BLocation(double latitude, double longitude, double altitude, float speed, float bearing, float accuracy) {
+        this.mLatitude = latitude;
+        this.mLongitude = longitude;
+        this.mAltitude = altitude;
+        this.mSpeed = speed;
+        this.mBearing = bearing;
+        this.mAccuracy = accuracy;
     }
 
     public BLocation(Parcel in) {

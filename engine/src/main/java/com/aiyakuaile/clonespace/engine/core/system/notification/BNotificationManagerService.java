@@ -23,6 +23,7 @@ import black.android.app.NotificationChannelContext;
 import black.android.app.NotificationChannelGroupContext;
 import black.android.app.NotificationOContext;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager;
 import com.aiyakuaile.clonespace.engine.core.system.BProcessManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.ISystemService;
 import com.aiyakuaile.clonespace.engine.core.system.ProcessRecord;
@@ -171,6 +172,9 @@ public class BNotificationManagerService extends IBNotificationManagerService.St
         ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
         if (processByPid == null)
             return;
+        if (AppPolicyManager.isNotificationMuted(userId, processByPid.getPackageName())) {
+            return;
+        }
         int notificationId = getNotificationId(userId, id, processByPid.getPackageName());
 
         if (BuildCompat.isOreo()) {
@@ -269,6 +273,16 @@ public class BNotificationManagerService extends IBNotificationManagerService.St
             mRealNotificationManager.cancel(id);
         }
         removeNotificationRecord(packageName, userId);
+    }
+
+    public void cancelActiveNotifications(String packageName, int userId) {
+        NotificationRecord notificationRecord = getNotificationRecord(packageName, userId);
+        synchronized (notificationRecord.mIds) {
+            for (Integer id : notificationRecord.mIds) {
+                mRealNotificationManager.cancel(id);
+            }
+            notificationRecord.mIds.clear();
+        }
     }
 
     private String getBlackChannelId(String channelId, int userId) {

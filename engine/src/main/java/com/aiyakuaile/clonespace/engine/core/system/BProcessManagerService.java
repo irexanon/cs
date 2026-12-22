@@ -305,6 +305,74 @@ public class BProcessManagerService implements ISystemService {
         }
     }
 
+    /** Kills all running clone processes belonging to a specific space and returns how many were stopped. */
+    public int killAllByUserId(int userId) {
+        int killed = 0;
+        synchronized (mProcessLock) {
+            List<ProcessRecord> toKill = new ArrayList<>();
+            synchronized (mPidsSelfLocked) {
+                for (ProcessRecord record : mPidsSelfLocked) {
+                    if (record.userId == userId) {
+                        toKill.add(record);
+                    }
+                }
+            }
+            for (ProcessRecord record : toKill) {
+                record.kill();
+                Map<String, ProcessRecord> map = mProcessMap.get(record.buid);
+                if (map != null) {
+                    map.remove(record.processName);
+                    if (map.isEmpty()) {
+                        mProcessMap.remove(record.buid);
+                    }
+                }
+                synchronized (mPidsSelfLocked) {
+                    mPidsSelfLocked.remove(record);
+                }
+                removeProc(record);
+                BNotificationManagerService.get().deletePackageNotification(record.getPackageName(), record.userId);
+                killed++;
+            }
+        }
+        return killed;
+    }
+
+    /** Kills all running clone processes across all spaces and returns how many were stopped. */
+    public int killAllRunning() {
+        int killed = 0;
+        synchronized (mProcessLock) {
+            List<ProcessRecord> toKill;
+            synchronized (mPidsSelfLocked) {
+                toKill = new ArrayList<>(mPidsSelfLocked);
+                mPidsSelfLocked.clear();
+            }
+            mProcessMap.clear();
+            for (ProcessRecord record : toKill) {
+                record.kill();
+                removeProc(record);
+                BNotificationManagerService.get().deletePackageNotification(record.getPackageName(), record.userId);
+                killed++;
+            }
+        }
+        return killed;
+    }
+
+    /** Counts live guest processes for a specific userId, or all spaces if userId < 0. */
+    public int getRunningProcessCount(int userId) {
+        int count = 0;
+        synchronized (mPidsSelfLocked) {
+            for (ProcessRecord record : mPidsSelfLocked) {
+                if (userId >= 0 && record.userId != userId) {
+                    continue;
+                }
+                if (record.bActivityThread != null && record.bActivityThread.asBinder().isBinderAlive()) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
     public List<ProcessRecord> getPackageProcessAsUser(String packageName, int userId) {
         synchronized (mProcessMap) {
             int buid = BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));

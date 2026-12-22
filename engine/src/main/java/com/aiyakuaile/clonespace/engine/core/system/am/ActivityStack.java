@@ -30,6 +30,7 @@ import black.android.app.BRActivityManagerNative;
 import black.android.app.BRIActivityManager;
 import black.com.android.internal.BRRstyleable;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager;
 import com.aiyakuaile.clonespace.engine.core.system.BProcessManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.ProcessRecord;
 import com.aiyakuaile.clonespace.engine.core.system.pm.BPackageManagerService;
@@ -601,7 +602,28 @@ public class ActivityStack {
         }
     }
 
+    public boolean hasActiveActivity(int userId, String packageName) {
+        if (packageName == null || packageName.isEmpty()) {
+            return false;
+        }
+        synchronized (mTasks) {
+            for (TaskRecord task : mTasks.values()) {
+                if (task.userId != userId) continue;
+                synchronized (task.activities) {
+                    for (ActivityRecord record : task.activities) {
+                        if (!record.finished && record.info != null
+                                && packageName.equals(record.info.packageName)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     public void onActivityDestroyed(int userId, IBinder token) {
+        String destroyedPkg = null;
         synchronized (mTasks) {
             synchronizeTasks();
             ActivityRecord activityRecord = findActivityRecordByToken(userId, token);
@@ -609,8 +631,21 @@ public class ActivityStack {
                 return;
             }
             activityRecord.finished = true;
+            if (activityRecord.info != null) {
+                destroyedPkg = activityRecord.info.packageName;
+            }
             Log.d(TAG, "onActivityDestroyed : " + activityRecord.component.toString());
             activityRecord.task.removeActivity(activityRecord);
+        }
+        if (destroyedPkg != null && !AppPolicyManager.isBackgroundRunAllowed(userId, destroyedPkg)) {
+            final String pkgToCheck = destroyedPkg;
+            mHandler.postDelayed(() -> {
+                if (!AppPolicyManager.isBackgroundRunAllowed(userId, pkgToCheck)
+                        && !hasActiveActivity(userId, pkgToCheck)) {
+                    Log.d(TAG, "Background run disabled; stopping " + pkgToCheck + " in space " + userId);
+                    BProcessManagerService.get().killPackageAsUser(pkgToCheck, userId);
+                }
+            }, 1500L);
         }
     }
 

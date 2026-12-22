@@ -33,6 +33,9 @@ class ListActivity : BaseActivity() {
 
     private var appList: List<InstalledAppBean> = ArrayList()
 
+    private var batchMode: Boolean = false
+    private val selectedPackages = LinkedHashSet<String>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
@@ -40,14 +43,64 @@ class ListActivity : BaseActivity() {
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.installed_app, true)
 
         mAdapter =
-                RVAdapter<InstalledAppBean>(this, ListAdapter())
+                RVAdapter<InstalledAppBean>(this, ListAdapter(selectedPackages) { batchMode })
                         .bind(viewBinding.recyclerView)
-                        .setItemClickListener { _, item, _ -> finishWithResult(item.packageName) }
+                        .setItemClickListener { _, item, _ ->
+                            if (batchMode) {
+                                toggleSelection(item.packageName)
+                            } else {
+                                finishWithResult(item.packageName)
+                            }
+                        }
+                        .setItemLongClickListener { _, item, _ ->
+                            if (!batchMode) {
+                                setBatchMode(true)
+                            }
+                            toggleSelection(item.packageName)
+                            true
+                        }
 
         viewBinding.recyclerView.layoutManager = LinearLayoutManager(this)
 
+        viewBinding.batchClearBtn.setOnClickListener {
+            selectedPackages.clear()
+            updateBatchBar()
+            mAdapter.notifyDataSetChanged()
+        }
+        viewBinding.batchCloneBtn.setOnClickListener {
+            if (selectedPackages.isNotEmpty()) {
+                finishWithBatchResult(ArrayList(selectedPackages))
+            }
+        }
+
         initSearchView()
         initViewModel()
+    }
+
+    private fun setBatchMode(enabled: Boolean) {
+        batchMode = enabled
+        if (!enabled) {
+            selectedPackages.clear()
+        }
+        invalidateOptionsMenu()
+        updateBatchBar()
+        mAdapter.notifyDataSetChanged()
+    }
+
+    private fun toggleSelection(packageName: String) {
+        if (!selectedPackages.add(packageName)) {
+            selectedPackages.remove(packageName)
+        }
+        updateBatchBar()
+        mAdapter.notifyDataSetChanged()
+    }
+
+    private fun updateBatchBar() {
+        viewBinding.batchBar.visibility = if (batchMode) android.view.View.VISIBLE else android.view.View.GONE
+        val count = selectedPackages.size
+        viewBinding.batchCountText.text = getString(R.string.batch_selected_count, count)
+        viewBinding.batchCloneBtn.isEnabled = count > 0
+        viewBinding.batchCloneBtn.alpha = if (count > 0) 1f else 0.45f
     }
 
     private fun initSearchView() {
@@ -110,26 +163,56 @@ class ListActivity : BaseActivity() {
     private fun finishWithResult(source: String) {
         intent.putExtra("source", source)
         setResult(Activity.RESULT_OK, intent)
-        val imm: InputMethodManager = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-        window.peekDecorView()?.run { imm.hideSoftInputFromWindow(windowToken, 0) }
+        hideKeyboard()
         finish()
     }
 
+    private fun finishWithBatchResult(sources: ArrayList<String>) {
+        intent.putStringArrayListExtra(EXTRA_SOURCES, sources)
+        setResult(Activity.RESULT_OK, intent)
+        hideKeyboard()
+        finish()
+    }
+
+    private fun hideKeyboard() {
+        val imm: InputMethodManager = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        window.peekDecorView()?.run { imm.hideSoftInputFromWindow(windowToken, 0) }
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.list_choose) {
-            openDocumentedResult.launch("application/vnd.android.package-archive")
+        when (item.itemId) {
+            R.id.list_multi_select -> {
+                setBatchMode(!batchMode)
+                return true
+            }
+            R.id.list_choose -> {
+                openDocumentedResult.launch("application/vnd.android.package-archive")
+                return true
+            }
+            android.R.id.home -> {
+                if (batchMode) {
+                    setBatchMode(false)
+                } else {
+                    finish()
+                }
+                return true
+            }
         }
-        return true
+        return super.onOptionsItemSelected(item)
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_list, menu)
-
+        menu?.findItem(R.id.list_multi_select)?.setTitle(
+            if (batchMode) R.string.cancel else R.string.batch_select
+        )
         return true
     }
 
 
     companion object {
+        const val EXTRA_SOURCES = "sources"
+
         fun start(context: Context) {
             val intent = Intent(context, ListActivity::class.java)
             context.startActivity(intent)

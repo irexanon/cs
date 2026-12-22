@@ -4,13 +4,18 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.preference.PreferenceManager
+import com.afollestad.materialdialogs.MaterialDialog
+import com.afollestad.materialdialogs.input.input
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.databinding.ActivityFakeLocationBinding
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager
 import com.aiyakuaile.clonespace.engine.entity.location.BLocation
 import com.aiyakuaile.clonespace.engine.fake.frameworks.BLocationManager
+import com.aiyakuaile.clonespace.util.LocationFavoritesStore
 import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.util.toast
 import com.aiyakuaile.clonespace.view.base.BaseActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -75,6 +80,7 @@ class FakeManagerActivity : BaseActivity() {
         setupMap()
         updateCoords()
         setupSearch()
+        setupMotionAndFavorites()
 
         viewBinding.saveButton.setOnClickListener {
             BLocationManager.setAppLocation(
@@ -90,6 +96,9 @@ class FakeManagerActivity : BaseActivity() {
             viewBinding.enableSwitch.isChecked = false
             attachSwitchListener()
             BLocationManager.setAppLocation(userId, packageName, false, null)
+            AppPolicyManager.setLocationRadiusMeters(userId, packageName, 0f)
+            AppPolicyManager.setLocationMoveMode(userId, packageName, AppPolicyManager.MOVE_STATIC)
+            updateMotionLabels()
             point = GeoPoint(DEFAULT_LAT, DEFAULT_LON)
             marker.position = point
             viewBinding.map.controller.setCenter(point)
@@ -97,6 +106,133 @@ class FakeManagerActivity : BaseActivity() {
             updateCoords()
             toast(getString(R.string.fake_location_cleared))
         }
+    }
+
+    private fun setupMotionAndFavorites() {
+        updateMotionLabels()
+        viewBinding.btnSaveFavorite.setOnClickListener { showSaveFavoriteDialog() }
+        viewBinding.btnFavorites.setOnClickListener { showFavoritesDialog() }
+        viewBinding.btnRadius.setOnClickListener { showRadiusPicker() }
+        viewBinding.btnMoveMode.setOnClickListener { showMoveModePicker() }
+    }
+
+    private fun updateMotionLabels() {
+        val radius = AppPolicyManager.getLocationRadiusMeters(userId, packageName).toInt()
+        viewBinding.btnRadius.text = if (radius <= 0) {
+            getString(R.string.fake_location_radius_off)
+        } else {
+            getString(R.string.fake_location_radius_fmt, radius)
+        }
+        val mode = AppPolicyManager.getLocationMoveMode(userId, packageName)
+        viewBinding.btnMoveMode.setText(
+            when (mode) {
+                AppPolicyManager.MOVE_WALK -> R.string.fake_location_mode_walk
+                AppPolicyManager.MOVE_DRIVE -> R.string.fake_location_mode_drive
+                else -> R.string.fake_location_mode_static
+            }
+        )
+    }
+
+    private fun showSaveFavoriteDialog() {
+        val defaultName = viewBinding.searchInput.text?.toString()?.trim().orEmpty()
+            .ifEmpty { String.format(Locale.US, "%.4f, %.4f", point.latitude, point.longitude) }
+        MaterialDialog(this).show {
+            title(res = R.string.fake_location_save_fav_title)
+            input(hintRes = R.string.fake_location_fav_name_hint, prefill = defaultName) { _, text ->
+                LocationFavoritesStore.add(this@FakeManagerActivity, text.toString(), point.latitude, point.longitude)
+                toast(R.string.fake_location_fav_saved)
+            }
+            positiveButton(res = R.string.done)
+            negativeButton(res = R.string.cancel)
+        }
+    }
+
+    private fun showFavoritesDialog() {
+        val favorites = LocationFavoritesStore.getAll(this)
+        if (favorites.isEmpty()) {
+            toast(R.string.fake_location_fav_empty)
+            return
+        }
+        val labels = favorites.map { fav ->
+            "${fav.name}\n${String.format(Locale.US, "%.5f, %.5f", fav.lat, fav.lon)}"
+        }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.fake_location_favorites)
+            .setItems(labels) { _, which ->
+                val chosen = favorites[which]
+                point = GeoPoint(chosen.lat, chosen.lon)
+                marker.position = point
+                viewBinding.map.controller.setCenter(point)
+                viewBinding.map.controller.setZoom(14.5)
+                viewBinding.map.invalidate()
+                updateCoords()
+                persistPointIfEnabled()
+                toast(getString(R.string.fake_location_fav_applied, chosen.name))
+            }
+            .setNeutralButton(R.string.fake_location_fav_manage) { _, _ ->
+                showDeleteFavoriteDialog(favorites)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showDeleteFavoriteDialog(favorites: List<LocationFavoritesStore.FavoriteLocation>) {
+        val names = favorites.map { it.name }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.fake_location_fav_delete_title)
+            .setItems(names) { _, which ->
+                LocationFavoritesStore.remove(this, favorites[which].id)
+                toast(R.string.remove_success)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showRadiusPicker() {
+        val values = floatArrayOf(0f, 15f, 50f, 200f, 500f, 1000f)
+        val labels = arrayOf(
+            getString(R.string.fake_location_radius_exact),
+            "±15 m",
+            "±50 m",
+            "±200 m",
+            "±500 m",
+            "±1000 m"
+        )
+        val current = AppPolicyManager.getLocationRadiusMeters(userId, packageName)
+        val checked = values.indexOfFirst { kotlin.math.abs(it - current) < 1f }.coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.fake_location_radius_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                AppPolicyManager.setLocationRadiusMeters(userId, packageName, values[which])
+                updateMotionLabels()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showMoveModePicker() {
+        val modes = intArrayOf(
+            AppPolicyManager.MOVE_STATIC,
+            AppPolicyManager.MOVE_WALK,
+            AppPolicyManager.MOVE_DRIVE
+        )
+        val labels = arrayOf(
+            getString(R.string.fake_location_mode_static_desc),
+            getString(R.string.fake_location_mode_walk_desc),
+            getString(R.string.fake_location_mode_drive_desc)
+        )
+        val current = AppPolicyManager.getLocationMoveMode(userId, packageName)
+        val checked = modes.indexOf(current).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.fake_location_mode_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                AppPolicyManager.setLocationMoveMode(userId, packageName, modes[which])
+                updateMotionLabels()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun attachSwitchListener() {

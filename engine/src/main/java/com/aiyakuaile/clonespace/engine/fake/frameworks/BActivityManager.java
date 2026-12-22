@@ -448,4 +448,51 @@ public class BActivityManager extends BlackManager<IBActivityManagerService> {
         }
         return -1;
     }
+
+    public int killAllByUserId(int userId) {
+        try {
+            IBActivityManagerService service = getService();
+            if (service != null) {
+                return service.killAllByUserId(userId);
+            }
+        } catch (RemoteException e) {
+            Slog.w(TAG, "killAllByUserId failed", e);
+        }
+        return 0;
+    }
+
+    public int killAllRunning() {
+        try {
+            IBActivityManagerService service = getService();
+            if (service != null) {
+                return service.killAllRunning();
+            }
+        } catch (RemoteException e) {
+            Slog.w(TAG, "killAllRunning failed", e);
+        }
+        return 0;
+    }
+
+    public int getRunningProcessCount(int userId) {
+        try {
+            IBActivityManagerService service = getService();
+            if (service != null) {
+                return service.getRunningProcessCount(userId);
+            }
+        } catch (RemoteException e) {
+            Slog.w(TAG, "getRunningProcessCount failed", e);
+        }
+        return 0;
+    }
+
+    public void cancelPackageNotifications(String packageName, int userId) {
+        try {
+            IBActivityManagerService service = getService();
+            if (service != null) {
+                service.cancelPackageNotifications(packageName, userId);
+            }
+        } catch (RemoteException e) {
+            Slog.w(TAG, "cancelPackageNotifications failed", e);
+        }
+    }
 }

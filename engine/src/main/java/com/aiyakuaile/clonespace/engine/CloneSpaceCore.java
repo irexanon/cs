@@ -43,8 +43,10 @@ import com.aiyakuaile.clonespace.engine.core.device.DeviceProfile;
 import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
 import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager;
 import com.aiyakuaile.clonespace.engine.core.system.DaemonService;
 import com.aiyakuaile.clonespace.engine.core.system.ServiceManager;
+import com.aiyakuaile.clonespace.engine.core.system.pm.CloneRepairManager;
 import com.aiyakuaile.clonespace.engine.core.system.user.BUserHandle;
 import com.aiyakuaile.clonespace.engine.core.system.user.BUserInfo;
 import com.aiyakuaile.clonespace.engine.entity.pm.InstallOption;
@@ -1142,6 +1144,8 @@ public class CloneSpaceCore extends ClientConfiguration {
 
     public void uninstallPackageAsUser(String packageName, int userId) {
         getBPackageManager().uninstallPackageAsUser(packageName, userId);
+        DeviceProfileManager.deleteAppProfile(userId, packageName);
+        AppPolicyManager.clearApp(userId, packageName);
     }
 
     public void uninstallPackage(String packageName) {
@@ -1216,6 +1220,8 @@ public class CloneSpaceCore extends ClientConfiguration {
 
     public void deleteUser(int userId) {
         BUserManager.get().deleteUser(userId);
+        DeviceProfileManager.delete(userId);
+        AppPolicyManager.clearUser(userId);
     }
 
     /** Stable fake device identity of a space, generated on first use. */
@@ -1223,13 +1229,69 @@ public class CloneSpaceCore extends ClientConfiguration {
         return DeviceProfileManager.getOrCreate(userId);
     }
 
+    /** Per-app device identity if customized, otherwise falls back to the space profile. */
+    public DeviceProfile getDeviceProfile(int userId, String packageName) {
+        return DeviceProfileManager.getOrCreate(userId, packageName);
+    }
+
+    public boolean hasAppDeviceProfile(int userId, String packageName) {
+        return DeviceProfileManager.hasAppOverride(userId, packageName);
+    }
+
+    public void saveDeviceProfile(int userId, DeviceProfile profile) {
+        DeviceProfileManager.saveSpaceProfile(userId, profile);
+    }
+
+    public void saveDeviceProfile(int userId, String packageName, DeviceProfile profile) {
+        DeviceProfileManager.saveAppProfile(userId, packageName, profile);
+    }
+
+    public void deleteAppDeviceProfile(int userId, String packageName) {
+        DeviceProfileManager.deleteAppProfile(userId, packageName);
+    }
+
     /** Replace a space's device identity; running clones keep the old one until restarted. */
     public DeviceProfile regenerateDeviceProfile(int userId) {
         return DeviceProfileManager.regenerate(userId);
     }
 
+    public DeviceProfile regenerateDeviceProfile(int userId, String packageName) {
+        return DeviceProfileManager.regenerate(userId, packageName);
+    }
+
     public DeviceProfile setDeviceProfileModel(int userId, int catalogIndex) {
         return DeviceProfileManager.setModel(userId, catalogIndex);
+    }
+
+    public DeviceProfile setDeviceProfileModel(int userId, String packageName, int catalogIndex) {
+        return DeviceProfileManager.setModel(userId, packageName, catalogIndex);
+    }
+
+    /** Kills all running clone processes in the given space and returns how many were stopped. */
+    public int killAllApps(int userId) {
+        return BActivityManager.get().killAllByUserId(userId);
+    }
+
+    /** Kills all running clone processes across all spaces and returns how many were stopped. */
+    public int killAllAppsAllSpaces() {
+        return BActivityManager.get().killAllRunning();
+    }
+
+    /** Returns the count of live clone processes in userId, or across all spaces if userId < 0. */
+    public int getRunningProcessCount(int userId) {
+        return BActivityManager.get().getRunningProcessCount(userId);
+    }
+
+    public void cancelPackageNotifications(String packageName, int userId) {
+        BActivityManager.get().cancelPackageNotifications(packageName, userId);
+    }
+
+    public CloneRepairManager.RepairReport repairApp(String packageName, int userId) {
+        return CloneRepairManager.repairApp(packageName, userId);
+    }
+
+    public CloneRepairManager.RepairReport repairSpace(int userId) {
+        return CloneRepairManager.repairSpace(userId);
     }
 
     public List<AppLifecycleCallback> getAppLifecycleCallbacks() {

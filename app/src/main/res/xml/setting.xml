@@ -14,10 +14,33 @@
                 app:widgetLayout="@layout/preference_widget_chevron" />
 
         <Preference
+                android:key="device_profile_editor"
+                android:summary="@string/device_profile_editor_summary"
+                android:title="@string/device_profile_editor_title"
+                app:icon="@drawable/ic_set_key"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
                 android:key="device_profile_regenerate"
                 android:summary="@string/device_profile_regenerate_summary"
                 android:title="@string/device_profile_regenerate"
                 app:icon="@drawable/ic_set_refresh"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="ram_cleaner"
+                android:title="@string/ram_cleaner_title"
+                app:icon="@drawable/ic_stop_app"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="one_key_repair"
+                android:summary="@string/one_key_repair_summary"
+                android:title="@string/one_key_repair_title"
+                app:icon="@drawable/ic_set_shield"
                 app:layout="@layout/preference_item_group"
                 app:widgetLayout="@layout/preference_widget_chevron" />
 

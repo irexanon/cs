@@ -51,6 +51,9 @@
         <activity
             android:name=".view.setting.SelfCheckActivity"
             android:exported="false" />
+        <activity
+            android:name=".view.setting.DeviceProfileEditorActivity"
+            android:exported="false" />
 
         <!-- Host gets its own recents card, separate from every clone
              document task (stub affinity is engine.task_affinity). -->

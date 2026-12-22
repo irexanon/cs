@@ -19,6 +19,7 @@ import java.util.Set;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 
 import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager;
 import com.aiyakuaile.clonespace.engine.utils.FileUtils;
 import com.aiyakuaile.clonespace.engine.utils.TrieTree;
 
@@ -147,10 +148,10 @@ public class IOCore {
             rule.put(String.format("/data/misc/profiles/cur/%d/%s", CloneSpaceCore.getUserId(), packageName), profilesCurDir.getAbsolutePath());
             rule.put(String.format("/data/misc/profiles/ref/%d/%s", CloneSpaceCore.getUserId(), packageName), profilesRefDir.getAbsolutePath());
 
-            if (CloneSpaceCore.getContext().getExternalCacheDir() != null && context.getExternalCacheDir() != null) {
+            boolean virtualSdcardEnabled = AppPolicyManager.isVirtualSdcardEnabled(CloneSpaceCore.getUserId(), packageName);
+            if (virtualSdcardEnabled && CloneSpaceCore.getContext().getExternalCacheDir() != null && context.getExternalCacheDir() != null) {
                 File external = BEnvironment.getExternalUserDir(CloneSpaceCore.getUserId());
 
-                
                 rule.put("/sdcard", external.getAbsolutePath());
                 rule.put(String.format("/storage/emulated/%d", systemUserId), external.getAbsolutePath());
 

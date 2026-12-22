@@ -505,15 +505,20 @@ class MainActivity : LoadingActivity() {
                     if (it.resultCode == RESULT_OK) {
                         it.data?.let { data ->
                             val userId = data.getIntExtra("userID", 0)
-                            val source = data.getStringExtra("source")
-                            if (source != null) {
-                                val target = fragmentList
-                                    .firstOrNull { it.spaceId == userId }
-                                    ?: fragmentList.getOrNull(
-                                        viewBinding.viewPager.currentItem
-                                    )
-                                target?.installApk(source)
+                            val target = fragmentList
+                                .firstOrNull { it.spaceId == userId }
+                                ?: fragmentList.getOrNull(
+                                    viewBinding.viewPager.currentItem
+                                )
+                            val sources = data.getStringArrayListExtra(ListActivity.EXTRA_SOURCES)
+                            if (!sources.isNullOrEmpty()) {
+                                target?.installBatch(sources)
+                            } else {
+                                data.getStringExtra("source")?.let { src ->
+                                    target?.installApk(src)
+                                }
                             }
+                            Unit
                         }
                     }
                 } catch (e: Exception) {

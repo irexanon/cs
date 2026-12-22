@@ -3,7 +3,12 @@
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+            android:id="@+id/list_multi_select"
+            android:title="@string/batch_select"
+            app:showAsAction="ifRoom" />
+
+    <item
             android:id="@+id/list_choose"
             android:title="@string/choose"
-            app:showAsAction="ifRoom" />
+            app:showAsAction="never" />
 </menu>

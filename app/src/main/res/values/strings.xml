@@ -230,4 +230,116 @@
     <string name="log_analysis_native">Native crash</string>
     <string name="log_analysis_anr">Not responding</string>
     <string name="log_analysis_other">Other errors</string>
+
+    <!-- Batch Clone (#2) -->
+    <string name="batch_select">Multi-select</string>
+    <string name="batch_clear">Clear</string>
+    <string name="batch_clone_action">Clone (%d)</string>
+    <string name="batch_selected_chip">Selected</string>
+    <string name="batch_selected_count">%d selected</string>
+    <string name="batch_installing_progress">Cloning %1$d/%2$d…</string>
+    <string name="batch_install_done">Cloned %d apps</string>
+    <string name="batch_install_partial">Cloned %1$d/%2$d apps (%3$d failed)</string>
+
+    <!-- Per-App Device Profile & Manual ID Editor (#5) -->
+    <string name="action_device_profile">Device identity</string>
+    <string name="device_profile_badge_custom">Custom for this app</string>
+    <string name="device_profile_badge_inherited">Inheriting space profile</string>
+    <string name="device_profile_editor_title">Edit device IDs manually</string>
+    <string name="device_profile_editor_summary">Customize model, Android ID, IMEI, MAC and carrier</string>
+    <string name="device_editor_title">Device identity</string>
+    <string name="device_editor_pick_model">Pick model</string>
+    <string name="device_editor_randomize_ids">Randomize IDs</string>
+    <string name="device_editor_reset_default">Reset to space default</string>
+    <string name="device_editor_reset_confirm">Remove the per-app override and inherit the space device profile?</string>
+    <string name="device_editor_reset_done">Reset to space default</string>
+    <string name="device_editor_section_model">Device model</string>
+    <string name="device_editor_section_ids">Identifiers &amp; network</string>
+    <string name="device_field_brand">Brand</string>
+    <string name="device_field_manufacturer">Manufacturer</string>
+    <string name="device_field_model">Model</string>
+    <string name="device_field_device">Device codename</string>
+    <string name="device_field_product">Product</string>
+    <string name="device_field_hardware">Hardware</string>
+    <string name="device_field_android_id">Android ID (16 hex)</string>
+    <string name="device_field_imei">IMEI</string>
+    <string name="device_field_imei2">IMEI 2</string>
+    <string name="device_field_imsi">IMSI</string>
+    <string name="device_field_iccid">SIM ICCID</string>
+    <string name="device_field_mac">Wi-Fi MAC</string>
+    <string name="device_field_serial">Serial number</string>
+    <string name="device_field_operator_numeric">MCC+MNC</string>
+    <string name="device_field_operator_name">Carrier name</string>
+    <string name="device_editor_save">Save</string>
+    <string name="device_editor_save_and_stop">Save &amp; stop</string>
+    <string name="device_editor_randomized">Generated new identifiers</string>
+    <string name="device_editor_status_custom">Custom per-app override active</string>
+    <string name="device_editor_status_inherited">Inheriting space profile · saving creates an app override</string>
+    <string name="device_editor_space_scope">%s default profile</string>
+    <string name="device_editor_space_hint">Used by all clones in this space without an app override</string>
+    <string name="device_editor_required_error">Brand, model, and Android ID cannot be empty</string>
+    <string name="device_editor_saved">Device profile saved. Restart the clone to apply.</string>
+    <string name="device_editor_saved_stopped">Device profile saved and clone stopped</string>
+
+    <!-- Custom Icon & Corner Badge (#7) -->
+    <string name="action_customize">Customize name &amp; icon</string>
+    <string name="customize_clone_title">Customize clone</string>
+    <string name="customize_pick_icon">Choose photo</string>
+    <string name="customize_reset_icon">Reset icon</string>
+    <string name="customize_name_label">Display name</string>
+    <string name="customize_name_hint">Leave blank for default name</string>
+    <string name="customize_badge_label">Corner badge (optional)</string>
+    <string name="customize_badge_hint">e.g. 2, VIP, WORK</string>
+    <string name="customize_badge_color">Badge color</string>
+    <string name="customize_saved">Customization saved</string>
+    <string name="customize_icon_failed">Could not load selected image</string>
+
+    <!-- Fake-GPS Favorites, Radius Jitter & Auto-Movement (#9) -->
+    <string name="fake_location_save_fav">Save pin</string>
+    <string name="fake_location_favorites">Favorites</string>
+    <string name="fake_location_radius_off">Radius: Exact</string>
+    <string name="fake_location_radius_fmt">Radius: ±%dm</string>
+    <string name="fake_location_mode_static">Static</string>
+    <string name="fake_location_mode_walk">Walk</string>
+    <string name="fake_location_mode_drive">Drive</string>
+    <string name="fake_location_save_fav_title">Save favorite location</string>
+    <string name="fake_location_fav_name_hint">Label (e.g. Office, Home)</string>
+    <string name="fake_location_fav_saved">Saved \"%s\" to favorites</string>
+    <string name="fake_location_fav_empty">No favorite locations saved yet</string>
+    <string name="fake_location_fav_applied">Moved pin to %s</string>
+    <string name="fake_location_fav_manage">Delete</string>
+    <string name="fake_location_fav_delete_title">Delete favorite</string>
+    <string name="fake_location_radius_exact">Exact (0 m)</string>
+    <string name="fake_location_radius_title">Location jitter radius</string>
+    <string name="fake_location_mode_static_desc">Static (stay at pin)</string>
+    <string name="fake_location_mode_walk_desc">Walk (~1.4 m/s around pin)</string>
+    <string name="fake_location_mode_drive_desc">Drive (~11 m/s loop)</string>
+    <string name="fake_location_mode_title">Movement mode</string>
+
+    <!-- RAM Cleaner (#10) -->
+    <string name="ram_cleaner_title">RAM cleaner</string>
+    <string name="ram_cleaner_summary">%1$d running here · %2$d across all spaces</string>
+    <string name="ram_cleaner_option_space">Clean %1$s (%2$d running)</string>
+    <string name="ram_cleaner_option_all">Clean all spaces (%d running)</string>
+    <string name="ram_cleaner_done">Stopped %d clone processes</string>
+    <string name="ram_cleaner_none">No clone processes were running</string>
+
+    <!-- Per-App Policies: Mute Notifications, Virtual SD, Background Run (#11, #21) -->
+    <string name="policy_mute_notifications">Mute notifications</string>
+    <string name="policy_notif_muted_on">Notifications muted for %s</string>
+    <string name="policy_notif_muted_off">Notifications enabled for %s</string>
+    <string name="policy_virtual_sdcard">Virtual SD card</string>
+    <string name="policy_allow_background">Allow background running</string>
+    <string name="policy_bg_run_on">Background running allowed for %s</string>
+    <string name="policy_bg_run_off">Background running restricted for %s</string>
+
+    <!-- One-Key Repair (#17) -->
+    <string name="action_repair">Repair app</string>
+    <string name="one_key_repair_title">One-key repair</string>
+    <string name="one_key_repair_summary">Clear caches, fix Android 14+ APKs and re-extract native libs</string>
+    <string name="one_key_repair_app_confirm">Repair %s? Its process will stop, caches will be cleared (user data is kept), APK permissions fixed, and native libraries re-extracted.</string>
+    <string name="one_key_repair_space_confirm">Repair all apps in %s? Running clones will stop, caches will be cleared (user data is kept), APK permissions fixed, and native libraries re-extracted.</string>
+    <string name="one_key_repair_running">Repairing…</string>
+    <string name="one_key_repair_app_done">Repaired %1$s · cleared %2$s · fixed %3$d APKs · %4$d libs</string>
+    <string name="one_key_repair_space_done">Repaired %1$d apps · cleared %2$s · fixed %3$d APKs · %4$d libs</string>
 </resources>

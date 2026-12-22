@@ -1,0 +1,433 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bg"
+        android:orientation="vertical">
+
+    <include
+            android:id="@+id/toolbar_layout"
+            layout="@layout/view_toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+    <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="16dp">
+
+        <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                <TextView
+                        android:id="@+id/scopeTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/primary_text"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                <TextView
+                        android:id="@+id/scopeStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="13sp" />
+
+                <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                    <TextView
+                            android:id="@+id/btnPickModel"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_btn_secondary"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="@string/device_editor_pick_model"
+                            android:textColor="@color/primary_text"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                    <TextView
+                            android:id="@+id/btnRandomizeIds"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_btn_secondary"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="@string/device_editor_randomize_ids"
+                            android:textColor="@color/primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                        android:id="@+id/btnResetDefault"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_btn_secondary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="@string/device_editor_reset_default"
+                        android:textColor="@color/danger"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+            </LinearLayout>
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/device_editor_section_model"
+                        android:textColor="@color/primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/device_field_brand"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputBrand"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_manufacturer"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputManufacturer"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_model"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputModel"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_device"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputDevice"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_product"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputProduct"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_hardware"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputHardware"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/device_editor_section_ids"
+                        android:textColor="@color/primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/device_field_android_id"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputAndroidId"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_imei"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputImei"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="number"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_imei2"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputImei2"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="number"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_imsi"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputImsi"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="number"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_iccid"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputIccid"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="number"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_mac"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputMac"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_serial"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputSerial"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_operator_numeric"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputOperatorNumeric"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="number"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_operator_name"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputOperatorName"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:elevation="8dp"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="18dp">
+
+        <TextView
+                android:id="@+id/btnSaveOnly"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_secondary"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/device_editor_save"
+                android:textColor="@color/primary_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+        <TextView
+                android:id="@+id/btnSaveRestart"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1.35"
+                android:background="@drawable/bg_btn_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/device_editor_save_and_stop"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

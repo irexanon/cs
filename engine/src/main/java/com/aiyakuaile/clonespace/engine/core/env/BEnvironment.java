@@ -79,6 +79,15 @@ public class BEnvironment {
         return new File(getSystemDir(), "device-profile-" + userId + ".conf");
     }
 
+    public static File getAppDeviceProfileConf(int userId, String packageName) {
+        String safePkg = packageName == null ? "unknown" : packageName.replaceAll("[^A-Za-z0-9._-]", "_");
+        return new File(getSystemDir(), "device-profile-" + userId + "-" + safePkg + ".conf");
+    }
+
+    public static File getAppPolicyConf() {
+        return new File(getSystemDir(), "app-policies.conf");
+    }
+
     public static File getPackageConf(String packageName) {
         return new File(getAppDir(packageName), "package.conf");
     }
