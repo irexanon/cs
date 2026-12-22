@@ -67,6 +67,7 @@ public class TrieTree {
 
     public String search(String word) {
         TrieNode current = root;
+        String best = null;
         for (int index = 0; index < word.length(); ++index) {
             char content = word.charAt(index);
 
@@ -74,11 +75,15 @@ public class TrieTree {
             if (current.children.contains(node))
                 current = current.nextNode(content);
             else
-                return null;
+                break;
 
-            if (current.isEnd)
-                return current.word;
+            if (current.isEnd) {
+                int next = index + 1;
+                if (next == word.length() || word.charAt(next) == '/') {
+                    best = current.word;
+                }
+            }
         }
-        return null;
+        return best;
     }
 }

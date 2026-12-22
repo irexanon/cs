@@ -17,7 +17,6 @@ import com.aiyakuaile.clonespace.engine.fake.service.IActivityTaskManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAlarmManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAppOpsManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAppWidgetManagerProxy;
-import com.aiyakuaile.clonespace.engine.fake.service.IAttributionSourceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAutofillManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IBluetoothManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ICameraServiceProxy;
@@ -59,7 +58,6 @@ import com.aiyakuaile.clonespace.engine.fake.service.ClassLoaderProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.FileSystemProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.LevelDbProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.DeviceIdProxy;
-import com.aiyakuaile.clonespace.engine.fake.service.GoogleAccountManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.AuthenticationProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.AndroidIdProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.AudioPermissionProxy;
@@ -150,7 +148,6 @@ public class HookManager {
             // GmsProxy removed: there is no "gms" system service; injecting a dead binder broke GMS lookups.
             addInjector(new LevelDbProxy());
             addInjector(new DeviceIdProxy());
-            addInjector(new GoogleAccountManagerProxy());
             addInjector(new AuthenticationProxy());
             addInjector(new AndroidIdProxy());
             addInjector(new AudioPermissionProxy());
@@ -165,8 +162,7 @@ public class HookManager {
             addInjector(new NetworkPermissionCompat());
             addInjector(new IConnectivityManagerProxy());
             addInjector(new IDnsResolverProxy());
-                    addInjector(new IAttributionSourceProxy());
-        addInjector(new IContentProviderProxy());
+            addInjector(new IContentProviderProxy());
         addInjector(new ISettingsSystemProxy());
         addInjector(new ISystemSensorManagerProxy());
         
@@ -254,10 +250,6 @@ public class HookManager {
             if (BuildCompat.isM()) {
                 addInjector(new IFingerprintManagerProxy());
                 addInjector(new IGraphicsStatsProxy());
-            }
-            
-            if (BuildCompat.isL()) {
-                addInjector(new IJobServiceProxy());
             }
         }
         injectAll();

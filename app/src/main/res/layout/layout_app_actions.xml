@@ -519,6 +519,48 @@
                         app:trackTint="@color/switch_track_tint" />
             </LinearLayout>
 
+            <LinearLayout
+                    android:id="@+id/rowHideVpn"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="4dp">
+
+                <FrameLayout
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_icon_tile">
+
+                    <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/policy_hide_vpn"
+                            android:src="@drawable/ic_set_info"
+                            app:tint="@color/primary" />
+                </FrameLayout>
+
+                <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:text="@string/policy_hide_vpn"
+                        android:textColor="@color/primary_text"
+                        android:textSize="15sp" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switchHideVpn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="52dp"
+                        app:thumbTint="@color/switch_thumb_tint"
+                        app:trackTint="@color/switch_track_tint" />
+            </LinearLayout>
+
             <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"

@@ -19,6 +19,8 @@ import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.ScanClass;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
+import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager;
 import com.aiyakuaile.clonespace.engine.utils.Slog;
 import com.aiyakuaile.clonespace.engine.utils.MethodParameterUtils;
 
@@ -51,7 +53,114 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
         // Caller-package string args must name the host: the service
         // validates them against the calling (host) uid.
         MethodParameterUtils.replaceGuestPkg(args);
-        return guardReturn(method, super.invoke(proxy, method, args), "IConnectivityManagerProxy.invoke");
+        Object result = guardReturn(method, super.invoke(proxy, method, args), "IConnectivityManagerProxy.invoke");
+        if (result instanceof NetworkInfo) {
+            return sanitizeNetworkInfoIfHideVpn(result);
+        } else if (result instanceof NetworkInfo[]) {
+            return sanitizeNetworkInfoArrayIfHideVpn(result);
+        } else if (result instanceof android.net.NetworkCapabilities) {
+            sanitizeCapabilitiesIfHideVpn(result);
+        } else if (result instanceof LinkProperties) {
+            sanitizeLinkPropertiesIfHideVpn(result);
+        }
+        return result;
+    }
+
+    private static boolean shouldHideVpn() {
+        try {
+            return AppPolicyManager.isHideVpnEnabled(
+                    CloneSpaceCore.getUserId(),
+                    CloneSpaceCore.getAppPackageName());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static Object sanitizeNetworkInfoIfHideVpn(Object result) {
+        if (result == null || !shouldHideVpn()) {
+            return result;
+        }
+        try {
+            if (result instanceof NetworkInfo && ((NetworkInfo) result).getType() == ConnectivityManager.TYPE_VPN) {
+                return createNetworkInfo(ConnectivityManager.TYPE_WIFI, 0, "WIFI", "");
+            }
+        } catch (Throwable ignored) {
+        }
+        return result;
+    }
+
+    private static Object sanitizeNetworkInfoArrayIfHideVpn(Object result) {
+        if (result == null || !shouldHideVpn()) {
+            return result;
+        }
+        try {
+            if (result instanceof NetworkInfo[]) {
+                NetworkInfo[] arr = (NetworkInfo[]) result;
+                List<NetworkInfo> filtered = new ArrayList<>();
+                for (NetworkInfo info : arr) {
+                    if (info != null && info.getType() != ConnectivityManager.TYPE_VPN) {
+                        filtered.add(info);
+                    }
+                }
+                if (filtered.isEmpty()) {
+                    return createNetworkInfoArray();
+                }
+                return filtered.toArray(new NetworkInfo[0]);
+            }
+        } catch (Throwable ignored) {
+        }
+        return result;
+    }
+
+    private static void sanitizeCapabilitiesIfHideVpn(Object result) {
+        if (result == null || !shouldHideVpn()) {
+            return;
+        }
+        try {
+            if (result instanceof android.net.NetworkCapabilities) {
+                android.net.NetworkCapabilities nc = (android.net.NetworkCapabilities) result;
+                if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) {
+                    try {
+                        Method removeTransport = nc.getClass().getMethod("removeTransportType", int.class);
+                        removeTransport.setAccessible(true);
+                        removeTransport.invoke(nc, android.net.NetworkCapabilities.TRANSPORT_VPN);
+                    } catch (Throwable ignored) {}
+                    if (!nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                            && !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+                            && !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) {
+                        try {
+                            Method addTransport = nc.getClass().getMethod("addTransportType", int.class);
+                            addTransport.setAccessible(true);
+                            addTransport.invoke(nc, android.net.NetworkCapabilities.TRANSPORT_WIFI);
+                        } catch (Throwable ignored) {}
+                    }
+                }
+                try {
+                    Method addCap = nc.getClass().getMethod("addCapability", int.class);
+                    addCap.setAccessible(true);
+                    addCap.invoke(nc, android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void sanitizeLinkPropertiesIfHideVpn(Object result) {
+        if (result == null || !shouldHideVpn()) {
+            return;
+        }
+        try {
+            if (result instanceof LinkProperties) {
+                LinkProperties lp = (LinkProperties) result;
+                String iface = lp.getInterfaceName();
+                if (iface != null && (iface.startsWith("tun") || iface.startsWith("ppp"))) {
+                    Method setIface = lp.getClass().getMethod("setInterfaceName", String.class);
+                    setIface.setAccessible(true);
+                    setIface.invoke(lp, (String) null);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     
@@ -209,7 +318,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                 
                 Object result = method.invoke(who, args);
                 if (result != null) {
-                    return result;
+                    return sanitizeNetworkInfoIfHideVpn(result);
                 }
                 
                 
@@ -241,7 +350,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                 
                 Object result = method.invoke(who, args);
                 if (result != null) {
-                    return result;
+                    return sanitizeNetworkInfoArrayIfHideVpn(result);
                 }
                 
                 
@@ -354,6 +463,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                              
                             e.printStackTrace();
                         }
+                        sanitizeCapabilitiesIfHideVpn(result);
                         return result;
                     }
 
@@ -433,7 +543,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                     } catch (Exception e) {
                          
                     }
-                    return result;
+                    return sanitizeNetworkInfoIfHideVpn(result);
                 }
             } catch (Exception e) {
                 
@@ -453,6 +563,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                     
                     Object result = method.invoke(who, args);
                     if (result != null) {
+                        sanitizeLinkPropertiesIfHideVpn(result);
                         return result;
                     }
 
@@ -623,7 +734,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                     } catch (Exception e) {
                          
                     }
-                    return result;
+                    return sanitizeNetworkInfoIfHideVpn(result);
                 }
                 
                 
@@ -816,7 +927,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                     } catch (Exception e) {
                          
                     }
-                    return result;
+                    return sanitizeNetworkInfoIfHideVpn(result);
                 }
                 
                 
@@ -859,7 +970,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                     } catch (Exception e) {
                          
                     }
-                    return result;
+                    return sanitizeNetworkInfoIfHideVpn(result);
                 }
                 
                 

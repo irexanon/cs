@@ -596,6 +596,7 @@ class AppsFragment : Fragment() {
             content.findViewById<View>(R.id.rowMuteNotif).visibility = View.GONE
             content.findViewById<View>(R.id.rowVirtualSd).visibility = View.GONE
             content.findViewById<View>(R.id.rowBgRun).visibility = View.GONE
+            content.findViewById<View>(R.id.rowHideVpn).visibility = View.GONE
             val updateInfo = try {
                 IndependentStore.updateInfo(
                     ctx, spaceId, data.packageName, data.independentInstance
@@ -727,6 +728,22 @@ class AppsFragment : Fragment() {
         }
         content.findViewById<View>(R.id.rowBgRun).setOnClickListener {
             switchBgRun.isChecked = !switchBgRun.isChecked
+        }
+
+        val switchHideVpn = content.findViewById<SwitchCompat>(R.id.switchHideVpn)
+        switchHideVpn.isChecked = AppPolicyManager.isHideVpnEnabled(userID, data.packageName)
+        switchHideVpn.setOnCheckedChangeListener { _, isChecked ->
+            AppPolicyManager.setHideVpnEnabled(userID, data.packageName, isChecked)
+            toast(
+                getString(
+                    if (isChecked) R.string.policy_hide_vpn_on
+                    else R.string.policy_hide_vpn_off,
+                    data.name
+                )
+            )
+        }
+        content.findViewById<View>(R.id.rowHideVpn).setOnClickListener {
+            switchHideVpn.isChecked = !switchHideVpn.isChecked
         }
 
         content.findViewById<View>(R.id.actionRemove).setOnClickListener {

@@ -113,12 +113,18 @@ public class IOCore {
 
         try {
             ApplicationInfo packageInfo = CloneSpaceCore.getBPackageManager().getApplicationInfo(packageName, PackageManager.GET_META_DATA, CloneSpaceCore.getUserId());
+            if (packageInfo == null) {
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                        "enableRedirect: no applicationInfo for " + packageName);
+                return;
+            }
             int systemUserId = CloneSpaceCore.getHostUserId();
             rule.put(String.format("/data/data/%s/lib", packageName), packageInfo.nativeLibraryDir);
             rule.put(String.format("/data/user/%d/%s/lib", systemUserId, packageName), packageInfo.nativeLibraryDir);
 
             rule.put(String.format("/data/data/%s", packageName), packageInfo.dataDir);
             rule.put(String.format("/data/user/%d/%s", systemUserId, packageName), packageInfo.dataDir);
+            rule.put(String.format("/data/user/%d/%s", CloneSpaceCore.getUserId(), packageName), packageInfo.dataDir);
             // Device-protected storage: GMS chimera stages modules under
             // /data/user_de/<user>/<pkg>/files; without this redirect those
             // paths hit the real (inaccessible) location and module loading
@@ -127,12 +133,16 @@ public class IOCore {
             BEnvironment.ensureDataDirs(packageName, CloneSpaceCore.getUserId());
             rule.put(String.format("/data/user_de/%d/%s", systemUserId, packageName), deDir);
             rule.put(String.format("/data/user_de/%d/%s", CloneSpaceCore.getUserId(), packageName), deDir);
-            // Cross-package DE access (e.g. YouTube touching GMS chimera dirs)
-            for (String googlePkg : new String[]{"com.google.android.gms", "com.google.android.gsf", "com.android.vending"}) {
+            // Cross-package CE+DE access (YouTube/GMS touching each other's phenotype/chimera dirs).
+            for (String googlePkg : GmsCore.allGooglePackages()) {
                 if (!googlePkg.equals(packageName)) {
                     String gDe = BEnvironment.getDeDataDir(googlePkg, CloneSpaceCore.getUserId()).getAbsolutePath();
+                    String gCe = BEnvironment.getDataDir(googlePkg, CloneSpaceCore.getUserId()).getAbsolutePath();
                     rule.put(String.format("/data/user_de/%d/%s", systemUserId, googlePkg), gDe);
                     rule.put(String.format("/data/user_de/%d/%s", CloneSpaceCore.getUserId(), googlePkg), gDe);
+                    rule.put(String.format("/data/user/%d/%s", systemUserId, googlePkg), gCe);
+                    rule.put(String.format("/data/user/%d/%s", CloneSpaceCore.getUserId(), googlePkg), gCe);
+                    rule.put(String.format("/data/data/%s", googlePkg), gCe);
                 }
             }
 

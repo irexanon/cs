@@ -649,6 +649,19 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         }
     }
 
+    @Override
+    public int getBUidByPid(int pid) throws RemoteException {
+        if (pid <= 0) return -1;
+        ProcessRecord record = BProcessManagerService.get().findProcessByPid(pid);
+        if (record == null) {
+            BProcessManagerService.get().refreshProcessPids();
+            record = BProcessManagerService.get().findProcessByPid(pid);
+        }
+        return record != null
+                ? BUserHandle.getAppId(record.buid)
+                : -1;
+    }
+
     private InstallResult installPackageAsUserLocked(String file, InstallOption option, int userId) {
         long l = System.currentTimeMillis();
         InstallResult result = new InstallResult();

@@ -42,6 +42,7 @@ public class BProcessManagerService implements ISystemService {
     private final Map<Integer, Map<String, ProcessRecord>> mProcessMap = new HashMap<>();
     private final List<ProcessRecord> mPidsSelfLocked = new ArrayList<>();
     private final Object mProcessLock = new Object();
+    private final Map<String, Integer> mLastReuseLoggedPid = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static BProcessManagerService get() {
         return sBProcessManagerService;
@@ -68,8 +69,12 @@ public class BProcessManagerService implements ISystemService {
                     if (app.bActivityThread != null
                             && app.bActivityThread.asBinder().isBinderAlive()) {
                         app.touch();
-                        CloneLog.serverBreadcrumb(userId, packageName,
-                                "reuse live guest process " + processName + " pid=" + app.pid);
+                        String reuseKey = userId + "/" + processName;
+                        if (!Integer.valueOf(app.pid).equals(mLastReuseLoggedPid.get(reuseKey))) {
+                            mLastReuseLoggedPid.put(reuseKey, app.pid);
+                            CloneLog.serverBreadcrumb(userId, packageName,
+                                    "reuse live guest process " + processName + " pid=" + app.pid);
+                        }
                         return app;
                     }
                     // Stale record: guest died but death recipient has not
@@ -450,6 +455,28 @@ public class BProcessManagerService implements ISystemService {
                     return processRecord;
             }
             return null;
+        }
+    }
+
+    public void refreshProcessPids() {
+        try {
+            ActivityManager manager = (ActivityManager) CloneSpaceCore.getContext()
+                    .getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null) return;
+            List<ActivityManager.RunningAppProcessInfo> running = manager.getRunningAppProcesses();
+            if (running == null) return;
+            synchronized (mPidsSelfLocked) {
+                for (ProcessRecord record : mPidsSelfLocked) {
+                    String stubName = ProxyManifest.getProcessName(record.bpid);
+                    for (ActivityManager.RunningAppProcessInfo info : running) {
+                        if (stubName.equals(info.processName)) {
+                            record.pid = info.pid;
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 

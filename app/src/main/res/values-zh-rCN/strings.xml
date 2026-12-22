@@ -296,4 +296,7 @@
     <string name="shell_progress_sign">正在签名…</string>
     <string name="shell_progress_install">正在安装…</string>
     <string name="shell_progress_wait">等待系统确认…</string>
+    <string name="policy_hide_vpn">隐藏 VPN 检测</string>
+    <string name="policy_hide_vpn_on">已为 %s 开启隐藏 VPN</string>
+    <string name="policy_hide_vpn_off">已为 %s 关闭隐藏 VPN</string>
 </resources>

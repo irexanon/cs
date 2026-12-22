@@ -1667,6 +1667,20 @@ public class CloneSpaceCore extends ClientConfiguration {
     }
 
     
+    public static int getGuestProcessPid(String packageName, String processName, int userId) {
+        try {
+            com.aiyakuaile.clonespace.engine.core.system.ProcessRecord process =
+                    com.aiyakuaile.clonespace.engine.core.system.BProcessManagerService.get()
+                            .findProcessRecord(packageName, processName, userId);
+            if (process != null && process.bActivityThread != null
+                    && process.bActivityThread.asBinder().isBinderAlive()) {
+                return process.pid;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
     public static boolean isRunningApplication(String packageName, int userId) {
         try {
             // ServiceManager ACTIVITY_MANAGER is BActivityManagerService, not

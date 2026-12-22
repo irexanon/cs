@@ -2,12 +2,16 @@ package com.aiyakuaile.clonespace.engine.fake.service;
 
 import android.content.pm.PackageManager;
 
+import java.lang.reflect.Method;
+
 import black.android.app.BRActivityThread;
 import black.android.app.BRContextImpl;
 import black.android.os.BRServiceManager;
 import black.android.permission.BRIPermissionManagerStub;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
+import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
+import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
 import com.aiyakuaile.clonespace.engine.fake.service.base.PkgMethodProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.base.ValueMethodProxy;
 import com.aiyakuaile.clonespace.engine.utils.Reflector;
@@ -52,6 +56,24 @@ public class IPermissionManagerProxy extends BinderInvocationStub {
             addMethodHook(new ValueMethodProxy("notifyPackageUse", 0));
             addMethodHook(new ValueMethodProxy("setInstantAppCookie", false));
             addMethodHook(new ValueMethodProxy("isInstantApp", false));
+        }
+    }
+
+    @ProxyMethod("checkPermission")
+    public static class CheckPermission extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            String permission = (String) args[0];
+            String packageName = (String) args[1];
+            if (packageName != null && packageName.equals(CloneSpaceCore.getHostPkg())) {
+                String guest = CloneSpaceCore.getAppPackageName();
+                if (guest != null) packageName = guest;
+            }
+            Integer virtual = VirtualPermissionCheck.checkByPackage(permission, packageName);
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                return virtual;
+            }
+            return method.invoke(who, args);
         }
     }
 

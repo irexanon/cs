@@ -15,6 +15,7 @@ import com.aiyakuaile.clonespace.engine.app.BActivityThread;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
+import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethods;
 
 
 public class IUserManagerProxy extends BinderInvocationStub {
@@ -191,6 +192,15 @@ public class IUserManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             return new int[]{BActivityThread.getUserId()};
+        }
+    }
+
+    @ProxyMethods({"isUserRunning", "isUserUnlocked", "isUserUnlockingOrUnlocked",
+            "isUserForeground", "isUserVisible"})
+    public static class IsUserRunning extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return true;
         }
     }
 

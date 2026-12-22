@@ -112,6 +112,43 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     }
     private static void crumb(String s) { try { CloneLog.breadcrumb(s); } catch (Throwable ignored) {} }
 
+    private static final java.util.Set<String> CRUMB_ONCE =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    private static void crumbOnce(String key, String s) {
+        if (CRUMB_ONCE.add(key)) crumb(s);
+    }
+
+    private static volatile List<String> inSpacePackagesCache;
+    private static volatile long inSpacePackagesCacheAt;
+
+    private static List<String> inSpacePackages() {
+        List<String> cached = inSpacePackagesCache;
+        if (cached != null && System.currentTimeMillis() - inSpacePackagesCacheAt < 30000) {
+            return cached;
+        }
+        List<String> out = new ArrayList<>();
+        try {
+            String self = CloneSpaceCore.getAppPackageName();
+            if (self != null) out.add(self);
+            List<ApplicationInfo> apps = CloneSpaceCore.getBPackageManager()
+                    .getInstalledApplications(0, CloneSpaceCore.getUserId());
+            if (apps != null) {
+                for (ApplicationInfo ai : apps) {
+                    if (ai != null && ai.packageName != null && !out.contains(ai.packageName)) {
+                        out.add(ai.packageName);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (out.size() > 1) {
+            inSpacePackagesCache = out;
+            inSpacePackagesCacheAt = System.currentTimeMillis();
+        }
+        return out;
+    }
+
     // IPackageManager AIDL signatures (all Android versions incl. 16):
     // queryIntentServices(Intent, String resolvedType, int flags, int userId)
     // queryIntentActivities(Intent, String resolvedType, int flags, int userId)
@@ -258,7 +295,50 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class GetPackageUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                String packageName = args != null && args.length > 0 ? (String) args[0] : null;
+                if (packageName != null) {
+                    ApplicationInfo ai = CloneSpaceCore.getBPackageManager()
+                            .getApplicationInfo(packageName, 0, CloneSpaceCore.getUserId());
+                    if (ai != null && ai.uid > 0) {
+                        if (packageName.startsWith("com.google.")
+                                || packageName.equals("com.android.vending")) {
+                            crumbOnce("getPackageUid:" + packageName,
+                                    "avail getPackageUid " + packageName + " -> " + ai.uid);
+                        }
+                        return ai.uid;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
             MethodParameterUtils.replaceFirstAppPkg(args);
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("getNameForUid")
+    public static class GetNameForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                int uid = MethodParameterUtils.toInt(args[0]);
+                if (uid == CloneSpaceCore.getHostUid() || uid == BActivityThread.getBUid()) {
+                    String self = CloneSpaceCore.getAppPackageName();
+                    if (self != null) {
+                        crumbOnce("getNameForUid:shared",
+                                "avail getNameForUid " + uid + " -> " + self + " (shared guest uid)");
+                        return self;
+                    }
+                }
+                List<ApplicationInfo> apps = CloneSpaceCore.getBPackageManager()
+                        .getInstalledApplications(0, CloneSpaceCore.getUserId());
+                if (apps != null) {
+                    for (ApplicationInfo ai : apps) {
+                        if (ai != null && ai.uid == uid) return ai.packageName;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
             return method.invoke(who, args);
         }
     }
@@ -434,10 +514,14 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class GetPackagesForUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            int uid = (Integer) args[0];
-            if (uid == CloneSpaceCore.getHostUid()) {
-                args[0] = BActivityThread.getBUid();
-                uid = (int) args[0];
+            int uid = MethodParameterUtils.toInt(args[0]);
+            if (uid == CloneSpaceCore.getHostUid() || uid == BActivityThread.getBUid()) {
+                List<String> packages = inSpacePackages();
+                if (!packages.isEmpty()) {
+                    crumbOnce("getPackagesForUid:shared",
+                            "avail getPackagesForUid " + uid + " -> " + packages);
+                    return packages.toArray(new String[0]);
+                }
             }
             String[] packagesForUid = CloneSpaceCore.getBPackageManager().getPackagesForUid(uid);
             Slog.d(TAG, args[0] + " , " + BActivityThread.getAppProcessName() + " GetPackagesForUid: " + Arrays.toString(packagesForUid));
@@ -526,6 +610,68 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 }
                 crumb("avail checkSignatures " + a + " vs " + b + " -> real PM (not both in space)");
             } catch (Throwable t) { crumb("checkSignatures fail-soft: " + t); }
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("checkUidSignatures")
+    public static class CheckUidSignatures extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                int uid1 = MethodParameterUtils.toInt(args[0]);
+                int uid2 = MethodParameterUtils.toInt(args[1]);
+                String[] p1 = CloneSpaceCore.getBPackageManager().getPackagesForUid(uid1);
+                String[] p2 = CloneSpaceCore.getBPackageManager().getPackagesForUid(uid2);
+                if (p1 != null && p1.length > 0 && p2 != null && p2.length > 0) {
+                    PackageInfo pa = CloneSpaceCore.getBPackageManager()
+                            .getPackageInfo(p1[0], PackageManager.GET_SIGNATURES, CloneSpaceCore.getUserId());
+                    PackageInfo pb = CloneSpaceCore.getBPackageManager()
+                            .getPackageInfo(p2[0], PackageManager.GET_SIGNATURES, CloneSpaceCore.getUserId());
+                    if (pa != null && pb != null && pa.signatures != null && pb.signatures != null
+                            && pa.signatures.length > 0 && pb.signatures.length > 0) {
+                        return pa.signatures[0].equals(pb.signatures[0])
+                                ? PackageManager.SIGNATURE_MATCH
+                                : PackageManager.SIGNATURE_NO_MATCH;
+                    }
+                }
+            } catch (Throwable t) {
+                crumb("checkUidSignatures fail-soft: " + t);
+            }
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("hasSigningCertificate")
+    public static class HasSigningCertificate extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                if (args != null && args.length >= 3 && args[0] instanceof String && args[1] instanceof byte[]) {
+                    String pkg = (String) args[0];
+                    byte[] cert = (byte[]) args[1];
+                    int type = MethodParameterUtils.toInt(args[2]);
+                    PackageInfo pi = CloneSpaceCore.getBPackageManager()
+                            .getPackageInfo(pkg, PackageManager.GET_SIGNATURES, CloneSpaceCore.getUserId());
+                    if (pi != null && pi.signatures != null && pi.signatures.length > 0) {
+                        for (android.content.pm.Signature sig : pi.signatures) {
+                            if (sig == null) continue;
+                            if (type == PackageManager.CERT_INPUT_RAW_X509 && java.util.Arrays.equals(sig.toByteArray(), cert)) {
+                                return true;
+                            }
+                            if (type == PackageManager.CERT_INPUT_SHA256) {
+                                byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(sig.toByteArray());
+                                if (java.util.Arrays.equals(digest, cert)) {
+                                    return true;
+                                }
+                            }
+                        }
+                        return false;
+                    }
+                }
+            } catch (Throwable t) {
+                crumb("hasSigningCertificate fail-soft: " + t);
+            }
             return method.invoke(who, args);
         }
     }
@@ -657,8 +803,12 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 Slog.d(TAG, "SimpleAudioPermissionHook: Granting notification/Xiaomi permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
-            
+
+            Integer virtual = VirtualPermissionCheck.checkByPackage(permission, packageName);
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                return virtual;
+            }
+
             return method.invoke(who, args);
         }
     }
@@ -669,26 +819,46 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
-            
-            
+
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting audio permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
 
-            
             if (isStorageOrMediaPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting storage/media permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
-            
+
             if (isNotificationOrXiaomiPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting notification/Xiaomi permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
-            
+
+            Integer virtual = VirtualPermissionCheck.checkByPackage(permission, packageName);
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                return virtual;
+            }
+
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("checkUidPermission")
+    public static class CheckUidPermission extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            String permission = (String) args[0];
+            int uid = MethodParameterUtils.toInt(args[1]);
+            if (isAudioPermission(permission)
+                    || isStorageOrMediaPermission(permission)
+                    || isNotificationOrXiaomiPermission(permission)) {
+                return PackageManager.PERMISSION_GRANTED;
+            }
+            Integer virtual = VirtualPermissionCheck.checkByUid(permission, uid);
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                return virtual;
+            }
             return method.invoke(who, args);
         }
     }

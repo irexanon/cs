@@ -33,6 +33,8 @@ object SelfCheck {
     )
     private val OPTIONAL_PACKAGES = listOf(
         "com.google.android.gms.all_optional_modules",
+        "com.google.android.gms.policy_sidecar_o",
+        "com.google.android.instantapps.supervisor",
         "com.google.android.gsf.login",
         "com.google.android.backuptransport",
         "com.google.android.configupdater",

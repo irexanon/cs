@@ -51,7 +51,7 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             methodName.startsWith("note") || 
             methodName.startsWith("start")) {
             Slog.d(TAG, "AppOps invoke: Bypassing system for " + methodName + ", allowing operation");
-            return allowedValue(method);
+            return allowedValue(method, args);
         }
         
         
@@ -68,11 +68,11 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         } catch (SecurityException e) {
             
             Slog.w(TAG, "AppOps invoke: SecurityException caught for " + methodName + ", allowing operation", e);
-            return allowedValue(method);
+            return allowedValue(method, args);
         } catch (Exception e) {
             Slog.e(TAG, "AppOps invoke: Error in method " + methodName, e);
             
-            return allowedValue(method);
+            return allowedValue(method, args);
         }
     }
 
@@ -253,11 +253,72 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
     // MODE_ALLOWED is an int mode; boolean check/note variants mean
     // "allowed" as true, and guardReturn would convert Integer 0 to
     // false (denied) if it were passed through blindly.
-    private static Object allowedValue(Method method) {
+    private static Object allowedValue(Method method, Object[] args) {
         if (method.getReturnType() == boolean.class) {
             return true;
         }
+        if (method.getReturnType().getName().endsWith("SyncNotedAppOp")) {
+            Object noted = newSyncNotedAppOp(method.getReturnType(), args);
+            if (noted != null) {
+                return noted;
+            }
+        }
         return guardReturn(method, AppOpsManager.MODE_ALLOWED,
                 "IAppOpsManagerProxy.allowed");
+    }
+
+    private static Object newSyncNotedAppOp(Class<?> type, Object[] args) {
+        int op = 0;
+        int uid = android.os.Process.myUid();
+        String pkg = null;
+        String tag = null;
+        if (args != null) {
+            int ints = 0;
+            for (Object arg : args) {
+                if (arg instanceof Integer) {
+                    if (ints == 0) op = (Integer) arg;
+                    else if (ints == 1) uid = (Integer) arg;
+                    ints++;
+                } else if (arg instanceof String) {
+                    if (pkg == null) pkg = (String) arg;
+                    else if (tag == null) tag = (String) arg;
+                }
+            }
+        }
+        if (pkg == null) {
+            try {
+                pkg = CloneSpaceCore.getAppConfig() != null
+                        ? CloneSpaceCore.getAppConfig().packageName
+                        : CloneSpaceCore.getContext().getPackageName();
+            } catch (Throwable ignored) {
+                pkg = "android";
+            }
+        }
+        // AOSP 12-15 hidden/4-arg shape is (opMode, opCode, attributionTag, packageName),
+        // and the public SDK constructor (API 30+) is SyncNotedAppOp(int opCode, String attributionTag).
+        Object[][] shapes = {
+                {AppOpsManager.MODE_ALLOWED, op, tag, pkg},
+                {op, uid, pkg, tag, AppOpsManager.MODE_ALLOWED},
+                {op, uid, pkg, tag},
+                {op, uid, pkg},
+                {op, tag},
+        };
+        for (Object[] shape : shapes) {
+            try {
+                Class<?>[] types = new Class<?>[shape.length];
+                for (int i = 0; i < shape.length; i++) {
+                    types[i] = shape[i] instanceof Integer ? int.class : String.class;
+                }
+                java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructor(types);
+                ctor.setAccessible(true);
+                return ctor.newInstance(shape);
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            return new android.app.SyncNotedAppOp(op, tag);
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 }

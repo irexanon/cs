@@ -664,6 +664,14 @@ public class BPackageManager extends BlackManager<IBPackageManagerService> {
         return new String[]{};
     }
 
+    public int getBUidByPid(int pid) {
+        try {
+            return getService().getBUidByPid(pid);
+        } catch (Throwable e) {
+            return -1;
+        }
+    }
+
     private void crash(Throwable e) {
         e.printStackTrace();
     }

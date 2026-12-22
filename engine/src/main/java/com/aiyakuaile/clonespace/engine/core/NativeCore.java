@@ -1,6 +1,7 @@
 package com.aiyakuaile.clonespace.engine.core;
 
 
+import android.os.Binder;
 import android.os.Process;
 import android.util.Log;
 
@@ -43,31 +44,71 @@ public class NativeCore {
     
     public static native boolean disableResourceLoading();
 
+    private static final java.util.concurrent.ConcurrentHashMap<Integer, long[]> CALLING_UID_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ThreadLocal<Boolean> RESOLVING_CALLING_UID = new ThreadLocal<>();
+    private static final java.util.Set<Integer> CALLING_UID_CRUMBED =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<Integer>());
+
+    private static int resolveCallingBUidByPid() {
+        try {
+            if (Boolean.TRUE.equals(RESOLVING_CALLING_UID.get())) return -1;
+            int callingPid = Binder.getCallingPid();
+            if (callingPid <= 0) return -1;
+            if (callingPid == Process.myPid()) {
+                int own = BActivityThread.getBAppId();
+                return own > 0 ? own : -1;
+            }
+            long now = System.currentTimeMillis();
+            long[] cached = CALLING_UID_CACHE.get(callingPid);
+            if (cached != null && now - cached[1] < 2000L) {
+                return (int) cached[0];
+            }
+            RESOLVING_CALLING_UID.set(Boolean.TRUE);
+            int buid;
+            try {
+                buid = CloneSpaceCore.getBPackageManager().getBUidByPid(callingPid);
+            } finally {
+                RESOLVING_CALLING_UID.remove();
+            }
+            CALLING_UID_CACHE.put(callingPid, new long[]{buid, now});
+            if (buid > 0) {
+                if (CALLING_UID_CRUMBED.add(callingPid)) {
+                    try {
+                        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                                "avail getCallingUid pid=" + callingPid + " -> virtual uid " + buid);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            return buid;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
 
     @Keep
     public static int getCallingUid(int origCallingUid) {
         try {
-            
             if (origCallingUid > 0 && origCallingUid < Process.FIRST_APPLICATION_UID)
                 return origCallingUid;
-            
+
             if (origCallingUid > Process.LAST_APPLICATION_UID)
                 return origCallingUid;
 
             if (origCallingUid == CloneSpaceCore.getHostUid()) {
-                
                 String appPackageName = CloneSpaceCore.getAppPackageName();
-                if (appPackageName != null && appPackageName.equals("com.google.android.gms")){
-                    
-                }
-                
-                
-                
-                if (appPackageName != null && appPackageName.equals("com.google.android.webview")){
+                if (appPackageName != null && appPackageName.equals("com.google.android.webview")) {
                     return Process.myUid();
                 }
-                
-                
+
+                if (appPackageName != null) {
+                    int dynamic = resolveCallingBUidByPid();
+                    if (dynamic > 0 && dynamic < Process.LAST_APPLICATION_UID) {
+                        return dynamic;
+                    }
+                }
+
                 try {
                     int callingBUid = CloneSpaceCore.getCallingBUid();
                     if (callingBUid > 0 && callingBUid < Process.LAST_APPLICATION_UID) {
@@ -76,29 +117,23 @@ public class NativeCore {
                 } catch (Exception e) {
                     Log.w(TAG, "Error getting calling BUid: " + e.getMessage());
                 }
-                
-                
+
                 try {
                     StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
                     for (StackTraceElement element : stackTrace) {
                         String className = element.getClassName();
                         String methodName = element.getMethodName();
-                        
-                        
                         if ((className.contains("Settings") || className.contains("FeatureFlag")) &&
-                            (methodName.contains("getString") || methodName.contains("getInt") || 
+                            (methodName.contains("getString") || methodName.contains("getInt") ||
                              methodName.contains("getLong") || methodName.contains("getFloat"))) {
-                            
                             Log.d(TAG, "System settings access detected, using system UID to prevent mismatch");
-                            
-                            return Process.SYSTEM_UID; 
+                            return Process.SYSTEM_UID;
                         }
                     }
                 } catch (Exception e) {
                     Log.w(TAG, "Error analyzing stack trace for UID resolution: " + e.getMessage());
                 }
-                
-                
+
                 return CloneSpaceCore.getHostUid();
             }
             return origCallingUid;

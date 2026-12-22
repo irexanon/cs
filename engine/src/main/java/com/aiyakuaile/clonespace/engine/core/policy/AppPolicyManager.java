@@ -32,6 +32,7 @@ public final class AppPolicyManager {
     private static final String KEY_ALLOW_BG_RUN = "allow_bg_run";
     private static final String KEY_LOC_RADIUS = "loc_radius_m";
     private static final String KEY_LOC_MOVE_MODE = "loc_move_mode";
+    private static final String KEY_HIDE_VPN = "hide_vpn";
 
     private static final Object LOCK = new Object();
     private static Properties sCache = new Properties();
@@ -131,6 +132,14 @@ public final class AppPolicyManager {
 
     public static void setBackgroundRunAllowed(int userId, String packageName, boolean allowed) {
         putValue(userId, packageName, KEY_ALLOW_BG_RUN, String.valueOf(allowed));
+    }
+
+    public static boolean isHideVpnEnabled(int userId, String packageName) {
+        return getBoolean(userId, packageName, KEY_HIDE_VPN, false);
+    }
+
+    public static void setHideVpnEnabled(int userId, String packageName, boolean enabled) {
+        putValue(userId, packageName, KEY_HIDE_VPN, String.valueOf(enabled));
     }
 
     public static float getLocationRadiusMeters(int userId, String packageName) {

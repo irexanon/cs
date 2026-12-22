@@ -57,6 +57,7 @@ public abstract class BinderInvocationStub extends ClassInvocationStub implement
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         if (rewriteGuestPackageArgs()) {
             MethodParameterUtils.replaceGuestPkg(args);
+            MethodParameterUtils.fixAttributionSources(args);
         }
         return guardReturn(method, super.invoke(proxy, method, args), "BinderInvocationStub.invoke");
     }

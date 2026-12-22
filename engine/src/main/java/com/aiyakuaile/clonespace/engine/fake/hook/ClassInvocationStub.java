@@ -104,21 +104,42 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        MethodHook methodHook = mMethodHookMap.get(method.getName());
-        if (methodHook == null || !methodHook.isEnable()) {
-            return guardReturn(method, invokeBaseRaw(method, args),
-                    getClass().getSimpleName() + ".invokeBaseRaw");
-        }
+        try {
+            MethodHook methodHook = mMethodHookMap.get(method.getName());
+            if (methodHook == null || !methodHook.isEnable()) {
+                return guardReturn(method, invokeBaseRaw(method, args),
+                        getClass().getSimpleName() + ".invokeBaseRaw");
+            }
 
-        Object result = methodHook.beforeHook(mBase, method, args);
-        if (result != null) {
+            Object result = methodHook.beforeHook(mBase, method, args);
+            if (result != null) {
+                return guardReturn(method, result,
+                        getClass().getSimpleName() + ".beforeHook");
+            }
+            result = methodHook.hook(mBase, method, args);
+            result = methodHook.afterHook(result);
             return guardReturn(method, result,
-                    getClass().getSimpleName() + ".beforeHook");
+                    getClass().getSimpleName() + ".hook");
+        } catch (Throwable t) {
+            Throwable cause = t;
+            while (cause instanceof java.lang.reflect.InvocationTargetException
+                    && cause.getCause() != null) {
+                cause = cause.getCause();
+            }
+            if (cause instanceof SecurityException
+                    || cause instanceof IllegalArgumentException) {
+                breadcrumbGuard(getClass().getSimpleName() + ".failSoft",
+                        method, cause.getClass().getSimpleName()
+                                + ": " + cause.getMessage());
+                Class<?> rt = method.getReturnType();
+                Object fallback = (rt == int.class || rt == long.class
+                        || rt == short.class || rt == byte.class)
+                        ? -1 : null;
+                return guardReturn(method, fallback,
+                        getClass().getSimpleName() + ".failSoft");
+            }
+            throw cause;
         }
-        result = methodHook.hook(mBase, method, args);
-        result = methodHook.afterHook(result);
-        return guardReturn(method, result,
-                getClass().getSimpleName() + ".hook");
     }
 
     // One breadcrumb per (source, method) per process: enough to name

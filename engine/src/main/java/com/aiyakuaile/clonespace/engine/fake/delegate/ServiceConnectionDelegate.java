@@ -45,7 +45,7 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
             }
             delegate = new ServiceConnectionDelegate(base, intent.getComponent());
             sServiceConnectDelegate.put(iBinder, delegate);
-        } else if (intent.getComponent() != null) {
+        } else if (intent != null && intent.getComponent() != null) {
             // Same ServiceConnection reused for another service: the
             // cached first component would be reported on connect,
             // making GMS clients see the wrong service identity.
@@ -62,15 +62,94 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
     public void connected(ComponentName name, IBinder service, boolean dead) throws RemoteException {
         try {
             if (mComponentName != null && mComponentName.getPackageName() != null
-                    && mComponentName.getPackageName().startsWith("com.google.")) {
+                    && (mComponentName.getPackageName().startsWith("com.google.")
+                    || "com.android.vending".equals(mComponentName.getPackageName()))) {
                 CloneLog.breadcrumb("onServiceConnected " + mComponentName
                         + " service=" + (service == null ? "null" : "binder") + " dead=" + dead);
             }
         } catch (Throwable ignored) {}
+        IBinder delivered = wrapSpecialServiceBinder(name, service);
         if (BuildCompat.isOreo()) {
-            BRIServiceConnectionO.get(mConn).connected(mComponentName, service, dead);
+            BRIServiceConnectionO.get(mConn).connected(mComponentName, delivered, dead);
         } else {
-            mConn.connected(name, service);
+            mConn.connected(name, delivered);
+        }
+    }
+
+    private IBinder wrapSpecialServiceBinder(ComponentName name, IBinder service) {
+        if (service == null) return null;
+        try {
+            String desc = service.getInterfaceDescriptor();
+            if ("com.google.android.gms.common.internal.IGmsServiceBroker".equals(desc)
+                    || "com.android.vending.billing.IInAppBillingService".equals(desc)) {
+                return new ResilientBinderWrapper(service, mComponentName != null ? mComponentName : name, desc);
+            }
+        } catch (Throwable ignored) {
+        }
+        return service;
+    }
+
+    private static final class ResilientBinderWrapper implements IBinder {
+        private final IBinder mBase;
+        private final ComponentName mComp;
+        private final String mDescriptor;
+
+        ResilientBinderWrapper(IBinder base, ComponentName comp, String descriptor) {
+            mBase = base;
+            mComp = comp;
+            mDescriptor = descriptor;
+        }
+
+        @Override
+        public String getInterfaceDescriptor() throws RemoteException {
+            return mBase.getInterfaceDescriptor();
+        }
+
+        @Override
+        public boolean pingBinder() {
+            return mBase.pingBinder();
+        }
+
+        @Override
+        public boolean isBinderAlive() {
+            return mBase.isBinderAlive();
+        }
+
+        @Override
+        public android.os.IInterface queryLocalInterface(String descriptor) {
+            return mBase.queryLocalInterface(descriptor);
+        }
+
+        @Override
+        public void dump(java.io.FileDescriptor fd, String[] args) throws RemoteException {
+            mBase.dump(fd, args);
+        }
+
+        @Override
+        public void dumpAsync(java.io.FileDescriptor fd, String[] args) throws RemoteException {
+            mBase.dumpAsync(fd, args);
+        }
+
+        @Override
+        public boolean transact(int code, android.os.Parcel data, android.os.Parcel reply, int flags) throws RemoteException {
+            try {
+                return mBase.transact(code, data, reply, flags);
+            } catch (SecurityException e) {
+                try {
+                    CloneLog.breadcrumb("broker transact SecurityException " + mComp + " desc=" + mDescriptor + ": " + e.getMessage());
+                } catch (Throwable ignored) {}
+                throw e;
+            }
+        }
+
+        @Override
+        public void linkToDeath(DeathRecipient recipient, int flags) throws RemoteException {
+            mBase.linkToDeath(recipient, flags);
+        }
+
+        @Override
+        public boolean unlinkToDeath(DeathRecipient recipient, int flags) {
+            return mBase.unlinkToDeath(recipient, flags);
         }
     }
 }

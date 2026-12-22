@@ -82,8 +82,8 @@ public class MethodParameterUtils {
     }
 
     /**
-     * Rewrites any Android 12+ AttributionSource argument carrying the guest package
-     * so system services (camera, bluetooth, telecom) see a UID-consistent host AttributionSource.
+     * Rewrites any Android 12+ AttributionSource argument (and its nested getNext() chain)
+     * carrying the guest identity so system services see a UID-consistent host AttributionSource.
      */
     public static void fixAttributionSources(Object[] args) {
         if (args == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
@@ -97,24 +97,37 @@ public class MethodParameterUtils {
             }
             for (int i = 0; i < args.length; i++) {
                 if (args[i] instanceof android.content.AttributionSource) {
-                    android.content.AttributionSource src = (android.content.AttributionSource) args[i];
-                    if (!hostPkg.equals(src.getPackageName()) || src.getUid() != hostUid) {
-                        android.content.AttributionSource.Builder builder =
-                                new android.content.AttributionSource.Builder(hostUid)
-                                        .setPackageName(hostPkg);
-                        if (src.getAttributionTag() != null) {
-                            builder.setAttributionTag(src.getAttributionTag());
-                        }
-                        if (src.getNext() != null) {
-                            builder.setNext(src.getNext());
-                        }
-                        args[i] = builder.build();
-                    }
+                    args[i] = fixAttributionSource((android.content.AttributionSource) args[i], hostUid, hostPkg);
                 }
             }
         } catch (Throwable ignored) {
             // Fail open.
         }
+    }
+
+    @androidx.annotation.RequiresApi(api = android.os.Build.VERSION_CODES.S)
+    private static android.content.AttributionSource fixAttributionSource(
+            android.content.AttributionSource src, int hostUid, String hostPkg) {
+        if (src == null) return null;
+        android.content.AttributionSource next = src.getNext();
+        android.content.AttributionSource fixedNext = next != null
+                ? fixAttributionSource(next, hostUid, hostPkg)
+                : null;
+        boolean needsSelf = !hostPkg.equals(src.getPackageName()) || src.getUid() != hostUid;
+        boolean nextChanged = fixedNext != next;
+        if (!needsSelf && !nextChanged) {
+            return src;
+        }
+        android.content.AttributionSource.Builder builder =
+                new android.content.AttributionSource.Builder(hostUid)
+                        .setPackageName(hostPkg);
+        if (src.getAttributionTag() != null) {
+            builder.setAttributionTag(src.getAttributionTag());
+        }
+        if (fixedNext != null) {
+            builder.setNext(fixedNext);
+        }
+        return builder.build();
     }
 
     public static void replaceFirstUid(Object[] args) {

@@ -1847,8 +1847,14 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
     private String getCallingPackageName() {
         int callingPid = Binder.getCallingPid();
         ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(callingPid);
-        if (processByPid == null)
-            throw new IllegalArgumentException("ProcessRecord is null, PID: " + callingPid);
+        if (processByPid == null) {
+            BProcessManagerService.get().refreshProcessPids();
+            processByPid = BProcessManagerService.get().findProcessByPid(callingPid);
+        }
+        if (processByPid == null) {
+            Slog.w(TAG, "getCallingPackageName: ProcessRecord is null for PID " + callingPid + ", falling back to host");
+            return CloneSpaceCore.getHostPkg();
+        }
         return processByPid.getPackageName();
     }
 }

@@ -408,4 +408,7 @@
     <string name="shell_progress_sign">Signing…</string>
     <string name="shell_progress_install">Installing…</string>
     <string name="shell_progress_wait">Waiting for confirmation…</string>
+    <string name="policy_hide_vpn">Hide VPN status</string>
+    <string name="policy_hide_vpn_on">VPN hidden for %s</string>
+    <string name="policy_hide_vpn_off">VPN visible for %s</string>
 </resources>

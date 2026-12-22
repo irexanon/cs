@@ -14,14 +14,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.GmsCore;
 import com.aiyakuaile.clonespace.engine.entity.pm.InstallResult;
 import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName;
 
 /**
- * Launcher entry of a generated shell clone. Ensures the original app is
- * virtual-installed inside this shell (first launch, or after the
- * original was updated on the device), then launches it through the
- * engine and finishes; the clone's own task card is this shell's.
+ * Launcher entry of a generated shell clone. Ensures the original app and GMS
+ * (when needed) are virtual-installed and prewarmed inside this shell before
+ * launching through the engine.
  */
 public class ShellActivity extends Activity {
 
@@ -33,36 +33,33 @@ public class ShellActivity extends Activity {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable splashRunnable;
-    private volatile boolean launchDone;
+    /** Clone task has reached the front; splash no longer needed. */
+    private volatile boolean cloneTaskFront;
+    /** User backed out: stop waiting, never bring the clone forward. */
+    private volatile boolean userCancelled;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // No content view up front: this activity is a translucent
-        // trampoline (ShellTheme), so host/desktop -> shell -> clone
-        // reads as one direct switch. An opaque splash page here was
-        // the visible "cut" between the two task switches. Only a
-        // slow first-launch virtual install earns a splash.
         ShellConfig config = ShellConfig.load(this);
         String title = config.label != null && !config.label.isEmpty()
                 ? config.label : "CloneSpace";
         splashRunnable = () -> {
-            if (launchDone || isFinishing()) {
+            if (cloneTaskFront || userCancelled || isFinishing()) {
                 return;
             }
             TextView splash = new TextView(this);
             splash.setText(title);
             splash.setTextSize(20f);
             splash.setGravity(Gravity.CENTER);
-            splash.setBackgroundColor(Color.WHITE);
+            splash.setTextColor(0xFF333333);
+            splash.setShadowLayer(6f, 0f, 1f, 0x66FFFFFF);
+            splash.setBackgroundColor(Color.TRANSPARENT);
             setContentView(splash);
         };
         mainHandler.postDelayed(splashRunnable, SPLASH_DELAY_MS);
 
         if (config.hasTarget() && config.label != null && !config.label.isEmpty()) {
-            // Seed the clone name into this shell's own store so the
-            // recents task card (guest process, virtual user 0) shows
-            // the same name as the desktop icon and home card.
             CloneDisplayName.set(this, VIRTUAL_USER_ID, config.origPackage, config.label);
         }
         if (!config.hasTarget()) {
@@ -83,42 +80,180 @@ public class ShellActivity extends Activity {
                     String msg = result != null && result.msg != null
                             ? result.msg : "unknown";
                     Log.e(TAG, "virtual install failed for " + orig + ": " + msg);
-                    runOnUiThread(() -> {
-                        toast("分身初始化失败：" + msg);
-                        finish();
-                    });
+                    if (!userCancelled) {
+                        runOnUiThread(() -> {
+                            toast("分身初始化失败：" + msg);
+                            finish();
+                        });
+                    }
                     return;
                 }
             }
-            boolean launched = core.launchApk(orig, VIRTUAL_USER_ID);
-            launchDone = true;
-            if (!launched) {
-                runOnUiThread(() -> {
-                    toast("分身启动失败，请确认原应用已安装");
-                    finish();
-                });
+            if (userCancelled) {
                 return;
             }
-            // launchApk only kicks off the bridge -> stub task switch;
-            // the clone task is not front yet. Finishing now drops the
-            // user back to the host/desktop for a beat, then the clone
-            // task cuts in: the double switch. Stay (invisible) until
-            // the clone task exists in front, then finish behind it.
+            if (!ensureGmsIfNeeded(core, orig)) {
+                return;
+            }
+            if (userCancelled) {
+                return;
+            }
+            boolean launched = core.launchApk(orig, VIRTUAL_USER_ID);
+            if (!launched) {
+                if (!userCancelled) {
+                    runOnUiThread(() -> {
+                        toast("分身启动失败，请确认原应用已安装");
+                        finish();
+                    });
+                }
+                return;
+            }
             waitCloneTaskThenFinish(orig);
         } catch (Exception e) {
             Log.e(TAG, "launch clone failed for " + orig, e);
-            runOnUiThread(() -> {
-                toast("分身启动失败：" + e.getMessage());
-                finish();
-            });
+            if (!userCancelled) {
+                runOnUiThread(() -> {
+                    toast("分身启动失败：" + e.getMessage());
+                    finish();
+                });
+            }
         }
     }
 
-    /**
-     * Install on first launch; reinstall when the original app on the
-     * device is newer than the copy virtual-installed in this shell
-     * (engine reinstall keeps clone data).
-     */
+    private boolean ensureGmsIfNeeded(CloneSpaceCore core, String orig) {
+        boolean googleApp = orig != null && orig.startsWith("com.google.");
+        try {
+            if (!GmsCore.targetNeedsGms(orig)) {
+                return true;
+            }
+            boolean corePresent = core.isInstallGms(VIRTUAL_USER_ID)
+                    && core.isInstalled(GmsCore.GSF_PKG, VIRTUAL_USER_ID)
+                    && core.isInstalled(GmsCore.VENDING_PKG, VIRTUAL_USER_ID);
+            boolean stale = corePresent && gmsCoreStale(core);
+            if (!corePresent || stale) {
+                if (!core.isSupportGms()) {
+                    Log.w(TAG, orig + " needs GMS but host GMS missing/disabled");
+                    if (googleApp) {
+                        if (!userCancelled) {
+                            runOnUiThread(() -> {
+                                toast("此应用需要 Google Play 服务，但设备未启用，请在系统设置中启用后重试");
+                                finish();
+                            });
+                        }
+                        return false;
+                    }
+                    return true;
+                }
+                Log.i(TAG, "installing GMS core into shell for " + orig
+                        + (stale ? " (stale core)" : ""));
+                InstallResult result = core.installGms(VIRTUAL_USER_ID);
+                if (result == null || !result.success) {
+                    String msg = result != null && result.msg != null
+                            ? result.msg : "unknown";
+                    Log.e(TAG, "GMS virtual install failed: " + msg);
+                    if (googleApp) {
+                        if (!userCancelled) {
+                            runOnUiThread(() -> {
+                                toast("Google Play 服务初始化失败：" + msg);
+                                finish();
+                            });
+                        }
+                        return false;
+                    }
+                    return true;
+                }
+            }
+            prewarmGms();
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "ensure GMS failed for " + orig, e);
+            return !googleApp;
+        }
+    }
+
+    private boolean gmsCoreStale(CloneSpaceCore core) {
+        for (String pkg : new String[]{GmsCore.GMS_PKG, GmsCore.GSF_PKG, GmsCore.VENDING_PKG}) {
+            try {
+                long host = getPackageManager().getPackageInfo(pkg, 0).getLongVersionCode();
+                PackageInfo guest = CloneSpaceCore.getBPackageManager()
+                        .getPackageInfo(pkg, 0, VIRTUAL_USER_ID);
+                if (guest == null || host > guest.getLongVersionCode()) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    private void prewarmGms() {
+        try {
+            java.io.File modules = new java.io.File(
+                    com.aiyakuaile.clonespace.engine.core.env.BEnvironment
+                            .getDeDataDir(GmsCore.GMS_PKG, VIRTUAL_USER_ID),
+                    "app_chimera/m");
+            boolean staged = countApks(modules) > 0;
+            int pidBefore = CloneSpaceCore.getGuestProcessPid(
+                    GmsCore.GMS_PKG, GmsCore.GMS_PKG, VIRTUAL_USER_ID);
+            if (staged && pidBefore > 0) {
+                return;
+            }
+            startGmsApiService();
+            long deadline = System.currentTimeMillis() + 30_000L;
+            int stablePid = -1;
+            long stableSince = 0L;
+            int restarts = 0;
+            while (!userCancelled && System.currentTimeMillis() < deadline) {
+                int pid = CloneSpaceCore.getGuestProcessPid(
+                        GmsCore.GMS_PKG, GmsCore.GMS_PKG, VIRTUAL_USER_ID);
+                if (pid <= 0) {
+                    if (stablePid > 0) {
+                        restarts++;
+                        stablePid = -1;
+                        startGmsApiService();
+                    }
+                } else if (pid != stablePid) {
+                    if (stablePid > 0) restarts++;
+                    stablePid = pid;
+                    stableSince = System.currentTimeMillis();
+                } else if (countApks(modules) > 0
+                        && System.currentTimeMillis() - stableSince >= 3_000L) {
+                    break;
+                }
+                Thread.sleep(400L);
+            }
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "gms prewarm staging modules=" + countApks(modules)
+                            + " pid=" + stablePid + " restarts=" + restarts
+                            + " dir=" + modules.getAbsolutePath());
+        } catch (Exception e) {
+            Log.w(TAG, "GMS prewarm failed", e);
+        }
+    }
+
+    private void startGmsApiService() {
+        try {
+            android.content.Intent svc = new android.content.Intent();
+            svc.setComponent(new android.content.ComponentName(GmsCore.GMS_PKG,
+                    "com.google.android.gms.chimera.PersistentApiService"));
+            CloneSpaceCore.getBActivityManager()
+                    .startService(svc, null, false, VIRTUAL_USER_ID);
+        } catch (Exception e) {
+            Log.w(TAG, "GMS api service start failed", e);
+        }
+    }
+
+    private int countApks(java.io.File dir) {
+        java.io.File[] files = dir.listFiles();
+        if (files == null) return 0;
+        int count = 0;
+        for (java.io.File f : files) {
+            if (f.isDirectory()) count += countApks(f);
+            else if (f.getName().endsWith(".apk")) count++;
+        }
+        return count;
+    }
+
     private boolean needsInstall(CloneSpaceCore core, String orig) {
         if (!core.isInstalled(orig, VIRTUAL_USER_ID)) {
             return true;
@@ -130,7 +265,6 @@ public class ShellActivity extends Activity {
             return guestInfo == null
                     || deviceInfo.getLongVersionCode() > guestInfo.getLongVersionCode();
         } catch (PackageManager.NameNotFoundException e) {
-            // Original uninstalled: keep launching the existing copy.
             return false;
         } catch (Exception e) {
             Log.w(TAG, "version check failed, launching existing copy", e);
@@ -138,19 +272,12 @@ public class ShellActivity extends Activity {
         }
     }
 
-    /**
-     * Poll own app tasks until the clone stub task (base intent type
-     * carries the original package, top is a stub activity) exists
-     * apart from this shell task, then finish behind it with no
-     * transition. Timeout finishes anyway so the shell never lingers.
-     */
     private void waitCloneTaskThenFinish(String orig) {
         int shellTaskId = getTaskId();
         long deadline = System.currentTimeMillis() + 5000L;
-        while (System.currentTimeMillis() < deadline) {
+        while (!userCancelled && System.currentTimeMillis() < deadline) {
             try {
-                ActivityManager am = (ActivityManager)
-                        getSystemService(ACTIVITY_SERVICE);
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
                 if (am != null) {
                     for (ActivityManager.AppTask task : am.getAppTasks()) {
                         ActivityManager.RecentTaskInfo info = task.getTaskInfo();
@@ -162,8 +289,11 @@ public class ShellActivity extends Activity {
                         String type = info.baseIntent != null
                                 ? info.baseIntent.getType() : null;
                         if (type != null && type.startsWith(orig + "/")) {
+                            cloneTaskFront = true;
                             Thread.sleep(150L);
-                            runOnUiThread(this::finish);
+                            if (!userCancelled) {
+                                runOnUiThread(this::finish);
+                            }
                             return;
                         }
                     }
@@ -177,12 +307,31 @@ public class ShellActivity extends Activity {
                 break;
             }
         }
-        runOnUiThread(this::finish);
+        cloneTaskFront = true;
+        if (!userCancelled) {
+            runOnUiThread(this::finish);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        userCancelled = true;
+        finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing()) {
+            userCancelled = true;
+        }
+        if (splashRunnable != null) {
+            mainHandler.removeCallbacks(splashRunnable);
+        }
+        super.onDestroy();
     }
 
     @Override
     public void finish() {
-        launchDone = true;
         if (splashRunnable != null) {
             mainHandler.removeCallbacks(splashRunnable);
         }

@@ -1331,8 +1331,28 @@ public class BActivityThread extends IBActivityThread.Stub {
     }
 
     private void onAfterApplicationOnCreate(String packageName, String processName, Application application) {
+        if ("com.android.vending".equals(packageName) && application != null) {
+            applyVendingSupport(application);
+        }
         for (AppLifecycleCallback appLifecycleCallback : CloneSpaceCore.get().getAppLifecycleCallbacks()) {
             appLifecycleCallback.afterApplicationOnCreate(packageName, processName, application, BActivityThread.getUserId());
+        }
+    }
+
+    private static void applyVendingSupport(Application application) {
+        try {
+            application.getSharedPreferences("vending_preferences", Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("notify_updates", false)
+                    .putBoolean("notify_updates_completion", false)
+                    .apply();
+            application.getSharedPreferences("finsky", Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("auto_update_enabled", false)
+                    .apply();
+            Slog.d(TAG, "VendingSupport applied for com.android.vending");
+        } catch (Throwable t) {
+            Slog.w(TAG, "VendingSupport failed: " + t.getMessage());
         }
     }
 
