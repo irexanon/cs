@@ -346,61 +346,66 @@ public class CloneSpaceCore extends ClientConfiguration {
         if (binder != null && binder.isBinderAlive()) {
             return binder;
         }
-        
-        
-        
+        if (binder != null) {
+            mServices.remove(name, binder);
+        }
+
         if (isMainProcess() && !isBlackProcessRunning()) {
             Slog.w(TAG, "Main process trying to access service " + name + " but black process not running, starting it...");
             startBlackProcess();
-            
+
             try {
-                Thread.sleep(1000);
+                Thread.sleep(600);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         }
-        
-        
-        long startTime = System.currentTimeMillis();
-        long timeout = 3000; 
-        
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putString("_B_|_server_name_", name);
-            
-            
-            Bundle vm = null;
+
+        final int maxAttempts = 3;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
-                vm = ProviderCall.callSafely(ProxyManifest.getBindProvider(), "VM", null, bundle);
-            } catch (Exception e) {
-                
-                if (System.currentTimeMillis() - startTime > timeout) {
-                    Slog.w(TAG, "Provider call timeout for service: " + name + ", using fallback");
-                    return createFallbackService(name);
+                Bundle bundle = new Bundle();
+                bundle.putString("_B_|_server_name_", name);
+
+                Bundle vm = ProviderCall.callSafely(ProxyManifest.getBindProvider(), "VM", null, bundle);
+                if (vm != null) {
+                    binder = BundleCompat.getBinder(vm, "_B_|_server_");
+                    if (binder != null && binder.isBinderAlive()) {
+                        Slog.d(TAG, "getService: " + name + ", " + binder);
+                        final IBinder cachedBinder = binder;
+                        mServices.put(name, cachedBinder);
+                        try {
+                            cachedBinder.linkToDeath(new IBinder.DeathRecipient() {
+                                @Override
+                                public void binderDied() {
+                                    Slog.w(TAG, "Service binder died, evicting cache for: " + name);
+                                    mServices.remove(name, cachedBinder);
+                                    try {
+                                        cachedBinder.unlinkToDeath(this, 0);
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
+                            }, 0);
+                        } catch (Throwable t) {
+                            Slog.w(TAG, "linkToDeath failed for service " + name + ": " + t.getMessage());
+                        }
+                        return cachedBinder;
+                    }
                 }
-                throw e;
+                Slog.w(TAG, "Attempt " + attempt + "/" + maxAttempts + " returned null/dead binder for: " + name);
+            } catch (Exception e) {
+                Slog.w(TAG, "Attempt " + attempt + "/" + maxAttempts + " failed getting service " + name + ": " + e.getMessage());
             }
-            
-            if (vm == null) {
-                Slog.w(TAG, "Provider call returned null for service: " + name);
-                
-                return createFallbackService(name);
+            if (attempt < maxAttempts) {
+                try {
+                    Thread.sleep(250L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
-            
-            binder = BundleCompat.getBinder(vm, "_B_|_server_");
-            Slog.d(TAG, "getService: " + name + ", " + binder);
-            if (binder != null) {
-                mServices.put(name, binder);
-            } else {
-                Slog.w(TAG, "Failed to get binder for service: " + name);
-                
-                return createFallbackService(name);
-            }
-            return binder;
-        } catch (Exception e) {
-            Slog.e(TAG, "Error getting service: " + name + ", creating fallback: " + e.getMessage());
-            return createFallbackService(name);
         }
+        return createFallbackService(name);
     }
     
     

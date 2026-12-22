@@ -19,8 +19,11 @@ import com.aiyakuaile.clonespace.engine.fake.service.IAppOpsManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAppWidgetManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAttributionSourceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAutofillManagerProxy;
+import com.aiyakuaile.clonespace.engine.fake.service.IBluetoothManagerProxy;
+import com.aiyakuaile.clonespace.engine.fake.service.ICameraServiceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ISensitiveContentProtectionManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ISettingsSystemProxy;
+import com.aiyakuaile.clonespace.engine.fake.service.ITelecomServiceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IConnectivityManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ISystemSensorManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IContentProviderProxy;
@@ -185,6 +188,21 @@ public class HookManager {
                 addInjector(new ISafetyCenterManagerProxy());
             } catch (Throwable t) {
                 Slog.e(TAG, "ISafetyCenterManagerProxy unavailable, skipping", t);
+            }
+            try {
+                addInjector(new ICameraServiceProxy());
+            } catch (Throwable t) {
+                Slog.e(TAG, "ICameraServiceProxy unavailable, skipping", t);
+            }
+            try {
+                addInjector(new IBluetoothManagerProxy());
+            } catch (Throwable t) {
+                Slog.e(TAG, "IBluetoothManagerProxy unavailable, skipping", t);
+            }
+            try {
+                addInjector(new ITelecomServiceProxy());
+            } catch (Throwable t) {
+                Slog.e(TAG, "ITelecomServiceProxy unavailable, skipping", t);
             }
             addInjector(new IPowerManagerProxy());
             addInjector(new IContextHubServiceProxy());

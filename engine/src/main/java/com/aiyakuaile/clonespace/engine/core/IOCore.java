@@ -57,6 +57,7 @@ public class IOCore {
         if (TextUtils.isEmpty(path))
             return;
         sBlackTree.add(path);
+        NativeCore.addIOBlackRule(path);
     }
 
     public String redirectPath(String path) {
@@ -152,11 +153,25 @@ public class IOCore {
             if (virtualSdcardEnabled && CloneSpaceCore.getContext().getExternalCacheDir() != null && context.getExternalCacheDir() != null) {
                 File external = BEnvironment.getExternalUserDir(CloneSpaceCore.getUserId());
 
+                // Pre-create per-app external data and OBB directories inside the space
+                FileUtils.mkdirs(new File(external, "Android/data/" + packageName + "/files").getAbsolutePath());
+                FileUtils.mkdirs(new File(external, "Android/data/" + packageName + "/cache").getAbsolutePath());
+                FileUtils.mkdirs(new File(external, "Android/obb/" + packageName).getAbsolutePath());
+
                 rule.put("/sdcard", external.getAbsolutePath());
                 rule.put(String.format("/storage/emulated/%d", systemUserId), external.getAbsolutePath());
 
                 blackRule.add("/sdcard/Pictures");
                 blackRule.add(String.format("/storage/emulated/%d/Pictures", systemUserId));
+
+                // OBB pass-through: if the host already holds game OBB expansion files,
+                // let the clone read them directly so large games don't fail with OBB missing.
+                File hostObbDir = new File(String.format("/storage/emulated/%d/Android/obb/%s", systemUserId, packageName));
+                File[] obbFiles = hostObbDir.isDirectory() ? hostObbDir.listFiles() : null;
+                if (obbFiles != null && obbFiles.length > 0) {
+                    blackRule.add("/sdcard/Android/obb/" + packageName);
+                    blackRule.add(hostObbDir.getAbsolutePath());
+                }
             }
             if (CloneSpaceCore.get().isHideRoot()) {
                 hideRoot(rule);

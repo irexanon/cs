@@ -1,35 +1,39 @@
-
-
-
-
 #ifndef VIRTUALM_IO_H
 #define VIRTUALM_IO_H
 
 #include <jni.h>
-
-#include <list>
-#include <iostream>
+#include <cstddef>
+#include <string>
 #include "EngineCore.h"
-
-using namespace std;
 
 class IO {
 public:
     static void init(JNIEnv *env);
 
     struct RelocateInfo {
-        const char *targetPath;
-        const char *relocatePath;
+        std::string targetPath;
+        std::string relocatePath;
     };
 
     static void addRule(const char *targetPath, const char *relocatePath);
+
+    static void addBlackRule(const char *path);
 
     static jstring redirectPath(JNIEnv *env, jstring path);
 
     static jobject redirectPath(JNIEnv *env, jobject path);
 
-    static const char *redirectPath(const char *__path);
+    /**
+     * Thread-safe, zero-allocation path redirection into caller's stack buffer.
+     * Returns true if path was redirected or blocked (outBuf populated);
+     * returns false if path should be used unchanged.
+     */
+    static bool redirectPath(const char *origPath, char *outBuf, size_t bufSize, bool *outBlocked = nullptr);
+
+    /** Convenience wrapper backed by a thread-local buffer (no heap leak). */
+    static const char *redirectPath(const char *origPath);
+
+    static bool isBlockedSystemPath(const char *path);
 };
 
-
-#endif 
+#endif

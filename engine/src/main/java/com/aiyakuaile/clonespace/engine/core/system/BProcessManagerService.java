@@ -67,6 +67,7 @@ public class BProcessManagerService implements ISystemService {
                     }
                     if (app.bActivityThread != null
                             && app.bActivityThread.asBinder().isBinderAlive()) {
+                        app.touch();
                         CloneLog.serverBreadcrumb(userId, packageName,
                                 "reuse live guest process " + processName + " pid=" + app.pid);
                         return app;
@@ -82,6 +83,9 @@ public class BProcessManagerService implements ISystemService {
                     app = null;
                 }
                 bpid = getUsingBPidL();
+                if (bpid == -1) {
+                    bpid = reclaimLeastRecentlyUsedSlotL();
+                }
                 Slog.d(TAG, "init bUid = " + buid + ", bPid = " + bpid);
             }
             if (bpid == -1) {
@@ -93,6 +97,7 @@ public class BProcessManagerService implements ISystemService {
             app.buid = buid; // full uid key; appId-only broke onProcessDie map cleanup for userId>0
             app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName);
             app.userId = userId;
+            app.touch();
 
             bProcess.put(processName, app);
             mPidsSelfLocked.add(app);
@@ -118,17 +123,56 @@ public class BProcessManagerService implements ISystemService {
 
     private int getUsingBPidL() {
         ActivityManager manager = (ActivityManager) CloneSpaceCore.getContext().getSystemService(Context.ACTIVITY_SERVICE);
-        List<ActivityManager.RunningAppProcessInfo> runningAppProcesses = manager.getRunningAppProcesses();
+        List<ActivityManager.RunningAppProcessInfo> runningAppProcesses =
+                manager != null ? manager.getRunningAppProcesses() : null;
         Set<Integer> usingPs = new HashSet<>();
-        for (ActivityManager.RunningAppProcessInfo runningAppProcess : runningAppProcesses) {
-            int i = parseBPid(runningAppProcess.processName);
-            usingPs.add(i);
+        if (runningAppProcesses != null) {
+            for (ActivityManager.RunningAppProcessInfo runningAppProcess : runningAppProcesses) {
+                int i = parseBPid(runningAppProcess.processName);
+                if (i >= 0) {
+                    usingPs.add(i);
+                }
+            }
         }
         for (int i = 0; i < ProxyManifest.FREE_COUNT; i++) {
             if (usingPs.contains(i)) {
                 continue;
             }
             return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Reclaims a stub slot when all FREE_COUNT slots are busy:
+     * 1. Prunes any dead ProcessRecord whose binder is no longer alive.
+     * 2. Otherwise evicts the least-recently-used ProcessRecord slot.
+     */
+    private int reclaimLeastRecentlyUsedSlotL() {
+        List<ProcessRecord> dead = new ArrayList<>();
+        ProcessRecord lru = null;
+        synchronized (mPidsSelfLocked) {
+            for (ProcessRecord record : mPidsSelfLocked) {
+                if (record.bActivityThread == null || !record.bActivityThread.asBinder().isBinderAlive()) {
+                    dead.add(record);
+                } else if (lru == null || record.lastUsedTime < lru.lastUsedTime) {
+                    lru = record;
+                }
+            }
+        }
+        if (!dead.isEmpty()) {
+            int reclaimedSlot = dead.get(0).bpid;
+            for (ProcessRecord d : dead) {
+                onProcessDie(d);
+            }
+            Slog.w(TAG, "Pruned " + dead.size() + " dead process records, reusing slot " + reclaimedSlot);
+            return reclaimedSlot;
+        }
+        if (lru != null) {
+            int reclaimedSlot = lru.bpid;
+            Slog.w(TAG, "All process slots busy; evicting LRU process " + lru.processName + " (slot " + reclaimedSlot + ")");
+            onProcessDie(lru);
+            return reclaimedSlot;
         }
         return -1;
     }

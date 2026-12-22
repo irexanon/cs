@@ -23,12 +23,17 @@ public class ProcessRecord extends Binder {
     public int bpid;
     public int callingBUid;
     public int userId;
+    public volatile long lastUsedTime = System.currentTimeMillis();
 
     public ConditionVariable initLock = new ConditionVariable();
 
     public ProcessRecord(ApplicationInfo info, String processName) {
         this.info = info;
         this.processName = processName;
+    }
+
+    public void touch() {
+        this.lastUsedTime = System.currentTimeMillis();
     }
 
     public int getCallingBUid() {

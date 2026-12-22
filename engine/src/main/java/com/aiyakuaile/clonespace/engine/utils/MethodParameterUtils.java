@@ -81,6 +81,42 @@ public class MethodParameterUtils {
         }
     }
 
+    /**
+     * Rewrites any Android 12+ AttributionSource argument carrying the guest package
+     * so system services (camera, bluetooth, telecom) see a UID-consistent host AttributionSource.
+     */
+    public static void fixAttributionSources(Object[] args) {
+        if (args == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+            return;
+        }
+        try {
+            String hostPkg = CloneSpaceCore.getHostPkg();
+            int hostUid = CloneSpaceCore.getHostUid();
+            if (hostPkg == null) {
+                return;
+            }
+            for (int i = 0; i < args.length; i++) {
+                if (args[i] instanceof android.content.AttributionSource) {
+                    android.content.AttributionSource src = (android.content.AttributionSource) args[i];
+                    if (!hostPkg.equals(src.getPackageName()) || src.getUid() != hostUid) {
+                        android.content.AttributionSource.Builder builder =
+                                new android.content.AttributionSource.Builder(hostUid)
+                                        .setPackageName(hostPkg);
+                        if (src.getAttributionTag() != null) {
+                            builder.setAttributionTag(src.getAttributionTag());
+                        }
+                        if (src.getNext() != null) {
+                            builder.setNext(src.getNext());
+                        }
+                        args[i] = builder.build();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fail open.
+        }
+    }
+
     public static void replaceFirstUid(Object[] args) {
         if (args == null)
             return;
