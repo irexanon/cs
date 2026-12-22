@@ -65,27 +65,19 @@ public class ISafetyCenterManagerProxy extends BinderInvocationStub {
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         String name = method.getName();
         if ("isSafetyCenterEnabled".equals(name)) {
-            return false;
+            return guardReturn(method, false, "ISafetyCenterManagerProxy.invoke");
         }
         try {
-            return super.invoke(proxy, method, args);
+            return guardReturn(method, super.invoke(proxy, method, args), "ISafetyCenterManagerProxy.invoke");
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof SecurityException) {
-                return defaultValue(method.getReturnType());
+                return guardReturn(method, null, "ISafetyCenterManagerProxy.catchDefault");
             }
             throw e;
         } catch (SecurityException e) {
-            return defaultValue(method.getReturnType());
+            return guardReturn(method, null, "ISafetyCenterManagerProxy.catchDefault");
         }
     }
 
-    private static Object defaultValue(Class<?> type) {
-        if (type == boolean.class) return false;
-        if (type == int.class || type == short.class || type == byte.class) return 0;
-        if (type == long.class) return 0L;
-        if (type == float.class) return 0f;
-        if (type == double.class) return 0d;
-        if (type == char.class) return (char) 0;
-        return null;
-    }
+
 }

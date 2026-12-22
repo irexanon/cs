@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CloneSpace</string>
-    <string name="choose">Choose manually</string>
+    <string name="choose">Choose APK file</string>
     <string name="choose_app">Choose app</string>
     <string name="installed_app">Installed apps</string>
     <string name="installed_module">Installed modules</string>
@@ -84,6 +84,56 @@
     <string name="clone_open">Open</string>
     <string name="clone_view">View</string>
     <string name="clone_add">Add</string>
+    <string name="clone_mode_title">Add clone of %s</string>
+    <string name="clone_mode_virtual">Virtualized</string>
+    <string name="clone_mode_virtual_desc">Runs in-space, instant</string>
+    <string name="clone_mode_independent">Independent</string>
+    <string name="clone_mode_independent_desc">Real shell install, own permissions</string>
+    <string name="clone_mode_conflict_virtual">This app already has a virtualized clone in this space. Uninstall it first to add an independent copy.</string>
+    <string name="clone_mode_conflict_independent">This app already has an independent copy in this space. Uninstall it first to add a virtualized clone.</string>
+    <string name="independent_badge">Independent</string>
+    <string name="independent_instance_name">%1$s %2$d</string>
+    <string name="clone_name_title">Clone name</string>
+    <string name="clone_name_hint">Clone name</string>
+    <string name="clone_name_message">Shown on the home card, desktop and recents. A name already used in this space gets a number added automatically.</string>
+    <string name="clone_name_adjusted">Name already used in this space, renamed to %s</string>
+    <string name="create_clone_action">Create clone</string>
+    <string name="independent_install_done">Independent clone installed</string>
+    <string name="independent_install_failed">Independent install failed</string>
+    <string name="independent_badge_update">Update</string>
+    <string name="independent_update_action">Update independent clone</string>
+    <string name="independent_update_action_versions">Update independent clone (%1$s → %2$s)</string>
+    <string name="independent_update_title">Update independent clone</string>
+    <string name="independent_update_message">CloneSpace engine is now %3$s; this shell clone is still %2$s. Regenerate and install over it? The clone keeps its data; the system installer will ask you to confirm.</string>
+    <string name="independent_update_done">Independent clone updated</string>
+    <string name="independent_update_none">This independent clone is already up to date</string>
+    <string name="setting_group_independent">Independent install</string>
+    <string name="independent_key_export">Back up signing key</string>
+    <string name="independent_key_export_summary">Export the key that signs independent clones</string>
+    <string name="independent_key_import">Restore signing key</string>
+    <string name="independent_key_import_summary">Import a previously exported key backup</string>
+    <string name="independent_key_state_none">No key yet — one is created on first use</string>
+    <string name="independent_key_state_legacy">Old key cannot be backed up — tap to switch</string>
+    <string name="independent_key_state_exportable">Key fingerprint %1$s</string>
+    <string name="independent_key_state_error">Signing key cannot be read</string>
+    <string name="independent_key_legacy_title">Switch to a back-up-able key?</string>
+    <string name="independent_key_legacy_message">The current signing key was created inside the system keystore and can never be exported. Switching creates a new key that can be backed up, but independent clones signed with the old key can no longer be updated in place — each must be uninstalled and reinstalled once (its data is lost). New installs and updates after the switch use the new key.</string>
+    <string name="independent_key_switch_action">Switch key</string>
+    <string name="independent_key_export_warning">The backup file plus its password IS your signing identity: anyone who has both can sign updates that your installed independent clones will accept. Store it somewhere private and offline, never share it, and use a long password — it cannot be recovered. Without the key or this backup, independent clones can no longer be updated and must be uninstalled (data lost).</string>
+    <string name="independent_key_password_hint">Backup password (at least 8 characters)</string>
+    <string name="independent_key_password_confirm_hint">Enter the password again</string>
+    <string name="independent_key_password_too_short">Use at least 8 characters</string>
+    <string name="independent_key_password_mismatch">Passwords do not match</string>
+    <string name="independent_key_export_done">Signing key backup saved</string>
+    <string name="independent_key_export_failed">Key backup failed</string>
+    <string name="independent_key_import_warning">Restoring replaces the current signing identity. Independent clones signed with a different key will no longer update in place and would need to be uninstalled and reinstalled. Only import a backup you created yourself.</string>
+    <string name="independent_key_import_choose">Choose backup file</string>
+    <string name="independent_key_import_password_message">Enter the password set when this backup was exported.</string>
+    <string name="independent_key_import_confirm_message">Backup key fingerprint: %1$s\n\nInstalled independent clones signed with this key: %2$d (they become updatable again).\nSigned with a different key: %3$d (they will stop updating in place).\n\nReplace the current signing key with this backup?</string>
+    <string name="independent_key_import_action">Restore key</string>
+    <string name="independent_key_import_done">Signing key restored</string>
+    <string name="independent_key_import_failed">Restore failed: wrong password or not a valid key backup</string>
+    <string name="independent_key_import_same">This backup is already the current signing key</string>
     <string name="running">Running</string>
     <string name="unknown_app">Unknown app</string>
     <string name="storage_permission_title">Storage permission required</string>
@@ -179,6 +229,10 @@
     <string name="log_truncated">… %d earlier lines hidden, copy/download for full log</string>
     <string name="log_clear_confirm">Clear all logs of this clone? Crash records will be deleted too.</string>
     <string name="setting_group_logs">Log management</string>
+    <string name="log_entry_enable">Show log entry</string>
+    <string name="log_entry_enable_summary">Show View logs in the clone menu on the home screen</string>
+    <string name="developer_options">Developer options</string>
+    <string name="developer_options_summary">Logs, self-check and signing key</string>
     <string name="log_sessions_empty">No log sessions yet. Each launch saves a new session here.</string>
     <string name="log_sessions_empty_status">No sessions yet</string>
     <string name="log_sessions_status">%d sessions · %s total, newest first</string>
@@ -230,7 +284,6 @@
     <string name="log_analysis_native">Native crash</string>
     <string name="log_analysis_anr">Not responding</string>
     <string name="log_analysis_other">Other errors</string>
-
     <!-- Batch Clone (#2) -->
     <string name="batch_select">Multi-select</string>
     <string name="batch_clear">Clear</string>
@@ -342,4 +395,17 @@
     <string name="one_key_repair_running">Repairing…</string>
     <string name="one_key_repair_app_done">Repaired %1$s · cleared %2$s · fixed %3$d APKs · %4$d libs</string>
     <string name="one_key_repair_space_done">Repaired %1$d apps · cleared %2$s · fixed %3$d APKs · %4$d libs</string>
+
+    <string name="nav_home">Clones</string>
+    <string name="nav_developer">Developer</string>
+    <string name="nav_location">Location</string>
+    <string name="nav_gms">GMS</string>
+    <string name="nav_self_check">Check</string>
+    <string name="loading_processing">Working…</string>
+    <string name="shell_progress_prepare">Preparing…</string>
+    <string name="shell_progress_generate">Building shell app…</string>
+    <string name="shell_progress_package">Packaging…</string>
+    <string name="shell_progress_sign">Signing…</string>
+    <string name="shell_progress_install">Installing…</string>
+    <string name="shell_progress_wait">Waiting for confirmation…</string>
 </resources>

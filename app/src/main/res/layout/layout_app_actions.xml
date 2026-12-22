@@ -50,6 +50,22 @@
                 android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- Primary action: Open lives here now that the card has no button. -->
+    <TextView
+            android:id="@+id/actionOpen"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_btn_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/clone_open"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
     <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -60,6 +76,41 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:paddingBottom="8dp">
+
+            <!-- Independent installs only, when shell engine moved ahead. -->
+            <LinearLayout
+                    android:id="@+id/actionUpdateIndependent"
+                    android:layout_width="match_parent"
+                    android:layout_height="58dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:visibility="gone">
+
+                <FrameLayout
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_icon_tile">
+
+                    <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/independent_update_action"
+                            android:src="@drawable/ic_set_download" />
+                </FrameLayout>
+
+                <TextView
+                        android:id="@+id/actionUpdateLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:text="@string/independent_update_action"
+                        android:textColor="@color/primary_text"
+                        android:textSize="15sp" />
+            </LinearLayout>
 
             <LinearLayout
                     android:id="@+id/actionCustomize"
@@ -335,6 +386,7 @@
             </LinearLayout>
 
             <View
+                    android:id="@+id/dividerPolicies"
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginTop="6dp"

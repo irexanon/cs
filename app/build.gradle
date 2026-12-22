@@ -113,4 +113,40 @@ dependencies {
     
     implementation 'androidx.work:work-runtime:2.7.1'
 
+    // Independent-package repackaging: re-sign renamed base APKs (v2/v3).
+    // Version tracks the AGP version in gradle/libs.versions.toml.
+    implementation 'com.android.tools.build:apksig:8.13.2'
+
+}
+
+// Independent-install shell template: build :shell release and embed its
+// APK as an asset; generation renames/re-signs it per clone on device.
+abstract class CopyShellTemplate extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getTemplateApk()
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+    @TaskAction
+    void run() {
+        def out = new File(outputDir.get().asFile, "shell_template.bin")
+        out.parentFile.mkdirs()
+        out.bytes = templateApk.get().asFile.bytes
+        if (!out.isFile() || out.length() == 0) {
+            throw new GradleException("shell template missing after copy: ${out}")
+        }
+    }
+}
+def copyShellTemplate = tasks.register("copyShellTemplate", CopyShellTemplate) {
+    dependsOn(":shell:assembleRelease")
+    templateApk.set(project(":shell").layout.buildDirectory
+        .file("outputs/apk/release/shell-release-unsigned.apk"))
+    outputDir.set(layout.buildDirectory.dir("generated/shellAssets"))
+}
+androidComponents {
+    onVariants(selector().all(), { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(
+            copyShellTemplate,
+            { task -> task.outputDir } as kotlin.jvm.functions.Function1)
+    } as org.gradle.api.Action)
 }

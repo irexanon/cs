@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The shell reads the original app's APK from the system to
+         virtual-install it inside itself on first launch. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
+    <!-- Label is a literal on purpose: generation rewrites it to the
+         clone's desktop name in the binary manifest. Icon is a plain
+         PNG entry generation replaces with the original app's icon. -->
+    <application
+        android:name=".ShellApplication"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="CloneSpace Shell"
+        android:supportsRtl="true"
+        android:theme="@style/ShellTheme"
+        android:enableOnBackInvokedCallback="true"
+        tools:targetApi="n">
+        <activity
+            android:name=".ShellActivity"
+            android:exported="true"
+            android:label="CloneSpace Shell"
+            android:resizeableActivity="true"
+            android:documentLaunchMode="never">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

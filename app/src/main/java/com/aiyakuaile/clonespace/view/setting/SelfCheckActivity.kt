@@ -35,8 +35,7 @@ class SelfCheckActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         userId = intent.getIntExtra(EXTRA_USER_ID, 0)
-        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.self_check_title, true)
-        supportActionBar?.subtitle = getString(R.string.log_space, userId + 1)
+        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.nav_self_check, true)
         viewBinding.btnRerun.setOnClickListener { runCheck() }
         viewBinding.btnCopy.setOnClickListener { copyReport() }
         viewBinding.btnDownload.setOnClickListener { downloadReport() }

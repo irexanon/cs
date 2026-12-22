@@ -63,7 +63,7 @@ public class IAccountManagerProxy extends BinderInvocationStub {
             int n = r != null && r.getClass().isArray() ? java.lang.reflect.Array.getLength(r) : -1;
             try { CloneLog.breadcrumb("account " + method.getName() + " -> count=" + n); } catch (Throwable ignored) {}
         }
-        return r;
+        return guardReturn(method, r, "IAccountManagerProxy.invoke");
     }
 
     @ProxyMethod("getPassword")

@@ -1,5 +1,7 @@
 package com.aiyakuaile.clonespace.view.apps
 
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -24,6 +26,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -40,6 +43,8 @@ import com.aiyakuaile.clonespace.databinding.FragmentAppsBinding
 import com.aiyakuaile.clonespace.util.CloneCustomization
 import com.aiyakuaile.clonespace.util.InjectionUtil
 import com.aiyakuaile.clonespace.util.ShortcutUtil
+import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
+import com.aiyakuaile.clonespace.util.independent.IndependentStore
 import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.util.MemoryManager
 import com.aiyakuaile.clonespace.util.showContent
@@ -82,6 +87,35 @@ class AppsFragment : Fragment() {
             onCustomIconPicked?.invoke(uri)
         }
     }
+
+    /** Independent instance whose uninstall is in the system UI. */
+    private var pendingIndependentUninstall: IndependentStore.Instance? = null
+
+    /**
+     * System uninstall result codes are unreliable, so confirm via
+     * PackageManager: only drop the IndependentStore record (and the
+     * card) once the independent package is really gone. If the user
+     * cancelled, the record and card stay.
+     */
+    private val independentUninstallResult =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val pending = pendingIndependentUninstall
+            pendingIndependentUninstall = null
+            val ctx = context ?: return@registerForActivityResult
+            if (pending != null && !isPackageInstalled(pending.packageName)) {
+                try {
+                    IndependentStore.remove(
+                        ctx, pending.userId, pending.orig, pending.instance
+                    )
+                    com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
+                        .clear(ctx, pending.userId, pending.orig, pending.instance)
+                } catch (e: Exception) {
+                    Log.e(TAG, "IndependentStore.remove failed: ${e.message}")
+                }
+                refreshApps()
+                (activity as? MainActivity)?.scanUser()
+            }
+        }
 
     companion object {
         private const val TAG = "AppsFragment"
@@ -206,9 +240,16 @@ class AppsFragment : Fragment() {
             val itemTouchHelper = ItemTouchHelper(touchCallBack)
             itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
 
-            // Card body tap opens too (icon = more menu, button = open;
-            // child clicks consume, so no double trigger).
-            mAdapter.setItemClickListener { _, data, _ -> openCloneCard(data) }
+            // Card tap opens the bottom action sheet (Open is its
+            // primary action); the GMS group tile goes straight to
+            // the services list. Icon clicks consume, no double sheet.
+            mAdapter.setItemClickListener { _, data, _ ->
+                if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
+                    openCloneCard(data)
+                } else {
+                    showActionSheet(data)
+                }
+            }
 
             return viewBinding.root
         } catch (e: Exception) {
@@ -225,11 +266,227 @@ class AppsFragment : Fragment() {
                     .start(requireContext(), spaceId)
                 return
             }
-            showLoading()
+            if (isIndependent(data)) {
+                launchIndependent(data)
+                return
+            }
+            // No loading dialog: it flashed for a frame before the
+            // clone task came forward, adding to the jump. The clone
+            // window itself is the feedback, like other clone apps.
             viewModel.launchApk(data.packageName, userID)
         } catch (e: Exception) {
             Log.e(TAG, "Error launching app: ${e.message}")
             hideLoading()
+        }
+    }
+
+    // ---- Independent installs (dual-mode design, docs/dual-mode-design.md) ----
+
+    // Card identity, not a store lookup: a virtual card and an independent
+    // card of the same app share the original package name, so keying off
+    // the store would let the independent copy hijack the virtual card's
+    // open/uninstall actions when both exist in one space.
+    private fun isIndependent(data: AppInfo): Boolean = data.isIndependentInstall
+
+    private fun independentPackageName(data: AppInfo): String =
+        IndependentStore.independentPackageName(
+            spaceId, data.packageName, data.independentInstance
+        )
+
+    private fun isPackageInstalled(packageName: String): Boolean {
+        val ctx = context ?: return true
+        return try {
+            ctx.packageManager.getPackageInfo(packageName, 0)
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            false
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Cards for this space's independent installs, one per instance.
+     * Icon/name come from the host PackageManager (original app first;
+     * the independent package itself if the original was uninstalled
+     * meanwhile). The card keeps the original package name plus its
+     * instance number as identity, matching IndependentStore keys;
+     * instances >= 2 carry the number in the card name so same-app
+     * cards stay distinguishable (the shell's desktop label does the
+     * same, so no suffix is added when the name already came from the
+     * shell package).
+     *
+     * Listing reconciles against PackageManager: a shell uninstalled
+     * from the desktop has its record pruned here, so its card
+     * disappears on this home refresh instead of lingering.
+     */
+    private fun independentApps(): List<AppInfo> {
+        val instances = try {
+            IndependentStore.listInstances(requireContext(), spaceId)
+        } catch (e: Exception) {
+            Log.w(TAG, "listInstances failed: ${e.message}")
+            emptyList()
+        }
+        if (instances.isEmpty()) return emptyList()
+        val pm = requireContext().packageManager
+        return instances.map { instance ->
+            val origInfo = try {
+                pm.getApplicationInfo(instance.orig, 0)
+            } catch (e: Exception) {
+                null
+            }
+            val info = origInfo ?: try {
+                pm.getApplicationInfo(instance.packageName, 0)
+            } catch (e: Exception) {
+                null
+            }
+            val baseName = info?.let { pm.getApplicationLabel(it).toString() }
+                ?: instance.orig
+            // Name chosen at creation wins; legacy copies keep the
+            // original label (+ instance number from the second copy).
+            val cloneName = try {
+                com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
+                    .get(requireContext(), spaceId, instance.orig, instance.instance)
+            } catch (e: Exception) { null }
+            AppInfo(
+                name = cloneName ?: if (origInfo != null && instance.instance >= 2) {
+                    getString(
+                        R.string.independent_instance_name,
+                        baseName, instance.instance
+                    )
+                } else {
+                    baseName
+                },
+                icon = info?.let { pm.getApplicationIcon(it) },
+                packageName = instance.orig,
+                sourceDir = info?.sourceDir ?: "",
+                isXpModule = false,
+                isIndependentInstall = true,
+                independentInstance = instance.instance
+            )
+        }
+    }
+
+    /** Independent clones are real system apps: launch them directly. */
+    private fun launchIndependent(data: AppInfo) {
+        try {
+            val intent = requireContext().packageManager
+                .getLaunchIntentForPackage(independentPackageName(data))
+            if (intent == null) {
+                toast(R.string.start_fail)
+                return
+            }
+            // Direct task switch like virtual clones: without this the
+            // host page slides out (in-app transition) over the shell.
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            startActivity(intent)
+            // Flag alone does not suppress the host theme's slide-out
+            // on every ROM; kill the pending transition explicitly so
+            // host -> shell -> clone is one direct switch.
+            @Suppress("DEPRECATION")
+            requireActivity().overridePendingTransition(0, 0)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error launching independent app: ${e.message}")
+            toast(R.string.start_fail)
+        }
+    }
+
+    /** System uninstall for the independent package; record cleanup
+     *  happens in independentUninstallResult once it is really gone. */
+    private fun uninstallIndependent(data: AppInfo) {
+        try {
+            pendingIndependentUninstall = IndependentStore.Instance(
+                spaceId, data.packageName, data.independentInstance
+            )
+            val intent = Intent(
+                Intent.ACTION_DELETE,
+                Uri.parse("package:${independentPackageName(data)}")
+            )
+            independentUninstallResult.launch(intent)
+        } catch (e: Exception) {
+            pendingIndependentUninstall = null
+            Log.e(TAG, "Error starting system uninstall: ${e.message}")
+            toast(R.string.uninstall_fail)
+        }
+    }
+
+    private fun versionLabel(versionName: String?, versionCode: Long): String =
+        versionName?.takeIf { it.isNotBlank() } ?: versionCode.toString()
+
+    /**
+     * Original app moved ahead of the independent copy: offer a repackage
+     * update. Same package name + same signature, so the system installer
+     * replaces the copy in place and its data is preserved.
+     */
+    private fun confirmUpdateIndependent(data: AppInfo) {
+        val updateInfo = try {
+            IndependentStore.updateInfo(
+                requireContext(), spaceId, data.packageName, data.independentInstance
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "updateInfo failed for ${data.packageName}: ${e.message}")
+            null
+        }
+        if (updateInfo?.hasUpdate != true) {
+            toast(R.string.independent_update_none)
+            refreshApps()
+            return
+        }
+        MaterialDialog(requireContext()).show {
+            title(res = R.string.independent_update_title)
+            message(
+                text = getString(
+                    R.string.independent_update_message,
+                    data.name,
+                    versionLabel(
+                        updateInfo.independentVersionName,
+                        updateInfo.independentVersionCode
+                    ),
+                    versionLabel(
+                        updateInfo.originalVersionName,
+                        updateInfo.originalVersionCode ?: 0L
+                    )
+                )
+            )
+            positiveButton(res = R.string.independent_update_action) {
+                updateIndependent(data)
+            }
+            negativeButton(res = R.string.cancel)
+        }
+    }
+
+    private fun updateIndependent(data: AppInfo) {
+        val ctx = context ?: return
+        showShellProgress(
+            5, IndependentInstaller.Stage.PREPARE
+        )
+        IndependentInstaller.install(
+            ctx, spaceId, data.packageName, data.independentInstance,
+            onProgress = { percent, stage ->
+                showShellProgress(percent, stage)
+            }
+        ) { ok, msg ->
+            hideLoading()
+            if (!isAdded) return@install
+            toast(
+                if (ok) getString(R.string.independent_update_done)
+                else msg.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.independent_install_failed)
+            )
+            if (ok) {
+                refreshApps()
+                scanUser()
+            }
+        }
+    }
+
+    /** Reload this space's cards (virtual + independent). */
+    fun refreshApps() {
+        try {
+            if (!this::viewModel.isInitialized) return
+            viewModel.getInstalledApps(userID)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error refreshing apps: ${e.message}")
         }
     }
 
@@ -315,6 +572,64 @@ class AppsFragment : Fragment() {
         content.findViewById<ImageView>(R.id.sheetIcon).setImageDrawable(data.icon)
         content.findViewById<TextView>(R.id.sheetName).text = data.name
 
+        // Log entry is developer-only: hidden unless the developer
+        // options switch is on (default off).
+        val logEntryEnabled = PreferenceManager
+            .getDefaultSharedPreferences(ctx)
+            .getBoolean("log_entry_enable", false)
+        if (!logEntryEnabled) {
+            content.findViewById<View>(R.id.actionLog).visibility = View.GONE
+        }
+
+        if (isIndependent(data)) {
+            // Independent installs run in their own standalone shell APK:
+            // hide virtual-space-only rows and show shell update if available.
+            content.findViewById<View>(R.id.actionCustomize).visibility = View.GONE
+            content.findViewById<View>(R.id.actionDeviceProfile).visibility = View.GONE
+            content.findViewById<View>(R.id.actionLocation).visibility = View.GONE
+            content.findViewById<View>(R.id.actionShortcut).visibility = View.GONE
+            content.findViewById<View>(R.id.actionRepair).visibility = View.GONE
+            content.findViewById<View>(R.id.actionClear).visibility = View.GONE
+            content.findViewById<View>(R.id.actionStop).visibility = View.GONE
+            content.findViewById<View>(R.id.actionLog).visibility = View.GONE
+            content.findViewById<View>(R.id.dividerPolicies).visibility = View.GONE
+            content.findViewById<View>(R.id.rowMuteNotif).visibility = View.GONE
+            content.findViewById<View>(R.id.rowVirtualSd).visibility = View.GONE
+            content.findViewById<View>(R.id.rowBgRun).visibility = View.GONE
+            val updateInfo = try {
+                IndependentStore.updateInfo(
+                    ctx, spaceId, data.packageName, data.independentInstance
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "updateInfo failed for ${data.packageName}: ${e.message}")
+                null
+            }
+            if (updateInfo?.hasUpdate == true) {
+                content.findViewById<View>(R.id.actionUpdateIndependent)
+                    .visibility = View.VISIBLE
+                content.findViewById<TextView>(R.id.actionUpdateLabel)
+                    .text = getString(
+                        R.string.independent_update_action_versions,
+                        versionLabel(
+                            updateInfo.independentVersionName,
+                            updateInfo.independentVersionCode
+                        ),
+                        versionLabel(
+                            updateInfo.originalVersionName,
+                            updateInfo.originalVersionCode ?: 0L
+                        )
+                    )
+            }
+        }
+
+        content.findViewById<View>(R.id.actionOpen).setOnClickListener {
+            sheet.dismiss()
+            openCloneCard(data)
+        }
+        content.findViewById<View>(R.id.actionUpdateIndependent).setOnClickListener {
+            sheet.dismiss()
+            confirmUpdateIndependent(data)
+        }
         content.findViewById<View>(R.id.actionCustomize).setOnClickListener {
             sheet.dismiss()
             showCustomizeDialog(data)
@@ -645,15 +960,19 @@ class AppsFragment : Fragment() {
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
-                        // GMS group tile always last (only when GMS is
-                        // installed in this space). Adding clones lives
-                        // on the section-header button in MainActivity.
+                        // Virtual clones first, then this space's
+                        // independent installs, GMS group tile always
+                        // last (only when GMS is installed in this
+                        // space). Adding clones lives on the
+                        // section-header button in MainActivity.
+                        val independent = independentApps()
                         val items = mutableListOf<AppInfo>()
                         items.addAll(it)
+                        items.addAll(independent)
                         gmsGroupTile()?.let { tile -> items.add(tile) }
                         mAdapter.setItems(items)
                         (requireActivity() as? MainActivity)
-                            ?.onSpaceCloneCount(spaceId, it.size)
+                            ?.onSpaceCloneCount(spaceId, it.size + independent.size)
                         if (items.isEmpty()) {
                             viewBinding.stateView.showEmpty()
                         } else {
@@ -711,7 +1030,10 @@ class AppsFragment : Fragment() {
                         viewModel.updateApkOrder(
                             userID,
                             mAdapter.getItems().filter {
-                                it.packageName != AppsAdapter.GMS_GROUP_PACKAGE
+                                // Independent cards are not part of the
+                                // virtual clone order.
+                                it.packageName != AppsAdapter.GMS_GROUP_PACKAGE &&
+                                    !isIndependent(it)
                             }
                         )
                     }
@@ -744,8 +1066,12 @@ class AppsFragment : Fragment() {
                 message(text = getString(R.string.uninstall_app_hint, info.name))
                 positiveButton(R.string.done) {
                     try {
-                        showLoading()
-                        viewModel.unInstall(info.packageName, userID)
+                        if (isIndependent(info)) {
+                            uninstallIndependent(info)
+                        } else {
+                            showLoading()
+                            viewModel.unInstall(info.packageName, userID)
+                        }
                     } catch (e: Exception) {
                         Log.e(TAG, "Error uninstalling app: ${e.message}")
                         hideLoading()
@@ -802,7 +1128,7 @@ class AppsFragment : Fragment() {
         }
     }
 
-    fun installApk(source: String) {
+    fun installApk(source: String, cloneName: String? = null) {
         try {
             if (!this::viewModel.isInitialized) {
                 viewModel = ViewModelProvider(
@@ -811,7 +1137,7 @@ class AppsFragment : Fragment() {
                 userID = spaceId
             }
             showLoading()
-            viewModel.install(source, spaceId)
+            viewModel.install(source, spaceId, cloneName)
         } catch (e: Exception) {
             Log.e(TAG, "Error installing APK: ${e.message}")
             hideLoading()
@@ -850,6 +1176,17 @@ class AppsFragment : Fragment() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error showing loading: ${e.message}")
+        }
+    }
+
+    private fun showShellProgress(
+        percent: Int, stage: IndependentInstaller.Stage
+    ) {
+        try {
+            (requireActivity() as? LoadingActivity)
+                ?.showShellProgress(percent, stage)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing progress: ${e.message}")
         }
     }
 

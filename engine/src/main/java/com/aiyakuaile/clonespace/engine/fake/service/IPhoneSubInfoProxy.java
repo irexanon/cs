@@ -35,7 +35,7 @@ public class IPhoneSubInfoProxy extends ClassInvocationStub {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         MethodParameterUtils.replaceFirstAppPkg(args);
-        return super.invoke(proxy, method, args);
+        return guardReturn(method, super.invoke(proxy, method, args), "IPhoneSubInfoProxy.invoke");
     }
 
     @Override

@@ -197,7 +197,7 @@ public class CloneLog {
             if (!(appObj instanceof android.app.Application)) return null;
             android.app.Application app = (android.app.Application) appObj;
             return app.getPackageManager()
-                    .getPackageInfo("com.aiyakuaile.clonespace", 0).versionName;
+                    .getPackageInfo(app.getPackageName(), 0).versionName;
         } catch (Throwable e) {
             return null;
         }

@@ -8,6 +8,8 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.aiyakuaile.clonespace.engine.utils.MethodParameterUtils;
 
@@ -102,36 +104,110 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-
-
-
-
-
-
-
-
-
-
-
         MethodHook methodHook = mMethodHookMap.get(method.getName());
         if (methodHook == null || !methodHook.isEnable()) {
-            return invokeBaseRaw(method, args);
+            return guardReturn(method, invokeBaseRaw(method, args),
+                    getClass().getSimpleName() + ".invokeBaseRaw");
         }
 
         Object result = methodHook.beforeHook(mBase, method, args);
         if (result != null) {
-            return result;
+            return guardReturn(method, result,
+                    getClass().getSimpleName() + ".beforeHook");
         }
         result = methodHook.hook(mBase, method, args);
         result = methodHook.afterHook(result);
-        if (result == null && method.getReturnType().isPrimitive()) {
-            // A hook returning null for a primitive-returning method
-            // unboxes to an NPE in the guest (seen FATAL in GMS/vending:
-            // "Expected to unbox a 'int' primitive type but was returned
-            // null"). Answer the type default instead of crashing it.
-            return primitiveDefault(method.getReturnType());
+        return guardReturn(method, result,
+                getClass().getSimpleName() + ".hook");
+    }
+
+    // One breadcrumb per (source, method) per process: enough to name
+    // the culprit in the next self-check without flooding the session
+    // when a guest retries the same call in a loop (GMS did x12).
+    private static final Set<String> sGuardedMethods =
+            ConcurrentHashMap.newKeySet();
+
+    /**
+     * Central unboxing guard for every proxy return path.
+     *
+     * A dynamic-proxy handler returning null (or the wrong boxed type,
+     * e.g. Boolean for an int method, Integer for a short method) for a
+     * primitive-returning method crashes the guest at the call site:
+     * "Expected to unbox a 'int' primitive type but was returned null"
+     * (FATAL x12 in the GMS clone, v0.8.24 self-check). The hook path
+     * was guarded first, but invoke() overrides and their catch blocks
+     * return null/false/MODE_ALLOWED directly and bypassed it, so all
+     * of them funnel through here now.
+     *
+     * Null primitive -> type default. Wrong boxed type -> converted
+     * when the intent is unambiguous (Number to the numeric type,
+     * Number to boolean as != 0), otherwise the type default. Either
+     * way a deduped breadcrumb records source + method + return type
+     * so the next log names exactly which path produced it.
+     * Object and void returns pass through (void forced to null).
+     */
+    public static Object guardReturn(Method method, Object result, String source) {
+        Class<?> type = method.getReturnType();
+        if (type == void.class) {
+            return null;
         }
-        return result;
+        if (!type.isPrimitive()) {
+            return result;
+        }
+        if (result == null) {
+            breadcrumbGuard(source, method, "returned null");
+            return primitiveDefault(type);
+        }
+        if (boxedType(type).isInstance(result)) {
+            return result;
+        }
+        breadcrumbGuard(source, method,
+                "returned " + result.getClass().getSimpleName());
+        if (result instanceof Number) {
+            Number n = (Number) result;
+            if (type == boolean.class) return n.longValue() != 0;
+            if (type == char.class) return (char) n.intValue();
+            if (type == byte.class) return n.byteValue();
+            if (type == short.class) return n.shortValue();
+            if (type == int.class) return n.intValue();
+            if (type == long.class) return n.longValue();
+            if (type == float.class) return n.floatValue();
+            if (type == double.class) return n.doubleValue();
+        }
+        if (result instanceof Character && type != boolean.class) {
+            return guardReturn(method, (int) (Character) result, source);
+        }
+        // Boolean for a numeric method (or any other mismatch): the
+        // intended value is unknowable, answer the type default rather
+        // than crash the guest. Call sites with a meaningful failure
+        // value (e.g. ActivityManager start/bind) return it explicitly.
+        return primitiveDefault(type);
+    }
+
+    private static void breadcrumbGuard(String source, Method method, String what) {
+        String key = source + "#" + method.getDeclaringClass().getSimpleName()
+                + "." + method.getName() + "->" + method.getReturnType().getSimpleName();
+        if (sGuardedMethods.size() < 128 && sGuardedMethods.add(key)) {
+            try {
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                        "primitive-return guard: " + key + " " + what
+                                + ", answered type default");
+            } catch (Throwable ignored) {
+            }
+            Log.w(TAG, "primitive-return guard: " + key + " " + what);
+        }
+    }
+
+    private static Class<?> boxedType(Class<?> type) {
+        if (type == boolean.class) return Boolean.class;
+        if (type == char.class) return Character.class;
+        if (type == byte.class) return Byte.class;
+        if (type == short.class) return Short.class;
+        if (type == int.class) return Integer.class;
+        if (type == long.class) return Long.class;
+        if (type == float.class) return Float.class;
+        if (type == double.class) return Double.class;
+        return type;
     }
 
     private static Object primitiveDefault(Class<?> type) {

@@ -44,7 +44,7 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         if ("asBinder".equals(method.getName())) {
-            return method.invoke(mBase, args);
+            return guardReturn(method, method.invoke(mBase, args), "ContentProviderStub.invoke");
         }
         
         
@@ -93,25 +93,25 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
             
             
             try {
-                return method.invoke(mBase, args);
+                return guardReturn(method, method.invoke(mBase, args), "ContentProviderStub.invoke");
             } catch (Throwable e) {
                 
                 Throwable cause = e.getCause();
                 if (isUidMismatchError(cause)) {
                     Slog.w(TAG, "UID mismatch in ContentProvider call, returning safe default: " + cause.getMessage());
-                    return getSafeDefaultValue(methodName, method.getReturnType());
+                    return guardReturn(method, getSafeDefaultValue(methodName, method.getReturnType()), "ContentProviderStub.invoke");
                 } else if (cause instanceof RuntimeException) {
                     String message = cause.getMessage();
                     if (message != null && (message.contains("uid") || message.contains("permission"))) {
                         Slog.w(TAG, "Permission/UID error in ContentProvider call, returning safe default: " + message);
-                        return getSafeDefaultValue(methodName, method.getReturnType());
+                        return guardReturn(method, getSafeDefaultValue(methodName, method.getReturnType()), "ContentProviderStub.invoke");
                     }
                 }
                 
                 
                 if (methodName.equals("call")) {
                     Slog.w(TAG, "Error in call method, returning safe default: " + e.getMessage());
-                    return getSafeDefaultValue(methodName, method.getReturnType());
+                    return guardReturn(method, getSafeDefaultValue(methodName, method.getReturnType()), "ContentProviderStub.invoke");
                 }
                 
                 throw e.getCause();
@@ -120,13 +120,13 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
         
         
         try {
-            return method.invoke(mBase, args);
+            return guardReturn(method, method.invoke(mBase, args), "ContentProviderStub.invoke");
         } catch (Throwable e) {
             
             Throwable cause = e.getCause();
             if (isUidMismatchError(cause)) {
                 Slog.w(TAG, "UID mismatch in " + methodName + ", returning safe default: " + cause.getMessage());
-                return getSafeDefaultValue(methodName, method.getReturnType());
+                return guardReturn(method, getSafeDefaultValue(methodName, method.getReturnType()), "ContentProviderStub.invoke");
             }
             throw e.getCause();
         }

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore
 import com.aiyakuaile.clonespace.engine.core.GmsCore
+import com.aiyakuaile.clonespace.engine.core.env.BEnvironment
 import com.aiyakuaile.clonespace.engine.core.log.CloneLog
 import com.aiyakuaile.clonespace.view.log.LogAnalyzer
 import java.io.File
@@ -150,6 +151,62 @@ object SelfCheck {
                 "$cls: " + if (info == null) "NOT RESOLVED"
                 else "resolved exported=${info.exported} process=${info.processName}"
             )
+        }
+        out.appendLine()
+
+        out.appendLine("== Chimera staging (in-space GMS) ==")
+        // Module APKs are staged by GMS itself (extracted from
+        // assets/chimera-modules, install-time/on-demand splits, or
+        // downloaded after phenotype config fetch) into device-
+        // protected app_chimera/m/<id>/*.apk. An empty/missing staging
+        // dir + "Service without Chimera impl" means bootstrap never
+        // completed; a populated dir means loading, not staging, fails.
+        runCatching {
+            val deDir = BEnvironment.getDeDataDir(GmsCore.GMS_PKG, userId)
+            val dataDir = BEnvironment.getDataDir(GmsCore.GMS_PKG, userId)
+            out.appendLine("deDir=$deDir exists=${deDir.isDirectory}")
+            out.appendLine("dataDir=$dataDir exists=${dataDir.isDirectory}")
+            val modulesDir = File(deDir, "app_chimera/m")
+            val moduleApks = modulesDir.walkTopDown()
+                .filter { it.isFile && it.name.endsWith(".apk") }
+                .toList()
+            out.appendLine(
+                "app_chimera/m exists=${modulesDir.isDirectory} " +
+                    "moduleApks=${moduleApks.size}"
+            )
+            moduleApks.take(20).forEach {
+                out.appendLine("  module ${it.parentFile?.name}/${it.name} bytes=${it.length()}")
+            }
+            val binderBuffer = File(deDir, "files/binder_buffer_size.txt")
+            out.appendLine("files/binder_buffer_size.txt exists=${binderBuffer.exists()}")
+            val phenotypeDir = File(deDir, "files/phenotype")
+            val phenotypeFiles = phenotypeDir.walkTopDown()
+                .count { it.isFile }
+            out.appendLine(
+                "files/phenotype exists=${phenotypeDir.isDirectory} files=$phenotypeFiles"
+            )
+            val hostAi = runCatching {
+                pm.getApplicationInfo(GmsCore.GMS_PKG, 0)
+            }.getOrNull()
+            out.appendLine(
+                "host splits=${hostAi?.splitNames?.toList()} " +
+                    "paths=${hostAi?.splitSourceDirs?.map { File(it).name }}"
+            )
+            val spaceAi = runCatching {
+                bpm.getPackageInfo(GmsCore.GMS_PKG, 0, userId)?.applicationInfo
+            }.getOrNull()
+            out.appendLine(
+                "space splits=${spaceAi?.splitNames?.toList()} " +
+                    "paths=${spaceAi?.splitSourceDirs?.map {
+                        File(it).name + "(exists=" + File(it).exists() + ")"
+                    }}"
+            )
+            out.appendLine(
+                "space ai.dataDir=${spaceAi?.dataDir} " +
+                    "deviceProtectedDataDir=${spaceAi?.deviceProtectedDataDir}"
+            )
+        }.onFailure {
+            out.appendLine("chimera staging check ERROR ${it.javaClass.simpleName}: ${it.message}")
         }
         out.appendLine()
 

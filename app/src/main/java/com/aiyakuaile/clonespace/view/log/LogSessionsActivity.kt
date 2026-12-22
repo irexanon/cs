@@ -51,8 +51,6 @@ class LogSessionsActivity : BaseActivity() {
         packageName = intent.getStringExtra(EXTRA_PACKAGE) ?: ""
         appName = intent.getStringExtra(EXTRA_APP_NAME) ?: packageName
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.log_title, true)
-        supportActionBar?.title = getString(R.string.log_title_of, appName)
-        supportActionBar?.subtitle = getString(R.string.log_space, userId + 1)
         viewBinding.logSessionList.layoutManager = LinearLayoutManager(this)
         viewBinding.logSessionList.adapter = adapter
     }

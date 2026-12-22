@@ -58,7 +58,7 @@ public abstract class BinderInvocationStub extends ClassInvocationStub implement
         if (rewriteGuestPackageArgs()) {
             MethodParameterUtils.replaceGuestPkg(args);
         }
-        return super.invoke(proxy, method, args);
+        return guardReturn(method, super.invoke(proxy, method, args), "BinderInvocationStub.invoke");
     }
 
     @Nullable

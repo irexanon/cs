@@ -9,6 +9,7 @@ import cbfg.rvadapter.RVHolderFactory
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.bean.AppInfo
 import com.aiyakuaile.clonespace.databinding.ItemAppBinding
+import com.aiyakuaile.clonespace.util.independent.IndependentStore
 import android.util.Log
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -34,6 +35,45 @@ class AppsAdapter(
         const val GMS_GROUP_PACKAGE = "__gms_group__"
         const val GMS_TAG = "gms_group"
 
+        /** Independent-install badge predicate; never break binding. */
+        fun showIndependentBadge(
+            context: android.content.Context, userId: Int, item: AppInfo
+        ): Boolean {
+            // Card identity: a same-space virtual card of the same app
+            // must not inherit the independent badge via the store.
+            return item.isIndependentInstall
+        }
+
+        /**
+         * Binds the independent badge, switching it to the orange
+         * "update available" form when the original app is newer than the
+         * copy. Only independent cards pay the extra PackageManager
+         * lookups; shared by both holders.
+         */
+        fun bindIndependentBadge(
+            badge: android.widget.TextView, userId: Int, item: AppInfo
+        ) {
+            val context = badge.context
+            if (!showIndependentBadge(context, userId, item)) {
+                badge.visibility = View.GONE
+                return
+            }
+            badge.visibility = View.VISIBLE
+            val updateAvailable = try {
+                IndependentStore.updateInfo(context, userId, item.packageName, item.independentInstance)
+                    ?.hasUpdate == true
+            } catch (e: Exception) {
+                Log.w(TAG, "updateInfo failed for ${item.packageName}: ${e.message}")
+                false
+            }
+            if (updateAvailable) {
+                badge.setText(R.string.independent_badge_update)
+                badge.setBackgroundResource(R.drawable.bg_badge_update)
+            } else {
+                badge.setText(R.string.independent_badge)
+                badge.setBackgroundResource(R.drawable.bg_badge)
+            }
+        }
     }
 
     override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
@@ -85,22 +125,25 @@ class AppsAdapter(
                 setIconSafely(item.icon, item.packageName)
 
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
+                bindIndependentBadge(binding.independentBadge, userId, item)
 
+                // CloneSpace badge over the app icon; the GMS group tile
+                // is not a clone, so it stays unbadged.
+                binding.iconBadge.visibility =
+                    if (item.packageName == GMS_GROUP_PACKAGE) View.GONE else View.VISIBLE
                 if (item.packageName == GMS_GROUP_PACKAGE) {
-                    // Group tile: GMS glyph; icon and button both open the
-                    // services list (no more menu for the group).
+                    // Group tile: GMS glyph; tapping opens the services
+                    // list directly (no action sheet for the group).
                     binding.icon.setImageResource(R.drawable.ic_set_gms)
                     val pad = (12 * itemView.resources.displayMetrics.density).toInt()
                     binding.icon.setPadding(pad, pad, pad, pad)
-                    binding.openBtn.setText(R.string.clone_view)
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
                     binding.icon.setPadding(0, 0, 0, 0)
-                    binding.openBtn.setText(R.string.clone_open)
-                    // Icon tap = more menu; Open button / card body = launch.
+                    // Whole card tap = bottom action sheet (Open lives
+                    // there as the primary action).
                     binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
                 }
-                binding.openBtn.setOnClickListener { onOpenClick?.invoke(item) }
 
                 isAttached = true
                 
@@ -165,6 +208,7 @@ class AppsAdapter(
             try {
                 binding.icon.setImageDrawable(createDefaultIcon())
                 binding.name.text = binding.root.context.getString(R.string.unknown_app)
+                binding.independentBadge.visibility = View.GONE
             } catch (e: Exception) {
                 Log.e(TAG, "Error setting safe defaults: ${e.message}")
             }
@@ -184,15 +228,15 @@ class AppsAdapter(
             try {
 
                 binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
+                binding.iconBadge.visibility =
+                    if (item.packageName == GMS_GROUP_PACKAGE) View.GONE else View.VISIBLE
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
+                bindIndependentBadge(binding.independentBadge, userId, item)
                 if (item.packageName == GMS_GROUP_PACKAGE) {
-                    binding.openBtn.setText(R.string.clone_view)
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
-                    binding.openBtn.setText(R.string.clone_open)
                     binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
                 }
-                binding.openBtn.setOnClickListener { onOpenClick?.invoke(item) }
             } catch (e: Exception) {
                 Log.e(TAG, "Error in fallback ViewHolder: ${e.message}")
             }

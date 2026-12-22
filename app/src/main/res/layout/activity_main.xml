@@ -15,37 +15,24 @@
             android:elevation="0dp"
             app:elevation="0dp">
 
-        <!-- Fixed nav bar: logo + app name left, settings fixed right -->
-        <LinearLayout
+        <!-- Fixed nav bar: centered title, settings fixed right, no logo -->
+        <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
                 android:paddingEnd="12dp">
-
-            <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/mascot" />
 
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:text="@string/app_name"
+                    android:layout_gravity="center"
+                    android:text="@string/nav_home"
                     android:textColor="@color/primary_text"
-                    android:textSize="19sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
-
-            <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
 
             <ImageView
                     android:id="@+id/btnSettings"
+                    android:layout_gravity="center_vertical|end"
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="@drawable/bg_header_icon_button"
@@ -56,7 +43,7 @@
                     android:padding="9dp"
                     android:src="@drawable/ic_settings"
                     android:tint="@color/brand_indigo" />
-        </LinearLayout>
+        </FrameLayout>
 
         <!-- Immersive banner: scrolls away with the clone grid -->
         <FrameLayout

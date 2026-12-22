@@ -1,0 +1,44 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+// Shell template for independent installs (see docs/dual-mode-design.md
+// section 10): a minimal real-installed app carrying the engine runtime.
+// The host embeds this module's release APK as an asset, then per clone
+// rewrites package name / label / icon / shell_config.json, re-signs with
+// the independent key and installs it for real. The template itself is
+// never installed as-is.
+android {
+    namespace 'com.aiyakuaile.clonespace.shell'
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion = "29.0.13846066"
+    defaultConfig {
+        applicationId "com.aiyakuaile.clonespace.shell"
+        minSdk rootProject.ext.minSdk
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode rootProject.ext.versionCode
+        versionName rootProject.ext.versionName
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    packaging {
+        jniLibs {
+            excludes.add("**/libandroidx.graphics.path.so")
+        }
+        resources {
+            excludes.add("**/libandroidx.graphics.path.so")
+        }
+    }
+}
+
+dependencies {
+    implementation project(':engine')
+}

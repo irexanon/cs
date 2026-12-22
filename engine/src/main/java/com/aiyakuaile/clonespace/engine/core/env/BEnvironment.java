@@ -128,13 +128,38 @@ public class BEnvironment {
         File data = getDataDir(packageName, userId);
         File de = getDeDataDir(packageName, userId);
         String[] subs = {"files", "cache", "databases", "shared_prefs", "no_backup", "code_cache"};
-        if (!new File(de, "files").exists() || !new File(data, "files").exists()) {
-            FileUtils.mkdirs(data);
-            FileUtils.mkdirs(de);
-            for (String sub : subs) {
-                FileUtils.mkdirs(new File(data, sub));
-                FileUtils.mkdirs(new File(de, sub));
+        // Check every subdir, not just files/: the old fast path keyed
+        // on files/ existing, so a tree created before a subdir was
+        // added (or partially deleted by the guest) never healed.
+        boolean complete = true;
+        for (String sub : subs) {
+            if (!new File(data, sub).isDirectory()
+                    || !new File(de, sub).isDirectory()) {
+                complete = false;
+                break;
             }
+        }
+        // GMS chimera stages downloaded/extracted module APKs under
+        // device-protected app_chimera/m/<id>/*.apk (Context.getDir
+        // equivalent). Pre-create it for Google packages so staging
+        // never depends on the guest creating the parent chain, and
+        // so the self-check can report an empty-but-present staging
+        // dir vs a missing one.
+        boolean googlePkg = packageName != null
+                && (packageName.startsWith("com.google.android.")
+                || packageName.equals("com.android.vending"));
+        File chimeraModules = new File(de, "app_chimera/m");
+        if (complete && (!googlePkg || chimeraModules.isDirectory())) {
+            return;
+        }
+        FileUtils.mkdirs(data);
+        FileUtils.mkdirs(de);
+        for (String sub : subs) {
+            FileUtils.mkdirs(new File(data, sub));
+            FileUtils.mkdirs(new File(de, sub));
+        }
+        if (googlePkg) {
+            FileUtils.mkdirs(chimeraModules);
         }
     }
 

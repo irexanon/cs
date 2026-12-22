@@ -56,7 +56,7 @@ public class OsStub extends ClassInvocationStub {
                 }
             }
         }
-        return super.invoke(proxy, method, args);
+        return guardReturn(method, super.invoke(proxy, method, args), "OsStub.invoke");
     }
 
     @ProxyMethod("getuid")

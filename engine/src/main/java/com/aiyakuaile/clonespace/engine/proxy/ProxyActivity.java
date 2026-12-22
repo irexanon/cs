@@ -36,7 +36,9 @@ public class ProxyActivity extends Activity {
         ProxyActivityRecord record = ProxyActivityRecord.create(getIntent());
         if (record.mTarget != null) {
             record.mTarget.setExtrasClassLoader(CloneSpaceCore.getApplication().getClassLoader());
+            record.mTarget.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
             startActivity(record.mTarget);
+            overridePendingTransition(0, 0);
             return;
         }
     }

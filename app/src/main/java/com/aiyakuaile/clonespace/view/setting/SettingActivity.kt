@@ -16,13 +16,43 @@ class SettingActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.setting, true)
-        val fragment = SettingFragment().apply {
-            arguments = Bundle().apply {
-                putInt(EXTRA_USER_ID, intent.getIntExtra(EXTRA_USER_ID, 0))
+        // Toolbar back pops the developer-options sub-page first.
+        viewBinding.toolbarLayout.toolbar.setNavigationOnClickListener {
+            if (supportFragmentManager.backStackEntryCount > 0) {
+                supportFragmentManager.popBackStack()
+            } else {
+                finish()
             }
         }
+        supportFragmentManager.addOnBackStackChangedListener {
+            setNavTitle(
+                viewBinding.toolbarLayout.toolbar,
+                if (supportFragmentManager.backStackEntryCount > 0) {
+                    R.string.nav_developer
+                } else {
+                    R.string.setting
+                }
+            )
+        }
+        if (savedInstanceState == null) {
+            supportFragmentManager.beginTransaction()
+                    .replace(R.id.fragment, newFragment(developer = false))
+                    .commit()
+        }
+    }
+
+    private fun newFragment(developer: Boolean): SettingFragment =
+        SettingFragment().apply {
+            arguments = Bundle().apply {
+                putInt(EXTRA_USER_ID, intent.getIntExtra(EXTRA_USER_ID, 0))
+                putBoolean(SettingFragment.ARG_DEVELOPER, developer)
+            }
+        }
+
+    fun openDeveloperOptions() {
         supportFragmentManager.beginTransaction()
-                .replace(R.id.fragment, fragment)
+                .replace(R.id.fragment, newFragment(developer = true))
+                .addToBackStack(null)
                 .commit()
     }
 
@@ -31,7 +61,6 @@ class SettingActivity : BaseActivity() {
 
         fun start(context: Context, userId: Int = 0){
             val intent = Intent(context,SettingActivity::class.java)
-            intent.action = Intent.ACTION_OPEN_DOCUMENT
             intent.putExtra(EXTRA_USER_ID, userId)
             context.startActivity(intent)
         }

@@ -59,7 +59,7 @@ class FakeManagerActivity : BaseActivity() {
         this.appName = appName
         initToolbar(
             viewBinding.toolbarLayout.toolbar,
-            getString(R.string.fake_location_app_title, appName), true
+            R.string.nav_location, true
         )
 
         val saved = BLocationManager.getSavedAppLocation(userId, packageName)

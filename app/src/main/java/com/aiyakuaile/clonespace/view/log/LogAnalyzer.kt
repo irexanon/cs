@@ -63,6 +63,18 @@ object LogAnalyzer {
                 line.contains("ANR in ") || line.contains("Input dispatching timed out") -> {
                     add(Category.ANR, "anr", line)
                 }
+                line.contains("primitive-return guard:") -> {
+                    // Breadcrumb naming the proxy path that returned
+                    // null/wrong-boxed for a primitive method; keep
+                    // the method identity in the signature.
+                    add(
+                        Category.OTHER_ERROR,
+                        "primitive-return guard: " +
+                            line.substringAfter("primitive-return guard:")
+                                .trim().take(110),
+                        line
+                    )
+                }
             }
 
             val match = EXCEPTION_RE.find(line) ?: continue
@@ -76,7 +88,12 @@ object LogAnalyzer {
                         message.contains("INTERNAL_BROADCAST") ||
                         message.contains("Calling uid")) -> Category.PROVIDER_DENIED
                 exception == "SecurityException" -> Category.SECURITY_DENIED
-                message.contains("bind", true) ||
+                // Not bare "bind": the chimera path
+                // files/binder_buffer_size.txt contains it and was
+                // misreported as BIND_FAILURE x12 (v0.8.24 GMS).
+                message.contains("not allowed to bind", true) ||
+                    message.contains("unable to bind", true) ||
+                    message.contains("bindService", true) ||
                     exception == "IllegalArgumentException" &&
                     message.contains("cannot schedule job") -> Category.BIND_FAILURE
                 else -> Category.OTHER_ERROR
@@ -128,9 +145,37 @@ object LogAnalyzer {
             m.contains("cannot schedule job") -> "job scheduled under guest package"
             m.contains("not allowed to bind") -> "bind to unexported service denied"
             m.contains("cn.google") -> "CN GMS feature marker"
+            m.contains("binder_buffer_size") ->
+                "chimera binder_buffer_size missing (benign, default size used)"
+            m.contains("app_chimera") ->
+                "chimera module file missing under app_chimera: " +
+                    message.substringAfterLast('/')
+            m.contains("service without chimera impl") ->
+                "Service without Chimera impl (module not staged/loaded)"
+            m.contains("expected to unbox") ->
+                "proxy returned null for primitive method (unbox NPE)"
+            m.contains("primitive-return guard") ->
+                "primitive-return guard answered default (see breadcrumb)"
+            exception == "ApiException" && m.startsWith("20") ->
+                "ApiException 20: GMS connection lost (service disconnected)"
+            exception == "InvalidConfigException" ->
+                "phenotype InvalidConfigException: " + pathTail(message)
             else -> if (message.isEmpty()) exception
-            else "$exception: ${message.take(90)}"
+            else "$exception: ${pathTail(message)}"
         }
+    }
+
+    /**
+     * Signature tail for path-bearing messages. Taking the first 90
+     * chars truncated virtual paths before the filename
+     * (".../user_de/0/com.google.android.gms/fi"), hiding exactly the
+     * part that identifies the failure; keep the last segments.
+     */
+    private fun pathTail(message: String): String {
+        if (message.length <= 90) return message
+        val slash = message.lastIndexOf('/', message.length - 60)
+        return if (slash > 0) "..." + message.substring(slash)
+        else message.takeLast(90)
     }
 
     /** Plain-text summary for reports (developer-facing, English). */

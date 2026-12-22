@@ -56,18 +56,18 @@ public class SystemHookManager {
                                 
                                 
                                 if (args != null && args.length > 0) {
-                                    return method.invoke(proxyObj, args);
+                                    return com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub.guardReturn(method, method.invoke(proxyObj, args), "SystemHookManager.invoke");
                                 } else {
                                     Log.w(TAG, "ClientTransactionListenerController called with null args, skipping");
-                                    return null;
+                                    return com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub.guardReturn(method, null, "SystemHookManager.invoke");
                                 }
                             } catch (Exception e) {
                                 Log.w(TAG, "Error in ClientTransactionListenerController proxy: " + e.getMessage());
                                 
-                                return null;
+                                return com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub.guardReturn(method, null, "SystemHookManager.invoke");
                             }
                         }
-                        return method.invoke(proxyObj, args);
+                        return com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub.guardReturn(method, method.invoke(proxyObj, args), "SystemHookManager.invoke");
                     }
                 );
                 
@@ -100,18 +100,18 @@ public class SystemHookManager {
                                 
                                 
                                 if (args != null && args.length > 0) {
-                                    return method.invoke(proxyObj, args);
+                                    return com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub.guardReturn(method, method.invoke(proxyObj, args), "SystemHookManager.invoke");
                                 } else {
                                     Log.w(TAG, "ConfigurationController called with null args, skipping");
-                                    return null;
+                                    return com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub.guardReturn(method, null, "SystemHookManager.invoke");
                                 }
                             } catch (Exception e) {
                                 Log.w(TAG, "Error in ConfigurationController proxy: " + e.getMessage());
                                 
-                                return null;
+                                return com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub.guardReturn(method, null, "SystemHookManager.invoke");
                             }
                         }
-                        return method.invoke(proxyObj, args);
+                        return com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub.guardReturn(method, method.invoke(proxyObj, args), "SystemHookManager.invoke");
                     }
                 );
                 

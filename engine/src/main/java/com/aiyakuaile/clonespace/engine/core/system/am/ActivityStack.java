@@ -304,9 +304,14 @@ public class ActivityStack {
         return getStartStubActivityIntentInner(intent, targetApp.bpid, userId, stubRecord, info);
     }
 
-    /** Document identity of one clone: one recents card per space+package. */
-    static android.net.Uri cloneTaskUri(int userId, String packageName) {
-        return android.net.Uri.parse("clonespace://clone/" + userId + "/" + packageName);
+    /**
+     * Task identity of one clone, carried in the shadow intent type
+     * (no action/category/data), matching the shape shipping clone
+     * engines use: "<guest component flatten>#<userId>@<process>".
+     */
+    static String cloneTaskType(int userId, ActivityInfo info) {
+        String flatten = new ComponentName(info.packageName, info.name).flattenToString();
+        return flatten + "#" + userId + "@" + info.processName;
     }
 
     /**
@@ -320,7 +325,7 @@ public class ActivityStack {
      */
     private boolean moveExistingCloneTaskToFront(int userId, String packageName) {
         try {
-            android.net.Uri uri = cloneTaskUri(userId, packageName);
+            String typePrefix = packageName + "/";
             java.util.List<ActivityManager.AppTask> appTasks = mAms.getAppTasks();
             // Zombie sweep: retained empty clone tasks accumulate
             // (autoRemoveFromRecents was false + MULTIPLE_TASK forced a
@@ -334,8 +339,8 @@ public class ActivityStack {
                     continue;
                 }
                 boolean empty = info.topActivity == null || info.numActivities <= 0;
-                android.net.Uri data = info.baseIntent.getData();
-                boolean ours = data != null && "clonespace".equals(data.getScheme());
+                String type = info.baseIntent.getType();
+                boolean ours = type != null && type.contains("#") && type.contains("@");
                 if (!ours && info.baseIntent.getComponent() != null) {
                     String cls = info.baseIntent.getComponent().getClassName();
                     // Shortcut/Launcher trampolines are excludeFromRecents
@@ -355,7 +360,9 @@ public class ActivityStack {
             }
             for (ActivityManager.AppTask task : appTasks) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
-                if (info != null && info.baseIntent != null && uri.equals(info.baseIntent.getData())) {
+                String type = info != null && info.baseIntent != null ? info.baseIntent.getType() : null;
+                if (type != null && type.startsWith(typePrefix)
+                        && type.contains("#" + userId + "@")) {
                     if (info.topActivity == null || info.numActivities <= 0) {
                         task.finishAndRemoveTask();
                         continue;
@@ -392,20 +399,34 @@ public class ActivityStack {
         ActivityRecord record = newActivityRecord(intent, activityInfo, resultTo, userId);
         Intent shadow = startActivityProcess(userId, intent, activityInfo, record);
 
-        // Plain NEW_TASK affinity task per slot (no document mode);
-        // data URI is the dedupe identity, non-root tasks get a
-        // distinct URI so they never alias the clone root task.
-        shadow.setAction(Intent.ACTION_MAIN);
-        android.net.Uri documentUri = cloneTaskUri(userId, activityInfo.packageName);
-        if (!rootLaunch) {
-            documentUri = documentUri.buildUpon()
-                    .appendPath(activityInfo.name).build();
-        }
-        shadow.setData(documentUri);
-        shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // Shadow intent carries no action/category/data; identity
+        // lives in the type. Root launches go through the bridge
+        // trampoline, which starts the shadow with
+        // NEW_TASK|MULTIPLE_TASK so each clone gets its own task
+        // despite the shared stub affinity.
+        shadow.setAction(null);
+        shadow.setData(null);
+        shadow.setType(cloneTaskType(userId, activityInfo));
         shadow.addFlags(launchMode);
 
-        CloneSpaceCore.getContext().startActivity(shadow);
+        if (rootLaunch) {
+            // No window animation on either hop (host -> bridge ->
+            // clone task): the trampoline must not read as a page
+            // transition. Guest-internal navigation keeps its own
+            // animations; only the clone entry switch is direct.
+            shadow.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            Intent bridge = new Intent();
+            bridge.setComponent(new ComponentName(CloneSpaceCore.getHostPkg(),
+                    "com.aiyakuaile.clonespace.engine.proxy.ProxyBridgeActivity"));
+            bridge.putExtra("clonespace.bridge.shadow", shadow);
+            bridge.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            CloneSpaceCore.getContext().startActivity(bridge);
+        } else {
+            shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            CloneSpaceCore.getContext().startActivity(shadow);
+        }
         return 0;
     }
 

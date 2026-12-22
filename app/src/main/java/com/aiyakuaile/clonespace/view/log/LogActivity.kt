@@ -58,8 +58,6 @@ class LogActivity : BaseActivity() {
         appName = intent.getStringExtra(EXTRA_APP_NAME) ?: packageName
         sessionFileName = intent.getStringExtra(EXTRA_SESSION) ?: ""
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.log_title, true)
-        supportActionBar?.title = getString(R.string.log_title_of, appName)
-        supportActionBar?.subtitle = getString(R.string.log_space, userId + 1)
 
         viewBinding.chipAll.setOnClickListener { setFilter(Filter.ALL) }
         viewBinding.chipCrash.setOnClickListener { setFilter(Filter.CRASH) }

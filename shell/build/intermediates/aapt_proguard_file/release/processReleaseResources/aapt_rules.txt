@@ -1,0 +1,399 @@
+-keep class androidx.core.app.CoreComponentFactory { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.app.LauncherActivity { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.core.system.DaemonService { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.core.system.DaemonService$DaemonInnerService { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.core.system.SystemCallProvider { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.fake.provider.FileProvider { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P0 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P1 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P10 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P11 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P12 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P13 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P14 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P15 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P16 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P17 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P18 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P19 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P2 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P20 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P21 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P22 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P23 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P24 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P25 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P26 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P27 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P28 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P29 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P3 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P30 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P31 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P32 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P33 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P34 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P35 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P36 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P37 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P38 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P39 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P4 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P40 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P41 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P42 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P43 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P44 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P45 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P46 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P47 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P48 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P49 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P5 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P6 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P7 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P8 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyActivity$P9 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyBridgeActivity { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyBroadcastReceiver { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P0 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P1 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P10 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P11 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P12 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P13 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P14 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P15 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P16 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P17 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P18 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P19 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P2 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P20 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P21 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P22 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P23 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P24 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P25 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P26 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P27 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P28 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P29 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P3 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P30 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P31 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P32 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P33 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P34 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P35 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P36 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P37 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P38 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P39 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P4 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P40 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P41 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P42 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P43 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P44 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P45 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P46 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P47 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P48 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P49 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P5 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P6 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P7 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P8 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyContentProvider$P9 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P0 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P1 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P10 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P11 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P12 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P13 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P14 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P15 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P16 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P17 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P18 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P19 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P2 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P20 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P21 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P22 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P23 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P24 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P25 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P26 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P27 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P28 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P29 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P3 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P30 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P31 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P32 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P33 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P34 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P35 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P36 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P37 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P38 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P39 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P4 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P40 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P41 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P42 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P43 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P44 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P45 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P46 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P47 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P48 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P49 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P5 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P6 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P7 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P8 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyJobService$P9 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P0 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P1 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P10 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P11 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P12 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P13 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P14 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P15 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P16 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P17 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P18 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P19 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P2 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P20 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P21 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P22 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P23 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P24 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P25 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P26 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P27 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P28 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P29 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P3 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P30 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P31 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P32 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P33 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P34 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P35 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P36 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P37 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P38 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P39 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P4 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P40 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P41 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P42 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P43 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P44 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P45 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P46 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P47 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P48 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P49 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P5 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P6 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P7 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P8 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyPendingActivity$P9 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P0 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P1 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P10 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P11 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P12 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P13 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P14 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P15 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P16 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P17 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P18 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P19 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P2 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P20 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P21 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P22 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P23 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P24 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P25 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P26 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P27 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P28 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P29 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P3 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P30 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P31 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P32 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P33 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P34 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P35 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P36 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P37 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P38 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P39 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P4 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P40 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P41 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P42 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P43 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P44 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P45 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P46 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P47 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P48 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P49 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P5 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P6 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P7 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P8 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyService$P9 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.ProxyVpnService { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P0 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P1 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P10 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P11 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P12 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P13 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P14 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P15 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P16 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P17 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P18 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P19 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P2 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P20 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P21 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P22 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P23 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P24 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P25 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P26 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P27 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P28 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P29 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P3 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P30 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P31 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P32 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P33 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P34 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P35 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P36 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P37 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P38 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P39 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P4 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P40 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P41 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P42 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P43 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P44 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P45 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P46 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P47 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P48 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P49 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P5 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P6 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P7 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P8 { <init>(); }
+-keep class com.aiyakuaile.clonespace.engine.proxy.TransparentProxyActivity$P9 { <init>(); }
+-keep class com.aiyakuaile.clonespace.shell.ShellActivity { <init>(); }
+-keep class com.aiyakuaile.clonespace.shell.ShellApplication { <init>(); }
+-keep class android.widget.Space { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.app.AlertController$RecycleListView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.view.menu.ActionMenuItemView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.view.menu.ExpandedMenuView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.view.menu.ListMenuItemView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.ActionBarContainer { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.ActionBarContextView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.ActionBarOverlayLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.ActionMenuView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.ActivityChooserView$InnerLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.AlertDialogLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.ButtonBarLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.ContentFrameLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.DialogTitle { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.FitWindowsFrameLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.FitWindowsLinearLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.SearchView$SearchAutoComplete { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.Toolbar { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.appcompat.widget.ViewStubCompat { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.constraintlayout.widget.Barrier { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.constraintlayout.widget.ConstraintLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.constraintlayout.widget.Guideline { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.coordinatorlayout.widget.CoordinatorLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.core.widget.NestedScrollView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class androidx.recyclerview.widget.RecyclerView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.appbar.MaterialToolbar { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.button.MaterialButton { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.button.MaterialButtonToggleGroup { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.chip.Chip { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.chip.ChipGroup { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.datepicker.MaterialCalendarGridView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.internal.BaselineLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.internal.CheckableImageButton { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.internal.NavigationMenuItemView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.internal.NavigationMenuView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.snackbar.Snackbar$SnackbarLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.snackbar.SnackbarContentLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.textfield.TextInputEditText { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.textfield.TextInputLayout { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.textview.MaterialTextView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.timepicker.ChipTextInputComboView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.timepicker.ClockFaceView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.timepicker.ClockHandView { <init>(android.content.Context, android.util.AttributeSet); }
+
+-keep class com.google.android.material.timepicker.TimePickerView { <init>(android.content.Context, android.util.AttributeSet); }
+

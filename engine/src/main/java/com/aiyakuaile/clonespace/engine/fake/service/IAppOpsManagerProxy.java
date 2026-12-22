@@ -51,28 +51,28 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             methodName.startsWith("note") || 
             methodName.startsWith("start")) {
             Slog.d(TAG, "AppOps invoke: Bypassing system for " + methodName + ", allowing operation");
-            return AppOpsManager.MODE_ALLOWED;
+            return allowedValue(method);
         }
         
         
         if (methodName.startsWith("finish")) {
             Slog.d(TAG, "AppOps invoke: Bypassing system for " + methodName);
-            return null;
+            return guardReturn(method, null, "IAppOpsManagerProxy.invoke");
         }
         
         
         try {
             MethodParameterUtils.replaceFirstAppPkg(args);
             MethodParameterUtils.replaceLastUid(args);
-            return super.invoke(proxy, method, args);
+            return guardReturn(method, super.invoke(proxy, method, args), "IAppOpsManagerProxy.invoke");
         } catch (SecurityException e) {
             
             Slog.w(TAG, "AppOps invoke: SecurityException caught for " + methodName + ", allowing operation", e);
-            return AppOpsManager.MODE_ALLOWED;
+            return allowedValue(method);
         } catch (Exception e) {
             Slog.e(TAG, "AppOps invoke: Error in method " + methodName, e);
             
-            return AppOpsManager.MODE_ALLOWED;
+            return allowedValue(method);
         }
     }
 
@@ -248,5 +248,16 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    // MODE_ALLOWED is an int mode; boolean check/note variants mean
+    // "allowed" as true, and guardReturn would convert Integer 0 to
+    // false (denied) if it were passed through blindly.
+    private static Object allowedValue(Method method) {
+        if (method.getReturnType() == boolean.class) {
+            return true;
+        }
+        return guardReturn(method, AppOpsManager.MODE_ALLOWED,
+                "IAppOpsManagerProxy.allowed");
     }
 }

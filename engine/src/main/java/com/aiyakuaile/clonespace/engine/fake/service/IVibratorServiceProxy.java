@@ -50,6 +50,6 @@ public class IVibratorServiceProxy extends BinderInvocationStub {
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         MethodParameterUtils.replaceFirstUid(args);
         MethodParameterUtils.replaceFirstAppPkg(args);
-        return super.invoke(proxy, method, args);
+        return guardReturn(method, super.invoke(proxy, method, args), "IVibratorServiceProxy.invoke");
     }
 }

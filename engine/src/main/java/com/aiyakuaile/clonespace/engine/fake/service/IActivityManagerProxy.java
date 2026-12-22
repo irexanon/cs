@@ -67,6 +67,9 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 public class IActivityManagerProxy extends ClassInvocationStub {
     public static final String TAG = "ActivityManagerStub";
 
+    private static final java.util.Set<String> sDeniedMethods =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @Override
     protected Object getWho() {
         Object iActivityManager = null;
@@ -105,27 +108,46 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         try {
-            return super.invoke(proxy, method, args);
+            return guardReturn(method, super.invoke(proxy, method, args),
+                    "IActivityManagerProxy.invoke");
         } catch (SecurityException e) {
-            
+            // Real AMS denied the call (guest package vs host uid).
+            // Answer a type-correct failure value: the old prefix table
+            // returned null for get*/query* and Boolean for start*/bind*,
+            // which unboxes to an NPE/ClassCastException in the guest
+            // for int-returning methods (GMS FATAL x12, v0.8.24).
             String methodName = method.getName();
             Slog.w(TAG, "ActivityManager invoke: SecurityException in " + methodName + ", returning safe default", e);
-            
-            
-            if (methodName.startsWith("set") || methodName.startsWith("update")) {
-                return null; 
-            } else if (methodName.startsWith("get") || methodName.startsWith("query")) {
-                return null; 
-            } else if (methodName.startsWith("start") || methodName.startsWith("bind")) {
-                return false; 
-            } else if (methodName.startsWith("stop") || methodName.startsWith("unbind")) {
-                return true; 
-            } else {
-                return null; 
+            if (sDeniedMethods.size() < 64 && sDeniedMethods.add(methodName)) {
+                try {
+                    CloneLog.breadcrumb("ActivityManager SecurityException denied "
+                            + methodName + "->" + method.getReturnType().getSimpleName()
+                            + ", answered safe default");
+                } catch (Throwable ignored) {
+                }
             }
+            Class<?> type = method.getReturnType();
+            boolean startOrBind = methodName.startsWith("start")
+                    || methodName.startsWith("bind");
+            boolean stopOrUnbind = methodName.startsWith("stop")
+                    || methodName.startsWith("unbind");
+            if (type == boolean.class) {
+                return stopOrUnbind;
+            }
+            if (type.isPrimitive() && type != void.class) {
+                // int startActivity/bindService: 0 means success, so a
+                // denied start/bind must not answer 0 or the guest
+                // waits forever for a connection that never arrives.
+                Object failure = startOrBind ? -1 : 0;
+                return guardReturn(method, failure,
+                        "IActivityManagerProxy.catchSecurity");
+            }
+            return guardReturn(method, null,
+                    "IActivityManagerProxy.catchSecurity");
         } catch (Exception e) {
             Slog.e(TAG, "ActivityManager invoke: Unexpected error in " + method.getName(), e);
-            return super.invoke(proxy, method, args);
+            return guardReturn(method, super.invoke(proxy, method, args),
+                    "IActivityManagerProxy.invokeRetry");
         }
     }
 

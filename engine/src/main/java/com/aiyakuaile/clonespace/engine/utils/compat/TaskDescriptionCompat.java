@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.utils.CloneIconBadge;
 import com.aiyakuaile.clonespace.engine.utils.DrawableUtils;
 import com.aiyakuaile.clonespace.engine.utils.Slog;
 
@@ -26,14 +27,8 @@ public class TaskDescriptionCompat {
             // so the recents card matches the desktop shortcut.
             String desktopName = CloneDisplayName.getCurrent();
             if (desktopName != null && !desktopName.isEmpty()) {
-                if (desktopName.equals(label) && icon != null) {
-                    return td;
-                }
                 label = desktopName;
-            } else if (label != null && !label.isEmpty() && !isLegacyPrefixed(label)
-                    && icon != null) {
-                return td;
-            } else {
+            } else if (label == null || label.isEmpty() || isLegacyPrefixed(label)) {
                 String guestLabel = getGuestLabel();
                 if (guestLabel != null && !guestLabel.isEmpty()) {
                     label = guestLabel;
@@ -43,6 +38,13 @@ public class TaskDescriptionCompat {
             }
             if (icon == null) {
                 icon = getGuestIconBitmap();
+            }
+            // Guest icon + CloneSpace badge bottom-right, matching the
+            // home card / shortcut / shell icon. Idempotent: an icon we
+            // already badged comes back unchanged.
+            icon = CloneIconBadge.withBadge(CloneSpaceCore.getContext(), icon);
+            if (label != null && label.equals(td.getLabel()) && icon == td.getIcon()) {
+                return td;
             }
             return new ActivityManager.TaskDescription(label, icon, td.getPrimaryColor());
         } catch (Throwable t) {

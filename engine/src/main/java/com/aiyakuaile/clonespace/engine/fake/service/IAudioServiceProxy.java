@@ -88,7 +88,7 @@ public class IAudioServiceProxy extends BinderInvocationStub {
         // Caller-package string args must name the host: the service
         // validates them against the calling (host) uid.
         MethodParameterUtils.replaceGuestPkg(args);
-        return super.invoke(proxy, method, args);
+        return guardReturn(method, super.invoke(proxy, method, args), "IAudioServiceProxy.invoke");
     }
 
     

@@ -2,9 +2,14 @@ package com.aiyakuaile.clonespace.view.setting
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
+import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -23,6 +28,9 @@ import com.aiyakuaile.clonespace.util.toast
 import com.afollestad.materialdialogs.MaterialDialog
 import com.aiyakuaile.clonespace.util.AppLockManager
 import com.aiyakuaile.clonespace.util.UpdateChecker
+import com.aiyakuaile.clonespace.util.independent.IndependentSigningKey
+import com.aiyakuaile.clonespace.util.independent.IndependentStore
+import java.security.MessageDigest
 import com.aiyakuaile.clonespace.view.lock.LockActivity
 import com.aiyakuaile.clonespace.engine.core.log.CloneLog
 import com.aiyakuaile.clonespace.view.log.LogCapture
@@ -34,6 +42,66 @@ class SettingFragment : PreferenceFragmentCompat() {
     private var logStatsRefresh: (() -> Unit)? = null
     private var deviceProfileRefresh: (() -> Unit)? = null
     private var ramCleanerRefresh: (() -> Unit)? = null
+
+    /** Export password held only until the SAF picker returns; wiped after. */
+    private var pendingExportPassword: CharArray? = null
+
+    private val exportKeyDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val password = pendingExportPassword
+        pendingExportPassword = null
+        val uri = result.data?.data
+        if (password == null || result.resultCode != Activity.RESULT_OK || uri == null) {
+            password?.fill(0.toChar())
+            return@registerForActivityResult
+        }
+        val ctx = context?.applicationContext ?: run {
+            password.fill(0.toChar())
+            return@registerForActivityResult
+        }
+        thread {
+            val error = try {
+                val out = ctx.contentResolver.openOutputStream(uri, "wt")
+                    ?: throw IllegalStateException("cannot open export destination")
+                out.use { IndependentSigningKey.exportBackup(ctx, password, it) }
+                null
+            } catch (e: Exception) {
+                Log.e(TAG, "independent key export failed", e)
+                e
+            } finally {
+                password.fill(0.toChar())
+            }
+            activity?.runOnUiThread {
+                if (!isAdded) return@runOnUiThread
+                toast(
+                    if (error == null) R.string.independent_key_export_done
+                    else R.string.independent_key_export_failed
+                )
+                refreshIndependentKeySummary()
+            }
+        }
+    }
+
+    private val importKeyDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            return@registerForActivityResult
+        }
+        showKeyPasswordDialog(
+            titleRes = R.string.independent_key_import,
+            messageRes = R.string.independent_key_import_password_message,
+            confirmField = false
+        ) { password -> parseAndConfirmKeyImport(uri, password) }
+    }
+
+    companion object {
+        const val ARG_DEVELOPER = "developer"
+        private const val TAG = "SettingFragment"
+        private const val KEY_BACKUP_FILE_NAME = "clonespace-independent-key.csikb"
+    }
 
     private val lockLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -54,6 +122,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         logStatsRefresh?.invoke()
         deviceProfileRefresh?.invoke()
         ramCleanerRefresh?.invoke()
+        refreshIndependentKeySummary()
     }
 
     override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
@@ -134,9 +203,11 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun iconTileBackground(key: String?): Int = when (key) {
-        "device_profile_regenerate", "device_profile_editor", "app_lock_change", "check_update", "log_clear_all_spaces" ->
+        "device_profile_regenerate", "device_profile_editor", "app_lock_change",
+        "check_update", "log_clear_all_spaces", "independent_key_export" ->
             R.drawable.bg_set_icon_violet
-        "app_lock_biometric", "gms_enable", "disable_flag_secure" ->
+        "app_lock_biometric", "gms_enable", "disable_flag_secure",
+        "independent_key_import" ->
             R.drawable.bg_set_icon_blue
         "root_hide", "one_key_repair" -> R.drawable.bg_set_icon_green
         "daemon_enable", "ram_cleaner" -> R.drawable.bg_set_icon_orange
@@ -144,14 +215,29 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        setPreferencesFromResource(R.xml.setting, rootKey)
+        // Developer options is a sub-page with its own preference
+        // resource: logs, self-check and the signing key live there
+        // instead of cluttering the main settings list.
+        val developer = arguments?.getBoolean(ARG_DEVELOPER, false) == true
+        setPreferencesFromResource(
+            if (developer) R.xml.setting_developer else R.xml.setting, rootKey
+        )
+        if (developer) {
+            initLogManagement()
+            initIndependentKey()
+            return
+        }
 
         initGms()
-        initLogManagement()
         initDeviceProfile()
         initMaintenance()
         initAppLock()
         initAbout()
+        findPreference<Preference>("developer_options")
+            ?.setOnPreferenceClickListener {
+                (activity as? SettingActivity)?.openDeveloperOptions()
+                true
+            }
 
         invalidHideState {
             val rootHidePreference: SwitchPreferenceCompat = (findPreference("root_hide")!!)
@@ -278,6 +364,296 @@ class SettingFragment : PreferenceFragmentCompat() {
             UpdateChecker.check(requireActivity(), manual = true)
             true
         }
+    }
+
+    // ---- Independent signing key backup ----
+
+    private fun initIndependentKey() {
+        findPreference<Preference>("independent_key_export")
+            ?.setOnPreferenceClickListener {
+                startKeyExport()
+                true
+            }
+        findPreference<Preference>("independent_key_import")
+            ?.setOnPreferenceClickListener {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.independent_key_import)
+                    .setMessage(R.string.independent_key_import_warning)
+                    .setPositiveButton(R.string.independent_key_import_choose) { _, _ ->
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            // .csikb has no registered MIME type; providers
+                            // report it inconsistently, so accept anything
+                            // and validate the file contents instead.
+                            type = "*/*"
+                        }
+                        importKeyDocumentLauncher.launch(intent)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+                true
+            }
+        refreshIndependentKeySummary()
+    }
+
+    private fun refreshIndependentKeySummary() {
+        if (!isAdded) return
+        val exportPref = findPreference<Preference>("independent_key_export")
+            ?: return
+        val ctx = requireContext()
+        exportPref.summary = try {
+            when (IndependentSigningKey.keyState(ctx)) {
+                IndependentSigningKey.KeyState.NONE ->
+                    getString(R.string.independent_key_state_none)
+                IndependentSigningKey.KeyState.LEGACY_NON_EXPORTABLE ->
+                    getString(R.string.independent_key_state_legacy)
+                IndependentSigningKey.KeyState.EXPORTABLE -> {
+                    val cert = IndependentSigningKey.existingCertificate(ctx)
+                    if (cert == null) {
+                        getString(R.string.independent_key_state_none)
+                    } else {
+                        getString(
+                            R.string.independent_key_state_exportable,
+                            shortFingerprint(cert)
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "independent key state failed", e)
+            getString(R.string.independent_key_state_error)
+        }
+    }
+
+    private fun shortFingerprint(
+        certificate: java.security.cert.X509Certificate
+    ): String = IndependentSigningKey.fingerprint(certificate).take(23) + "…"
+
+    private fun startKeyExport() {
+        val ctx = requireContext()
+        val state = try {
+            IndependentSigningKey.keyState(ctx)
+        } catch (e: Exception) {
+            Log.e(TAG, "independent key state failed", e)
+            toast(R.string.independent_key_state_error)
+            return
+        }
+        if (state == IndependentSigningKey.KeyState.LEGACY_NON_EXPORTABLE) {
+            // P1 keys live in AndroidKeyStore and can never leave it. The
+            // only path to a backup is a new identity, which orphans
+            // updates of copies signed by the old one: say so plainly.
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.independent_key_legacy_title)
+                .setMessage(R.string.independent_key_legacy_message)
+                .setPositiveButton(R.string.independent_key_switch_action) { _, _ ->
+                    thread {
+                        val error = try {
+                            IndependentSigningKey.switchToExportableKey(
+                                ctx.applicationContext
+                            )
+                            null
+                        } catch (e: Exception) {
+                            Log.e(TAG, "switch to exportable key failed", e)
+                            e
+                        }
+                        activity?.runOnUiThread {
+                            if (!isAdded) return@runOnUiThread
+                            refreshIndependentKeySummary()
+                            if (error == null) {
+                                showExportPasswordDialog()
+                            } else {
+                                toast(R.string.independent_key_export_failed)
+                            }
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            return
+        }
+        showExportPasswordDialog()
+    }
+
+    private fun showExportPasswordDialog() {
+        showKeyPasswordDialog(
+            titleRes = R.string.independent_key_export,
+            messageRes = R.string.independent_key_export_warning,
+            confirmField = true
+        ) { password ->
+            pendingExportPassword?.fill(0.toChar())
+            pendingExportPassword = password
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/octet-stream"
+                putExtra(Intent.EXTRA_TITLE, KEY_BACKUP_FILE_NAME)
+            }
+            exportKeyDocumentLauncher.launch(intent)
+        }
+    }
+
+    /**
+     * Password entry with the cream pill fields used elsewhere. Validation
+     * errors keep the dialog open; the password is handed over as a
+     * CharArray the caller wipes after use.
+     */
+    private fun showKeyPasswordDialog(
+        titleRes: Int,
+        messageRes: Int,
+        confirmField: Boolean,
+        onPassword: (CharArray) -> Unit
+    ) {
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+
+        fun passwordField(hintRes: Int): EditText = EditText(ctx).apply {
+            hint = getString(hintRes)
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setBackgroundResource(R.drawable.bg_search)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setTextColor(ctx.getColor(R.color.primary_text))
+            setHintTextColor(ctx.getColor(R.color.secondary_text))
+            textSize = 15f
+        }
+
+        val passwordField = passwordField(R.string.independent_key_password_hint)
+        val confirmPasswordField =
+            if (confirmField) passwordField(R.string.independent_key_password_confirm_hint)
+            else null
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(passwordField)
+            confirmPasswordField?.let {
+                addView(it, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(12) })
+            }
+        }
+
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setTitle(titleRes)
+            .setMessage(messageRes)
+            .setView(container)
+            .setPositiveButton(R.string.done, null)
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+            .setOnClickListener {
+                val password = passwordField.text.toString()
+                when {
+                    password.length < 8 -> passwordField.error =
+                        getString(R.string.independent_key_password_too_short)
+                    confirmPasswordField != null &&
+                        confirmPasswordField.text.toString() != password ->
+                        confirmPasswordField.error =
+                            getString(R.string.independent_key_password_mismatch)
+                    else -> {
+                        val chars = password.toCharArray()
+                        passwordField.text.clear()
+                        confirmPasswordField?.text?.clear()
+                        dialog.dismiss()
+                        onPassword(chars)
+                    }
+                }
+            }
+    }
+
+    private fun parseAndConfirmKeyImport(uri: Uri, password: CharArray) {
+        val ctx = context?.applicationContext ?: run {
+            password.fill(0.toChar())
+            return
+        }
+        thread {
+            val parsed = try {
+                val input = ctx.contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("cannot open backup file")
+                input.use { IndependentSigningKey.parseBackup(password, it) }
+            } catch (e: Exception) {
+                Log.w(TAG, "independent key backup parse failed: ${e.message}")
+                null
+            } finally {
+                password.fill(0.toChar())
+            }
+            activity?.runOnUiThread {
+                if (!isAdded) return@runOnUiThread
+                if (parsed == null) {
+                    toast(R.string.independent_key_import_failed)
+                } else {
+                    confirmKeyImport(parsed)
+                }
+            }
+        }
+    }
+
+    private fun confirmKeyImport(backup: IndependentSigningKey.ParsedBackup) {
+        val ctx = requireContext()
+        val currentCert = try {
+            IndependentSigningKey.existingCertificate(ctx)
+        } catch (e: Exception) {
+            Log.e(TAG, "existing certificate failed", e)
+            null
+        }
+        if (currentCert != null &&
+            MessageDigest.isEqual(currentCert.encoded, backup.certificate.encoded)
+        ) {
+            toast(R.string.independent_key_import_same)
+            return
+        }
+        // Impact preview: installed copies signed by the imported identity
+        // become updatable again; copies signed by anything else stop being
+        // updatable in place once the identity switches.
+        var matching = 0
+        var mismatching = 0
+        try {
+            for (instance in IndependentStore.listAllInstances(ctx)) {
+                val cert = IndependentStore.installedSigningCertificate(
+                    ctx, instance.packageName
+                ) ?: continue
+                if (MessageDigest.isEqual(cert, backup.certificate.encoded)) {
+                    matching++
+                } else {
+                    mismatching++
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "key import impact count failed", e)
+        }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.independent_key_import)
+            .setMessage(
+                getString(
+                    R.string.independent_key_import_confirm_message,
+                    shortFingerprint(backup.certificate),
+                    matching,
+                    mismatching
+                )
+            )
+            .setPositiveButton(R.string.independent_key_import_action) { _, _ ->
+                thread {
+                    val error = try {
+                        IndependentSigningKey.applyBackup(
+                            ctx.applicationContext, backup
+                        )
+                        null
+                    } catch (e: Exception) {
+                        Log.e(TAG, "independent key import failed", e)
+                        e
+                    }
+                    activity?.runOnUiThread {
+                        if (!isAdded) return@runOnUiThread
+                        toast(
+                            if (error == null) R.string.independent_key_import_done
+                            else R.string.independent_key_import_failed
+                        )
+                        refreshIndependentKeySummary()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun initDeviceProfile() {

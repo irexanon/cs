@@ -58,11 +58,11 @@ public class ILocationManagerProxy extends BinderInvocationStub {
                 method.getName().equals("getLastKnownLocation") ||
                 method.getName().equals("requestLocationUpdates")) {
                 Log.w(TAG, "Blocking location request from Google Play Services to prevent crash");
-                return null;
+                return guardReturn(method, null, "ILocationManagerProxy.invoke");
             }
         }
         
-        return super.invoke(proxy, method, args);
+        return guardReturn(method, super.invoke(proxy, method, args), "ILocationManagerProxy.invoke");
     }
 
     static android.location.Location fakeLocation(String provider) {

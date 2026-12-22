@@ -34,26 +34,34 @@
         tools:targetApi="n">
         <activity
             android:name=".view.fake.FakeManagerActivity"
-            android:exported="false" />
-        <activity android:name=".view.setting.SettingActivity" />
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity android:name=".view.setting.SettingActivity"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
         <activity
             android:name=".view.log.LogActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
         <activity
             android:name=".view.log.LogSessionsActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
         <activity
             android:name=".view.lock.LockActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:launchMode="singleTop" />
-        <activity android:name=".view.gms.GmsServicesActivity" android:exported="false" />
+            android:launchMode="singleTop"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity android:name=".view.gms.GmsServicesActivity" android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
         <activity
             android:name=".view.setting.SelfCheckActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
         <activity
             android:name=".view.setting.DeviceProfileEditorActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
 
         <!-- Host gets its own recents card, separate from every clone
              document task (stub affinity is engine.task_affinity). -->
@@ -72,7 +80,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".view.list.ListActivity" />
+        <activity android:name=".view.list.ListActivity"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
 
         <activity
             android:name=".view.main.ShortcutActivity"
@@ -80,7 +89,8 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:noHistory="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+            android:taskAffinity="com.aiyakuaile.clonespace.host"
+            android:theme="@style/ShortcutTheme" />
         <receiver
             android:name=".util.ShortcutResultReceiver"
             android:exported="false" />

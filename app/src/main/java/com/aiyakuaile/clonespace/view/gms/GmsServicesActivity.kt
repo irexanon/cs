@@ -35,7 +35,7 @@ class GmsServicesActivity : LoadingActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         userId = intent.getIntExtra(EXTRA_USER_ID, 0)
-        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.gms_services_title, true)
+        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.nav_gms, true)
 
         mAdapter = RVAdapter<AppInfo>(this, GmsServiceAdapter(userId))
             .bind(viewBinding.recyclerView)

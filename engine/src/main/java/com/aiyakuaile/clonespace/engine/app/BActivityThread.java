@@ -540,19 +540,56 @@ public class BActivityThread extends IBActivityThread.Stub {
                         // HandlerThread itself (never scheduled, blocked on a
                         // class-init lock, or stuck in native prepare). Only
                         // its stack/state distinguishes those.
-                        StringBuilder sb = new StringBuilder("Application onCreate still running after 2.5s, thread dump:");
                         java.util.Map<Thread, StackTraceElement[]> all = Thread.getAllStackTraces();
                         java.util.List<Thread> threads = new java.util.ArrayList<>(all.keySet());
-                        threads.sort((a, b) -> Boolean.compare(
-                                b == Looper.getMainLooper().getThread(),
-                                a == Looper.getMainLooper().getThread()));
+                        // iQIYI 2026-12-22: the 40-thread cap in map order
+                        // truncated away the very HandlerThread main was
+                        // waiting on (eg3.p) in all five dumps, and the
+                        // threads stuck in MessageQueue.nativeInit /
+                        // Runtime.nativeLoad only survived by luck. Rank
+                        // main, native-stuck, then BLOCKED stacks first and
+                        // raise the cap so the culprit cannot be cut.
+                        java.util.function.ToIntFunction<Thread> rank = t -> {
+                            if (t == Looper.getMainLooper().getThread()) return 0;
+                            StackTraceElement[] stack = all.get(t);
+                            if (stack != null) {
+                                for (StackTraceElement el : stack) {
+                                    String m = el.getClassName() + "." + el.getMethodName();
+                                    if (m.equals("android.os.MessageQueue.nativeInit")
+                                            || m.equals("android.os.HandlerThread.getLooper")
+                                            || m.equals("java.lang.Runtime.nativeLoad")
+                                            || m.equals("java.lang.Runtime.loadLibrary0")) {
+                                        return 1;
+                                    }
+                                }
+                            }
+                            if (t.getState() == Thread.State.BLOCKED) return 2;
+                            if (t.getState() == Thread.State.RUNNABLE) return 3;
+                            return 4;
+                        };
+                        threads.sort(java.util.Comparator.comparingInt(rank));
+                        int fdCount = -1;
+                        try {
+                            String[] fds = new java.io.File("/proc/self/fd").list();
+                            if (fds != null) fdCount = fds.length;
+                        } catch (Throwable ignoredFd) {
+                        }
+                        StringBuilder sb = new StringBuilder(
+                                "Application onCreate still running after 2.5s, thread dump: total="
+                                        + threads.size() + " openFds=" + fdCount);
                         int shown = 0;
                         for (Thread t : threads) {
-                            if (shown++ >= 40) { sb.append("\n... truncated"); break; }
+                            if (shown++ >= 200) {
+                                sb.append("\n... truncated at 200 of ").append(threads.size());
+                                break;
+                            }
                             sb.append("\n\"").append(t.getName()).append("\" state=")
                                     .append(t.getState()).append(" prio=").append(t.getPriority());
-                            for (StackTraceElement el : all.get(t)) {
-                                sb.append("\n\tat ").append(el);
+                            StackTraceElement[] stack = all.get(t);
+                            if (stack != null) {
+                                for (StackTraceElement el : stack) {
+                                    sb.append("\n\tat ").append(el);
+                                }
                             }
                         }
                         com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(sb.toString());

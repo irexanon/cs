@@ -4,15 +4,24 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="64dp"
-        android:paddingStart="16dp"
+        android:minHeight="56dp"
+        android:paddingStart="8dp"
         android:paddingEnd="8dp"
         android:theme="@style/ToolBarColorStyle"
         android:background="@android:color/transparent"
-        app:title="@string/app_name"
         app:titleTextColor="@color/primary_text"
         app:titleTextAppearance="@style/ToolbarTitle"
-        app:subtitleTextColor="@color/secondary_text"
-        app:logo="@drawable/toolbar_logo">
+        app:subtitleTextColor="@color/secondary_text">
+
+    <TextView
+            android:id="@+id/toolbarTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/primary_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
 </com.google.android.material.appbar.MaterialToolbar>

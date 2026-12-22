@@ -56,7 +56,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         MethodParameterUtils.replaceGuestPkg(args);
         try {
-            return super.invoke(proxy, method, args);
+            return guardReturn(method, super.invoke(proxy, method, args), "ITelephonyManagerProxy.invoke");
         } catch (Throwable t) {
             Throwable cause = t;
             while (cause instanceof InvocationTargetException && cause.getCause() != null) {
@@ -65,34 +65,13 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
             if (cause instanceof SecurityException
                     || cause instanceof IllegalArgumentException) {
                 Slog.w(TAG, method.getName() + " denied by system, returning default");
-                return defaultValue(method);
+                return guardReturn(method, defaultValue(method), "ITelephonyManagerProxy.catchDefault");
             }
             throw cause;
         }
     }
 
-    private static Object defaultValue(Method method) {
-        Class<?> type = method.getReturnType();
-        if (type == void.class || type == Void.class) {
-            return null;
-        }
-        if (type == boolean.class) {
-            return false;
-        }
-        if (type == int.class) {
-            return 0;
-        }
-        if (type == long.class) {
-            return 0L;
-        }
-        if (List.class.isAssignableFrom(type)) {
-            return new java.util.ArrayList<>();
-        }
-        if (type == android.telephony.ServiceState.class) {
-            return new android.telephony.ServiceState();
-        }
-        return null;
-    }
+
 
     @ProxyMethod("getDeviceId")
     public static class GetDeviceId extends MethodHook {
@@ -283,5 +262,28 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
             }
             return method.invoke(who, args);
         }
+    }
+
+    private static Object defaultValue(Method method) {
+        Class<?> type = method.getReturnType();
+        if (type == void.class || type == Void.class) {
+            return null;
+        }
+        if (type == boolean.class) {
+            return false;
+        }
+        if (type == int.class) {
+            return 0;
+        }
+        if (type == long.class) {
+            return 0L;
+        }
+        if (List.class.isAssignableFrom(type)) {
+            return new java.util.ArrayList<>();
+        }
+        if (type == android.telephony.ServiceState.class) {
+            return new android.telephony.ServiceState();
+        }
+        return null;
     }
 }

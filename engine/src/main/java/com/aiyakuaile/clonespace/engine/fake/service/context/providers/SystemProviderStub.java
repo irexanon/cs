@@ -47,7 +47,7 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         if ("asBinder".equals(method.getName())) {
-            return method.invoke(mBase, args);
+            return guardReturn(method, method.invoke(mBase, args), "SystemProviderStub.invoke");
         }
         
         String methodName = method.getName();
@@ -60,7 +60,7 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
             if (isAndroidIdCall(args)) {
                 Bundle bundle = new Bundle();
                 bundle.putString("value", DeviceProfileManager.current().androidId);
-                return bundle;
+                return guardReturn(method, bundle, "SystemProviderStub.invoke");
             }
             
             if (args != null) {
@@ -74,14 +74,14 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
                     }
                 }
             }
-            return method.invoke(mBase, args);
+            return guardReturn(method, method.invoke(mBase, args), "SystemProviderStub.invoke");
         }
         
         
         if ("query".equals(methodName) && isAndroidIdQuery(args)) {
             MatrixCursor cursor = new MatrixCursor(new String[]{"name", "value"});
             cursor.addRow(new Object[]{"android_id", DeviceProfileManager.current().androidId});
-            return cursor;
+            return guardReturn(method, cursor, "SystemProviderStub.invoke");
         }
 
         if (args != null && args.length > 0) {
@@ -108,7 +108,7 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
                 }
             }
         }
-        return method.invoke(mBase, args);
+        return guardReturn(method, method.invoke(mBase, args), "SystemProviderStub.invoke");
     }
 
     private boolean isAndroidIdCall(Object[] args) {

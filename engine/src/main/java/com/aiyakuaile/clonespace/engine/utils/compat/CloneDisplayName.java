@@ -8,7 +8,9 @@ import android.content.pm.ShortcutManager;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.utils.Slog;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Desktop display name of a clone: the label the user chose when creating
@@ -28,7 +30,18 @@ public final class CloneDisplayName {
     }
 
     private static String key(int userId, String packageName) {
-        return userId + ":" + packageName;
+        return key(userId, packageName, 0);
+    }
+
+    /**
+     * Instance 0 is the virtual clone (legacy key, unchanged); instance
+     * >= 1 is an independent shell copy, so several copies of one app in
+     * one space each keep their own name.
+     */
+    private static String key(int userId, String packageName, int instance) {
+        return instance >= 1
+                ? userId + ":" + packageName + "#i" + instance
+                : userId + ":" + packageName;
     }
 
     private static SharedPreferences prefs(Context context) {
@@ -43,26 +56,55 @@ public final class CloneDisplayName {
         return null;
     }
 
-    /** Persist the desktop name chosen at shortcut creation (rename path). */
+    /** Persist the clone name chosen at creation (or shortcut rename). */
     public static void set(Context context, int userId, String packageName, String name) {
+        set(context, userId, packageName, 0, name);
+    }
+
+    public static void set(Context context, int userId, String packageName,
+                           int instance, String name) {
         if (packageName == null || name == null || name.trim().isEmpty()) {
             return;
         }
         SharedPreferences prefs = prefs(context);
         if (prefs != null) {
             // commit: the name must survive an immediate process kill.
-            prefs.edit().putString(key(userId, packageName), name.trim()).commit();
+            prefs.edit().putString(key(userId, packageName, instance), name.trim()).commit();
         }
     }
 
     public static void clear(Context context, int userId, String packageName) {
+        clear(context, userId, packageName, 0);
+    }
+
+    public static void clear(Context context, int userId, String packageName, int instance) {
         if (packageName == null) {
             return;
         }
         SharedPreferences prefs = prefs(context);
         if (prefs != null) {
-            prefs.edit().remove(key(userId, packageName)).commit();
+            prefs.edit().remove(key(userId, packageName, instance)).commit();
         }
+    }
+
+    /** Every stored clone name in a space (uniqueness checks). */
+    public static Set<String> namesInSpace(Context context, int userId) {
+        Set<String> names = new HashSet<>();
+        SharedPreferences prefs = prefs(context);
+        if (prefs == null) {
+            return names;
+        }
+        String prefix = userId + ":";
+        for (java.util.Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            if (entry.getKey().startsWith(prefix)
+                    && entry.getValue() instanceof String) {
+                String name = ((String) entry.getValue()).trim();
+                if (!name.isEmpty()) {
+                    names.add(name);
+                }
+            }
+        }
+        return names;
     }
 
     /** Drop every desktop name of a space (space deleted). */
@@ -87,15 +129,23 @@ public final class CloneDisplayName {
      * and backfills the store when found.
      */
     public static String get(Context context, int userId, String packageName) {
+        return get(context, userId, packageName, 0);
+    }
+
+    public static String get(Context context, int userId, String packageName, int instance) {
         if (packageName == null) {
             return null;
         }
         SharedPreferences prefs = prefs(context);
         if (prefs != null) {
-            String name = prefs.getString(key(userId, packageName), null);
+            String name = prefs.getString(key(userId, packageName, instance), null);
             if (name != null && !name.trim().isEmpty()) {
                 return name;
             }
+        }
+        if (instance >= 1) {
+            // Independent copies have no pinned-shortcut backfill.
+            return null;
         }
         // Pinned-shortcut backfill only from the host side (context given):
         // guest processes call this on every activity create/resume and

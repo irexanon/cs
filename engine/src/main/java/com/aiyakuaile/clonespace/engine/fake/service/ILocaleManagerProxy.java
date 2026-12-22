@@ -85,38 +85,38 @@ public class ILocaleManagerProxy extends BinderInvocationStub {
                 } catch (Throwable t) {
                     Slog.w(TAG, "storeLocales failed", t);
                 }
-                return null;
+                return guardReturn(method, null, "ILocaleManagerProxy.invoke");
             }
             case "getApplicationLocales": {
                 // (String appPackageName, int userId) -> LocaleList
                 try {
-                    return loadLocales(firstStringArg(args));
+                    return guardReturn(method, loadLocales(firstStringArg(args)), "ILocaleManagerProxy.invoke");
                 } catch (Throwable t) {
                     Slog.w(TAG, "loadLocales failed", t);
-                    return LocaleList.getEmptyLocaleList();
+                    return guardReturn(method, LocaleList.getEmptyLocaleList(), "ILocaleManagerProxy.invoke");
                 }
             }
             case "setOverrideLocaleConfig": {
                 // Test-only override, requires a privileged permission; no-op.
-                return null;
+                return guardReturn(method, null, "ILocaleManagerProxy.invoke");
             }
             case "getOverrideLocaleConfig": {
-                return null;
+                return guardReturn(method, null, "ILocaleManagerProxy.invoke");
             }
             default: {
                 try {
-                    return super.invoke(proxy, method, args);
+                    return guardReturn(method, super.invoke(proxy, method, args), "ILocaleManagerProxy.invoke");
                 } catch (Throwable t) {
                     Throwable cause = unwrap(t);
                     if (cause instanceof SecurityException) {
                         Slog.w(TAG, name + " denied by system, returning default", cause);
-                        return defaultValue(method);
+                        return guardReturn(method, defaultValue(method), "ILocaleManagerProxy.catchDefault");
                     }
                     if (cause instanceof Error) {
                         // Proxy-layer linkage error: fail open to the
                         // real service instead of killing the guest.
                         Slog.e(TAG, name + " proxy error, delegating raw", cause);
-                        return invokeBaseRaw(method, args);
+                        return guardReturn(method, invokeBaseRaw(method, args), "ILocaleManagerProxy.invoke");
                     }
                     throw cause;
                 }
@@ -131,19 +131,7 @@ public class ILocaleManagerProxy extends BinderInvocationStub {
         return t;
     }
 
-    private static Object defaultValue(Method method) {
-        Class<?> type = method.getReturnType();
-        if (type == LocaleList.class) {
-            return LocaleList.getEmptyLocaleList();
-        }
-        if (type == boolean.class) {
-            return false;
-        }
-        if (type == int.class) {
-            return 0;
-        }
-        return null;
-    }
+
 
     private static String firstStringArg(Object[] args) {
         if (args != null) {
@@ -224,5 +212,19 @@ public class ILocaleManagerProxy extends BinderInvocationStub {
             Slog.w(TAG, "bad stored locale tags: " + tags, t);
             return LocaleList.getEmptyLocaleList();
         }
+    }
+
+    private static Object defaultValue(Method method) {
+        Class<?> type = method.getReturnType();
+        if (type == LocaleList.class) {
+            return LocaleList.getEmptyLocaleList();
+        }
+        if (type == boolean.class) {
+            return false;
+        }
+        if (type == int.class) {
+            return 0;
+        }
+        return null;
     }
 }

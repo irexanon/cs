@@ -24,12 +24,14 @@ class ShortcutActivity:AppCompatActivity() {
                     .putExtra(LockActivity.EXTRA_SHORTCUT_USER_ID, userID)
             )
             finish()
+            overridePendingTransition(0, 0)
             return
         }
 
         lifecycleScope.launch {
             CloneSpaceCore.get().launchApk(pkg,userID)
             finish()
+            overridePendingTransition(0, 0)
         }
     }
 }

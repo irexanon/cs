@@ -61,16 +61,16 @@ public class IMediaRouterServiceProxy extends BinderInvocationStub {
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         replaceGuestPackageArgs(args);
         try {
-            return super.invoke(proxy, method, args);
+            return guardReturn(method, super.invoke(proxy, method, args), "IMediaRouterServiceProxy.invoke");
         } catch (Throwable t) {
             Throwable cause = unwrap(t);
             if (cause instanceof SecurityException) {
                 Slog.w(TAG, method.getName() + " denied by system, returning default", cause);
-                return defaultValue(method);
+                return guardReturn(method, defaultValue(method), "IMediaRouterServiceProxy.catchDefault");
             }
             if (cause instanceof Error) {
                 Slog.e(TAG, method.getName() + " proxy error, delegating raw", cause);
-                return invokeBaseRaw(method, args);
+                return guardReturn(method, invokeBaseRaw(method, args), "IMediaRouterServiceProxy.invoke");
             }
             throw cause;
         }
@@ -90,6 +90,28 @@ public class IMediaRouterServiceProxy extends BinderInvocationStub {
             t = t.getCause();
         }
         return t;
+    }
+
+
+
+    @ProxyMethod("registerClientAsUser")
+    public static class registerClientAsUser extends MethodHook {
+
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("registerRouter2")
+    public static class registerRouter2 extends MethodHook {
+
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceFirstAppPkg(args);
+            return method.invoke(who, args);
+        }
     }
 
     private static Object defaultValue(Method method) {
@@ -113,25 +135,5 @@ public class IMediaRouterServiceProxy extends BinderInvocationStub {
             return new ArrayList<>();
         }
         return null;
-    }
-
-    @ProxyMethod("registerClientAsUser")
-    public static class registerClientAsUser extends MethodHook {
-
-        @Override
-        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            MethodParameterUtils.replaceFirstAppPkg(args);
-            return method.invoke(who, args);
-        }
-    }
-
-    @ProxyMethod("registerRouter2")
-    public static class registerRouter2 extends MethodHook {
-
-        @Override
-        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            MethodParameterUtils.replaceFirstAppPkg(args);
-            return method.invoke(who, args);
-        }
     }
 }

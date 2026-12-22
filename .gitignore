@@ -23,3 +23,4 @@
 local.properties
 /app/release/
 keystore.jks
+app/src/main/assets/shell_template.bin

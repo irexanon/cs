@@ -18,7 +18,11 @@ public abstract class ClientConfiguration {
     }
 
     public boolean isEnableLauncherActivity() {
-        return true;
+        // Direct launch: the splash trampoline (white page + icon pop
+        // animation, then bridge, then guest) made opening a clone
+        // visibly jump through intermediate pages. Shipping clone
+        // engines switch straight to the clone task.
+        return false;
     }
 
     

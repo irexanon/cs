@@ -19,8 +19,13 @@ import com.aiyakuaile.clonespace.engine.CloneSpaceCore
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.databinding.ActivityMainBinding
+import com.aiyakuaile.clonespace.util.CloneNaming
+import com.aiyakuaile.clonespace.util.ShortcutUtil
 import com.aiyakuaile.clonespace.util.UpdateChecker
+import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
+import com.aiyakuaile.clonespace.util.independent.IndependentStore
 import com.aiyakuaile.clonespace.util.inflate
+import com.aiyakuaile.clonespace.util.toast
 import com.aiyakuaile.clonespace.view.apps.AppsFragment
 import com.aiyakuaile.clonespace.view.base.LoadingActivity
 import com.aiyakuaile.clonespace.view.list.ListActivity
@@ -71,6 +76,11 @@ class MainActivity : LoadingActivity() {
             
             checkStoragePermission()
             UpdateChecker.check(this, manual = false)
+            // Pinned desktop shortcuts keep their creation-time icon;
+            // refresh them to original icon + badge / current name.
+            Thread {
+                ShortcutUtil.refreshPinnedShortcuts(applicationContext)
+            }.start()
 
             
 
@@ -287,8 +297,9 @@ class MainActivity : LoadingActivity() {
                 val counts = mutableMapOf<Int, Int>()
                 users.forEach { user ->
                     counts[user.id] = try {
-                        CloneSpaceCore.get()
-                            .getInstalledApplications(0, user.id)?.size ?: 0
+                        (CloneSpaceCore.get()
+                            .getInstalledApplications(0, user.id)?.size ?: 0) +
+                            IndependentStore.listInstances(this, user.id).size
                     } catch (e: Exception) {
                         0
                     }
@@ -514,8 +525,57 @@ class MainActivity : LoadingActivity() {
                             if (!sources.isNullOrEmpty()) {
                                 target?.installBatch(sources)
                             } else {
-                                data.getStringExtra("source")?.let { src ->
-                                    target?.installApk(src)
+                                val source = data.getStringExtra("source")
+                                val mode = data.getStringExtra(ListActivity.EXTRA_MODE)
+                                val desiredName =
+                                    data.getStringExtra(ListActivity.EXTRA_NAME)
+                                if (source != null) {
+                                    // One mode per app per space: adding the
+                                    // other mode while one exists would leave
+                                    // same-named cards fighting over
+                                    // open/uninstall, so block that. Adding
+                                    // another independent copy while copies
+                                    // exist is allowed: each add allocates a
+                                    // new instance (own package/uid/data).
+                                    val hasIndependent = try {
+                                        com.aiyakuaile.clonespace.util.independent
+                                            .IndependentStore.isIndependent(this, userId, source)
+                                    } catch (e: Exception) { false }
+                                    val hasVirtual = try {
+                                        CloneSpaceCore.get()
+                                            .getInstalledApplications(0, userId)
+                                            .any { it.packageName == source }
+                                    } catch (e: Exception) { false }
+                                    when {
+                                        mode == ListActivity.MODE_INDEPENDENT && hasVirtual ->
+                                            toast(R.string.clone_mode_conflict_virtual)
+                                        mode != ListActivity.MODE_INDEPENDENT && hasIndependent ->
+                                            toast(R.string.clone_mode_conflict_independent)
+                                        else -> {
+                                            val cloneName = CloneNaming.uniqueName(
+                                                this, userId, desiredName,
+                                                excludePackage =
+                                                    if (mode == ListActivity
+                                                            .MODE_INDEPENDENT
+                                                    ) null else source
+                                            )
+                                            if (cloneName != null &&
+                                                cloneName != desiredName?.trim()
+                                            ) {
+                                                toast(getString(
+                                                    R.string.clone_name_adjusted,
+                                                    cloneName
+                                                ))
+                                            }
+                                            if (mode == ListActivity.MODE_INDEPENDENT) {
+                                                installIndependent(
+                                                    userId, source, target, cloneName
+                                                )
+                                            } else {
+                                                target?.installApk(source, cloneName)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             Unit
@@ -525,5 +585,37 @@ class MainActivity : LoadingActivity() {
                     Log.e(TAG, "Error handling APK path result: ${e.message}")
                 }
             }
+
+    /**
+     * Independent install: repackage + system install happens in
+     * IndependentInstaller (heavy IO, so off the main thread); the result
+     * message is toasted and the space page refreshed so the new card
+     * shows up. A brand-new space may have been created by the install,
+     * hence scanUser() as well.
+     */
+    private fun installIndependent(
+        userId: Int, origPackage: String, target: AppsFragment?,
+        cloneName: String?
+    ) {
+        showProgress(5, R.string.shell_progress_prepare)
+        IndependentInstaller.install(
+            this, userId, origPackage, label = cloneName,
+            onProgress = { percent, stage -> showShellProgress(percent, stage) }
+        ) { ok, msg ->
+            hideLoading()
+            if (isFinishing || isDestroyed) return@install
+            toast(
+                msg.takeIf { it.isNotBlank() } ?: getString(
+                    if (ok) R.string.independent_install_done
+                    else R.string.independent_install_failed
+                )
+            )
+            if (ok) {
+                scanUser()
+                target?.refreshApps()
+                refreshCloneCounts()
+            }
+        }
+    }
 
 }

@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import cbfg.rvadapter.RVAdapter
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.bean.InstalledAppBean
 import com.aiyakuaile.clonespace.databinding.ActivityListBinding
@@ -40,7 +41,7 @@ class ListActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
 
-        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.installed_app, true)
+        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.clone_add, true)
 
         mAdapter =
                 RVAdapter<InstalledAppBean>(this, ListAdapter(selectedPackages) { batchMode })
@@ -49,7 +50,7 @@ class ListActivity : BaseActivity() {
                             if (batchMode) {
                                 toggleSelection(item.packageName)
                             } else {
-                                finishWithResult(item.packageName)
+                                showCreateCloneDialog(item.packageName, item.name, item.icon, allowIndependent = true)
                             }
                         }
                         .setItemLongClickListener { _, item, _ ->
@@ -118,7 +119,7 @@ class ListActivity : BaseActivity() {
                 ViewModelProvider(this, InjectionUtil.getListFactory())
                         .get(ListViewModel::class.java)
         val userID = intent.getIntExtra("userID", 0)
-        viewBinding.toolbarLayout.toolbar.setTitle(R.string.installed_app)
+        setNavTitle(viewBinding.toolbarLayout.toolbar, R.string.clone_add)
         viewBinding.stateView.showLoading()
 
         viewModel.loadingLiveData.observe(this) {
@@ -157,11 +158,98 @@ class ListActivity : BaseActivity() {
 
     private val openDocumentedResult =
             registerForActivityResult(ActivityResultContracts.GetContent()) {
-                it?.run { finishWithResult(it.toString()) }
+                // Picking an APK file has no original package to repackage,
+                // so it always stays on the virtualized path. Its label is
+                // unknown here, so the name field starts empty (optional).
+                it?.run { showCreateCloneDialog(it.toString(), "", null, allowIndependent = false) }
             }
 
-    private fun finishWithResult(source: String) {
+    /**
+     * Create-clone sheet: custom name and mode choice in one place.
+     * Tapping an app goes straight here — no intermediate prompt.
+     * Virtualized is preselected; independent is the fallback for
+     * apps that need a real shell install. APK files have no
+     * original package to shell, so independent is disabled there.
+     * Name uniqueness inside the space is enforced by the caller
+     * (same name gets an automatic number suffix).
+     */
+    private fun showCreateCloneDialog(
+        source: String,
+        defaultName: String,
+        icon: android.graphics.drawable.Drawable?,
+        allowIndependent: Boolean
+    ) {
+        val sheet = BottomSheetDialog(this)
+        val content = layoutInflater.inflate(R.layout.dialog_create_clone, null)
+        content.findViewById<android.widget.ImageView>(R.id.createIcon)
+            .setImageDrawable(icon)
+        content.findViewById<android.widget.TextView>(R.id.createTitle).text =
+            if (defaultName.isNotEmpty()) {
+                getString(R.string.clone_mode_title, defaultName)
+            } else {
+                getString(R.string.clone_name_title)
+            }
+        val nameInput =
+            content.findViewById<android.widget.EditText>(R.id.createNameInput)
+        nameInput.setText(defaultName)
+        nameInput.setSelection(nameInput.text.length)
+
+        var mode = MODE_VIRTUAL
+        val virtualCard = content.findViewById<android.view.View>(R.id.modeVirtualCard)
+        val independentCard =
+            content.findViewById<android.view.View>(R.id.modeIndependentCard)
+        val virtualCheck =
+            content.findViewById<android.view.View>(R.id.modeVirtualCheck)
+        val independentCheck =
+            content.findViewById<android.view.View>(R.id.modeIndependentCheck)
+        fun renderMode() {
+            val virtual = mode == MODE_VIRTUAL
+            virtualCard.setBackgroundResource(
+                if (virtual) R.drawable.bg_mode_card_selected
+                else R.drawable.bg_mode_card
+            )
+            independentCard.setBackgroundResource(
+                if (virtual) R.drawable.bg_mode_card
+                else R.drawable.bg_mode_card_selected
+            )
+            virtualCheck.visibility =
+                if (virtual) android.view.View.VISIBLE else android.view.View.INVISIBLE
+            independentCheck.visibility =
+                if (virtual) android.view.View.INVISIBLE else android.view.View.VISIBLE
+        }
+        virtualCard.setOnClickListener { mode = MODE_VIRTUAL; renderMode() }
+        if (allowIndependent) {
+            independentCard.setOnClickListener {
+                mode = MODE_INDEPENDENT; renderMode()
+            }
+        } else {
+            independentCard.alpha = 0.45f
+            independentCard.isClickable = false
+            independentCard.isFocusable = false
+        }
+        renderMode()
+
+        content.findViewById<android.view.View>(R.id.createCancel)
+            .setOnClickListener { sheet.dismiss() }
+        content.findViewById<android.view.View>(R.id.createConfirm)
+            .setOnClickListener {
+                val name = nameInput.text.toString().trim()
+                    .ifEmpty { defaultName }
+                sheet.dismiss()
+                finishWithResult(source, mode, name)
+            }
+        sheet.setContentView(content)
+        sheet.setOnShowListener {
+            (content.parent as? android.view.View)
+                ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        }
+        sheet.show()
+    }
+
+    private fun finishWithResult(source: String, mode: String, cloneName: String) {
         intent.putExtra("source", source)
+        intent.putExtra(EXTRA_MODE, mode)
+        intent.putExtra(EXTRA_NAME, cloneName)
         setResult(Activity.RESULT_OK, intent)
         hideKeyboard()
         finish()
@@ -212,6 +300,12 @@ class ListActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_SOURCES = "sources"
+        /** Result extra: which clone mode the user picked. */
+        const val EXTRA_MODE = "mode"
+        /** Result extra: user-chosen clone name (may be blank for APK files). */
+        const val EXTRA_NAME = "cloneName"
+        const val MODE_VIRTUAL = "virtual"
+        const val MODE_INDEPENDENT = "independent"
 
         fun start(context: Context) {
             val intent = Intent(context, ListActivity::class.java)

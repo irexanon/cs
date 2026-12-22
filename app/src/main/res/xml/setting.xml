@@ -120,33 +120,7 @@
 
     </PreferenceCategory>
 
-    <PreferenceCategory
-            app:layout="@layout/preference_category_header"
-            app:title="@string/setting_group_logs">
 
-        <Preference
-                android:key="self_check"
-                android:summary="@string/self_check_summary"
-                android:title="@string/self_check_title"
-                app:icon="@drawable/ic_set_shield"
-                app:layout="@layout/preference_item_group"
-                app:widgetLayout="@layout/preference_widget_chevron" />
-
-        <Preference
-                android:key="log_clear_current_space"
-                app:icon="@drawable/ic_log"
-                app:layout="@layout/preference_item_group"
-                app:title="@string/log_clear_current_space"
-                app:widgetLayout="@layout/preference_widget_chevron" />
-
-        <Preference
-                android:key="log_clear_all_spaces"
-                app:icon="@drawable/ic_trash"
-                app:layout="@layout/preference_item_group"
-                app:title="@string/log_clear_all_spaces"
-                app:widgetLayout="@layout/preference_widget_chevron" />
-
-    </PreferenceCategory>
 
     <PreferenceCategory
             app:layout="@layout/preference_category_header"
@@ -166,6 +140,15 @@
                 android:summary="@string/check_update_summary"
                 android:title="@string/check_update"
                 app:icon="@drawable/ic_set_download"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+
+        <Preference
+                android:key="developer_options"
+                android:summary="@string/developer_options_summary"
+                android:title="@string/developer_options"
+                app:icon="@drawable/ic_set_shield"
                 app:layout="@layout/preference_item_group"
                 app:widgetLayout="@layout/preference_widget_chevron" />
 

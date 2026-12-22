@@ -1,0 +1,4 @@
+#Tue Dec 22 13:15:02 UTC 2026
+base.0=/app/applet/CloneSpace/shell/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
+path.0=classes.dex
+renamed.0=classes.dex

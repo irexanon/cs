@@ -1,0 +1,12 @@
+<resources>
+    <!-- Shell entry is an invisible trampoline like the bridge: it must
+         not appear as its own page between host/desktop and the clone
+         task. Translucent, transparent, no preview, no animation.
+         A splash view is only shown if first-launch install takes
+         long (see ShellActivity). -->
+    <style name="ShellTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

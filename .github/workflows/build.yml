@@ -78,9 +78,20 @@ jobs:
             tail -n 40 build.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -E '^(e:|error:)' build.log | head -n 20 | while IFS= read -r line; do
+          grep -E '(FAILURE|What went wrong|Execution failed|Caused by|No signature|Could not|A problem occurred|shell_template|copyShellTemplate|Reason:|property |Type '.*' property|^- |^  - )' build.log | head -n 20 | while IFS= read -r line; do
             echo "::error::$line"
           done || true
+
+      - name: Verify shell template embedded
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          for apk in app/build/outputs/apk/release/*.apk; do
+            unzip -l "$apk" | grep -q "assets/shell_template.bin" || {
+              echo "::error::shell_template.bin missing from $apk"
+              unzip -l "$apk" | grep assets/ || true
+              exit 1
+            }
+          done
 
       - name: Verify release signature
         if: startsWith(github.ref, 'refs/tags/v')

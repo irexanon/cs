@@ -17,6 +17,7 @@ import com.aiyakuaile.clonespace.bean.InstalledAppBean
 import com.aiyakuaile.clonespace.util.CloneCustomization
 import com.aiyakuaile.clonespace.util.MemoryManager
 import com.aiyakuaile.clonespace.util.getString
+import com.aiyakuaile.clonespace.util.independent.IndependentStore
 
 
 class AppsRepository {
@@ -405,7 +406,10 @@ class AppsRepository {
         }
     }
 
-    fun installApk(source: String, userId: Int, resultLiveData: MutableLiveData<String>) {
+    fun installApk(
+            source: String, userId: Int, resultLiveData: MutableLiveData<String>,
+            cloneName: String? = null
+    ) {
         try {
             
             if (source.contains("clonespace") ||
@@ -448,6 +452,14 @@ class AppsRepository {
                     }
 
             if (installResult.success) {
+                // Persist the name chosen at creation: home card, desktop
+                // shortcut and recents card all read it from here.
+                if (!cloneName.isNullOrBlank()) {
+                    CloneDisplayName.set(
+                        App.getContext(), userId,
+                        installResult.packageName, cloneName
+                    )
+                }
                 updateAppSortList(userId, installResult.packageName, true)
                 resultLiveData.postValue(getString(R.string.install_success))
             } else {
@@ -555,7 +567,17 @@ class AppsRepository {
 
             val id = userList.last().id
 
-            if (cloneSpaceCore.getInstalledApplications(0, id).isEmpty()) {
+            // A space holding only independent installs has no virtual
+            // clones but is not empty: deleting it would orphan those
+            // cards (their shells keep running with no home entry).
+            val hasIndependent = try {
+                IndependentStore.listInstances(App.getContext(), id).isNotEmpty()
+            } catch (e: Exception) {
+                false
+            }
+            if (!hasIndependent &&
+                cloneSpaceCore.getInstalledApplications(0, id).isEmpty()
+            ) {
                 cloneSpaceCore.deleteUser(id)
                 CloneDisplayName.clearSpace(App.getContext(), id)
                 CloneCustomization.clearSpace(App.getContext(), id)
