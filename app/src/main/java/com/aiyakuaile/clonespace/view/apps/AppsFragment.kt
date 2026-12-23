@@ -161,7 +161,7 @@ class AppsFragment : Fragment() {
             viewBinding.recyclerView.adapter = mAdapter
             
             
-            val layoutManager = GridLayoutManager(requireContext(), 3)
+            val layoutManager = GridLayoutManager(requireContext(), 4)
             layoutManager.isItemPrefetchEnabled = true
             layoutManager.initialPrefetchItemCount = 12
             viewBinding.recyclerView.layoutManager = layoutManager
@@ -169,7 +169,7 @@ class AppsFragment : Fragment() {
             
             viewBinding.recyclerView.setItemViewCacheSize(20)
             viewBinding.recyclerView.setHasFixedSize(true)
-            val spacing = (10 * resources.displayMetrics.density).toInt()
+            val spacing = (8 * resources.displayMetrics.density).toInt()
             viewBinding.recyclerView.addItemDecoration(object : RecyclerView.ItemDecoration() {
                 override fun getItemOffsets(
                     outRect: android.graphics.Rect,
@@ -179,9 +179,9 @@ class AppsFragment : Fragment() {
                 ) {
                     val pos = parent.getChildAdapterPosition(view)
                     if (pos == RecyclerView.NO_POSITION) return
-                    outRect.left = if (pos % 3 == 0) 0 else spacing / 2
-                    outRect.right = if (pos % 3 == 2) 0 else spacing / 2
-                    outRect.top = if (pos < 3) 0 else spacing
+                    outRect.left = if (pos % 4 == 0) 0 else spacing / 2
+                    outRect.right = if (pos % 4 == 3) 0 else spacing / 2
+                    outRect.top = if (pos < 4) 0 else spacing * 2
                 }
             })
             
@@ -240,7 +240,7 @@ class AppsFragment : Fragment() {
             val itemTouchHelper = ItemTouchHelper(touchCallBack)
             itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
 
-            // Card tap opens the bottom action sheet (Open is its
+            // Entry tap opens the bottom action sheet (Open is its
             // primary action); the GMS group tile goes straight to
             // the services list. Icon clicks consume, no double sheet.
             mAdapter.setItemClickListener { _, data, _ ->
@@ -457,26 +457,39 @@ class AppsFragment : Fragment() {
 
     private fun updateIndependent(data: AppInfo) {
         val ctx = context ?: return
+        if (IndependentInstaller.isRunning()) {
+            toast(R.string.independent_install_in_progress)
+            return
+        }
+        val appContext = ctx.applicationContext
         showShellProgress(
             5, IndependentInstaller.Stage.PREPARE
         )
-        IndependentInstaller.install(
+        val started = IndependentInstaller.install(
             ctx, spaceId, data.packageName, data.independentInstance,
+            successMessageRes = R.string.independent_update_done,
             onProgress = { percent, stage ->
                 showShellProgress(percent, stage)
             }
         ) { ok, msg ->
+            // Do not drop the result if this fragment was recreated
+            // (rotation): MainActivity rebinds via attach() in
+            // onResume, and this fallback still toasts through the
+            // application context. Failure msg carries the reason.
             hideLoading()
-            if (!isAdded) return@install
-            toast(
-                if (ok) getString(R.string.independent_update_done)
+            appContext.toast(
+                if (ok) appContext.getString(R.string.independent_update_done)
                 else msg.takeIf { it.isNotBlank() }
-                    ?: getString(R.string.independent_install_failed)
+                    ?: appContext.getString(R.string.independent_install_failed)
             )
-            if (ok) {
+            if (ok && isAdded) {
                 refreshApps()
                 scanUser()
             }
+        }
+        if (!started) {
+            hideLoading()
+            toast(R.string.independent_install_in_progress)
         }
     }
 
@@ -566,12 +579,14 @@ class AppsFragment : Fragment() {
     }
 
     private fun showActionSheet(data: AppInfo) {
+        if (actionSheet?.isShowing == true) return
         val ctx = requireContext()
         val sheet = BottomSheetDialog(ctx)
         val content = layoutInflater.inflate(R.layout.layout_app_actions, null)
-        content.findViewById<ImageView>(R.id.sheetIcon).setImageDrawable(data.icon)
+        content.findViewById<ImageView>(R.id.sheetIcon).also {
+            AppsAdapter.bindUniformIcon(it, data.icon, 13f)
+        }
         content.findViewById<TextView>(R.id.sheetName).text = data.name
-
         // Log entry is developer-only: hidden unless the developer
         // options switch is on (default off).
         val logEntryEnabled = PreferenceManager
@@ -582,8 +597,10 @@ class AppsFragment : Fragment() {
         }
 
         if (isIndependent(data)) {
-            // Independent installs run in their own standalone shell APK:
-            // hide virtual-space-only rows and show shell update if available.
+            // Independent shells run the full engine under their own
+            // uid; their clone/GMS logs are read back through the
+            // shell log provider (switch-gated like virtual clones).
+            // Virtual-space-only rows are hidden below.
             content.findViewById<View>(R.id.actionCustomize).visibility = View.GONE
             content.findViewById<View>(R.id.actionDeviceProfile).visibility = View.GONE
             content.findViewById<View>(R.id.actionLocation).visibility = View.GONE
@@ -591,7 +608,6 @@ class AppsFragment : Fragment() {
             content.findViewById<View>(R.id.actionRepair).visibility = View.GONE
             content.findViewById<View>(R.id.actionClear).visibility = View.GONE
             content.findViewById<View>(R.id.actionStop).visibility = View.GONE
-            content.findViewById<View>(R.id.actionLog).visibility = View.GONE
             content.findViewById<View>(R.id.dividerPolicies).visibility = View.GONE
             content.findViewById<View>(R.id.rowMuteNotif).visibility = View.GONE
             content.findViewById<View>(R.id.rowVirtualSd).visibility = View.GONE
@@ -675,7 +691,8 @@ class AppsFragment : Fragment() {
         content.findViewById<View>(R.id.actionLog).setOnClickListener {
             sheet.dismiss()
             com.aiyakuaile.clonespace.view.log.LogSessionsActivity.start(
-                ctx, userID, data.packageName, data.name
+                ctx, userID, data.packageName, data.name,
+                if (isIndependent(data)) independentPackageName(data) else ""
             )
         }
 

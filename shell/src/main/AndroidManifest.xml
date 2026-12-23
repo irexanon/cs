@@ -34,6 +34,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Host-only read channel for this shell's clone/GMS logs;
+             authority migrates to the generated shell package. -->
+        <provider
+            android:name=".ShellLogProvider"
+            android:authorities="${applicationId}.clonespace.logs"
+            android:exported="true" />
     </application>
 
 </manifest>

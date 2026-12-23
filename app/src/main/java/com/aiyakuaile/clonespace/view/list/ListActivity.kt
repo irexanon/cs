@@ -20,8 +20,12 @@ import com.aiyakuaile.clonespace.databinding.ActivityListBinding
 import com.aiyakuaile.clonespace.util.InjectionUtil
 import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.util.showContent
+import com.aiyakuaile.clonespace.engine.CloneSpaceCore
+import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
+import com.aiyakuaile.clonespace.util.independent.IndependentStore
 import com.aiyakuaile.clonespace.util.showEmpty
 import com.aiyakuaile.clonespace.util.showLoading
+import com.aiyakuaile.clonespace.util.toast
 import com.aiyakuaile.clonespace.view.base.BaseActivity
 
 class ListActivity : BaseActivity() {
@@ -36,6 +40,7 @@ class ListActivity : BaseActivity() {
 
     private var batchMode: Boolean = false
     private val selectedPackages = LinkedHashSet<String>()
+    private var createSheet: BottomSheetDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -179,10 +184,13 @@ class ListActivity : BaseActivity() {
         icon: android.graphics.drawable.Drawable?,
         allowIndependent: Boolean
     ) {
+        if (createSheet?.isShowing == true) return
         val sheet = BottomSheetDialog(this)
         val content = layoutInflater.inflate(R.layout.dialog_create_clone, null)
-        content.findViewById<android.widget.ImageView>(R.id.createIcon)
-            .setImageDrawable(icon)
+        content.findViewById<android.widget.ImageView>(R.id.createIcon).also {
+            com.aiyakuaile.clonespace.view.apps.AppsAdapter
+                .bindUniformIcon(it, icon, 11f)
+        }
         content.findViewById<android.widget.TextView>(R.id.createTitle).text =
             if (defaultName.isNotEmpty()) {
                 getString(R.string.clone_mode_title, defaultName)
@@ -226,6 +234,10 @@ class ListActivity : BaseActivity() {
             independentCard.alpha = 0.45f
             independentCard.isClickable = false
             independentCard.isFocusable = false
+            // Say why it is greyed out instead of leaving a dead card.
+            content.findViewById<android.widget.TextView>(
+                R.id.modeIndependentDesc
+            ).setText(R.string.clone_mode_independent_apk_unavailable)
         }
         renderMode()
 
@@ -233,6 +245,18 @@ class ListActivity : BaseActivity() {
             .setOnClickListener { sheet.dismiss() }
         content.findViewById<android.view.View>(R.id.createConfirm)
             .setOnClickListener {
+                // Check mode conflicts / a running independent install
+                // here, while the sheet (and the typed name) is still
+                // up, instead of after this activity finishes.
+                if (allowIndependent && modeConflict(source, mode)) {
+                    return@setOnClickListener
+                }
+                if (mode == MODE_INDEPENDENT &&
+                    IndependentInstaller.isRunning()
+                ) {
+                    toast(R.string.independent_install_in_progress)
+                    return@setOnClickListener
+                }
                 val name = nameInput.text.toString().trim()
                     .ifEmpty { defaultName }
                 sheet.dismiss()
@@ -243,7 +267,37 @@ class ListActivity : BaseActivity() {
             (content.parent as? android.view.View)
                 ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
+        sheet.setOnDismissListener {
+            if (createSheet === sheet) createSheet = null
+        }
+        createSheet = sheet
         sheet.show()
+    }
+
+    /**
+     * One mode per app per space (same rule MainActivity enforces on
+     * the result, kept there as a backstop). Toasts and returns true
+     * when the picked mode conflicts with an existing clone.
+     */
+    private fun modeConflict(source: String, mode: String): Boolean {
+        val userId = intent.getIntExtra("userID", 0)
+        val hasIndependent = try {
+            IndependentStore.isIndependent(this, userId, source)
+        } catch (e: Exception) { false }
+        val hasVirtual = try {
+            CloneSpaceCore.get()
+                .getInstalledApplications(0, userId)
+                .any { it.packageName == source }
+        } catch (e: Exception) { false }
+        return when {
+            mode == MODE_INDEPENDENT && hasVirtual -> {
+                toast(R.string.clone_mode_conflict_virtual); true
+            }
+            mode != MODE_INDEPENDENT && hasIndependent -> {
+                toast(R.string.clone_mode_conflict_independent); true
+            }
+            else -> false
+        }
     }
 
     private fun finishWithResult(source: String, mode: String, cloneName: String) {

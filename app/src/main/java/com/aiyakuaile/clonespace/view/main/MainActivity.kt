@@ -278,6 +278,20 @@ class MainActivity : LoadingActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Reconcile spaces/cards with reality (e.g. a shell whose
+        // install finished after the user cancelled waiting, or was
+        // uninstalled outside the host) and rebind to an independent
+        // install still in flight across a rotation, so its progress
+        // dialog and result land on this live instance.
+        scanUser()
+        IndependentInstaller.attach(
+            onProgress = { percent, stage ->
+                if (!isFinishing && !isDestroyed) {
+                    showShellProgress(percent, stage)
+                }
+            },
+            onResult = { ok, msg -> handleIndependentResult(ok, msg, null) }
+        )
         refreshCloneCounts()
     }
 
@@ -597,24 +611,57 @@ class MainActivity : LoadingActivity() {
         userId: Int, origPackage: String, target: AppsFragment?,
         cloneName: String?
     ) {
+        if (IndependentInstaller.isRunning()) {
+            toast(R.string.independent_install_in_progress)
+            return
+        }
         showProgress(5, R.string.shell_progress_prepare)
-        IndependentInstaller.install(
+        val started = IndependentInstaller.install(
             this, userId, origPackage, label = cloneName,
-            onProgress = { percent, stage -> showShellProgress(percent, stage) }
-        ) { ok, msg ->
+            onProgress = { percent, stage ->
+                if (!isFinishing && !isDestroyed) {
+                    showShellProgress(percent, stage)
+                }
+            }
+        ) { ok, msg -> handleIndependentResult(ok, msg, target) }
+        if (!started) {
             hideLoading()
-            if (isFinishing || isDestroyed) return@install
-            toast(
-                msg.takeIf { it.isNotBlank() } ?: getString(
+            toast(R.string.independent_install_in_progress)
+        }
+    }
+
+    /**
+     * Result of an independent install/update. Must not depend on the
+     * Activity instance that started it surviving: after a rotation
+     * [IndependentInstaller.attach] rebinds to the live instance, and
+     * even if this instance is gone the toast goes through the
+     * application context and the next onResume reconciles the list.
+     * Failure messages from the installer already carry the reason.
+     */
+    private fun handleIndependentResult(
+        ok: Boolean, msg: String, target: AppsFragment?
+    ) {
+        if (!isFinishing && !isDestroyed) hideLoading()
+        val successRes = IndependentInstaller.successMessageRes
+        applicationContext.toast(
+            when {
+                ok && successRes != null ->
+                    applicationContext.getString(successRes)
+                msg.isNotBlank() -> msg
+                else -> applicationContext.getString(
                     if (ok) R.string.independent_install_done
                     else R.string.independent_install_failed
                 )
-            )
-            if (ok) {
-                scanUser()
-                target?.refreshApps()
-                refreshCloneCounts()
             }
+        )
+        if (ok && !isFinishing && !isDestroyed) {
+            scanUser()
+            if (target != null) {
+                target.refreshApps()
+            } else {
+                fragmentList.forEach { it.refreshApps() }
+            }
+            refreshCloneCounts()
         }
     }
 

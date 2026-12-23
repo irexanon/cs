@@ -25,15 +25,11 @@ class SettingActivity : BaseActivity() {
             }
         }
         supportFragmentManager.addOnBackStackChangedListener {
-            setNavTitle(
-                viewBinding.toolbarLayout.toolbar,
-                if (supportFragmentManager.backStackEntryCount > 0) {
-                    R.string.nav_developer
-                } else {
-                    R.string.setting
-                }
-            )
+            updateTitle()
         }
+        // Rotation restores the back stack without firing the
+        // listener, so sync the title with the restored state.
+        updateTitle()
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
                     .replace(R.id.fragment, newFragment(developer = false))
@@ -49,7 +45,22 @@ class SettingActivity : BaseActivity() {
             }
         }
 
+    private fun updateTitle() {
+        setNavTitle(
+            viewBinding.toolbarLayout.toolbar,
+            if (supportFragmentManager.backStackEntryCount > 0) {
+                R.string.nav_developer
+            } else {
+                R.string.setting
+            }
+        )
+    }
+
     fun openDeveloperOptions() {
+        // Flush a pending commit first so a double tap cannot stack
+        // two developer pages before the back stack grows.
+        supportFragmentManager.executePendingTransactions()
+        if (supportFragmentManager.backStackEntryCount > 0) return
         supportFragmentManager.beginTransaction()
                 .replace(R.id.fragment, newFragment(developer = true))
                 .addToBackStack(null)

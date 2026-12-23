@@ -10,10 +10,14 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
+import com.aiyakuaile.clonespace.util.toast
 
 abstract class LoadingActivity : BaseActivity() {
 
     private var loadingDialog: Dialog? = null
+
+    /** True only in the WAIT stage: back key / cancel may abandon waiting. */
+    private var waitCancellable = false
 
     private fun ensureDialog(): Dialog? {
         if (isFinishing || isDestroyed) return null
@@ -24,7 +28,17 @@ abstract class LoadingActivity : BaseActivity() {
             setCancelable(false)
             setCanceledOnTouchOutside(false)
             setOnKeyListener { _, keyCode, _ ->
-                keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE
+                if (keyCode == KeyEvent.KEYCODE_BACK ||
+                    keyCode == KeyEvent.KEYCODE_ESCAPE
+                ) {
+                    // Only the WAIT stage (system confirmation pending,
+                    // possibly abandoned there) may be cancelled;
+                    // earlier stages are short local work.
+                    if (waitCancellable) cancelWaiting()
+                    true
+                } else {
+                    false
+                }
             }
             loadingDialog = this
         }
@@ -32,6 +46,8 @@ abstract class LoadingActivity : BaseActivity() {
 
     fun showLoading() {
         val dialog = ensureDialog() ?: return
+        waitCancellable = false
+        dialog.findViewById<View>(R.id.loadingCancel)?.visibility = View.GONE
         dialog.findViewById<TextView>(R.id.loadingText)
             ?.setText(R.string.loading_processing)
         dialog.findViewById<TextView>(R.id.loadingPercent)
@@ -42,8 +58,13 @@ abstract class LoadingActivity : BaseActivity() {
     }
 
     /** Determinate progress (shell creation): stage text + percent. */
-    fun showProgress(percent: Int, textRes: Int) {
+    fun showProgress(percent: Int, textRes: Int, cancellableWait: Boolean = false) {
         val dialog = ensureDialog() ?: return
+        waitCancellable = cancellableWait
+        dialog.findViewById<View>(R.id.loadingCancel)?.apply {
+            visibility = if (cancellableWait) View.VISIBLE else View.GONE
+            setOnClickListener { cancelWaiting() }
+        }
         val clamped = percent.coerceIn(0, 100)
         dialog.findViewById<TextView>(R.id.loadingText)?.setText(textRes)
         dialog.findViewById<TextView>(R.id.loadingPercent)?.apply {
@@ -75,11 +96,26 @@ abstract class LoadingActivity : BaseActivity() {
                     R.string.shell_progress_install
                 IndependentInstaller.Stage.WAIT ->
                     R.string.shell_progress_wait
-            }
+            },
+            cancellableWait = stage == IndependentInstaller.Stage.WAIT
+        )
+    }
+
+    /**
+     * Abandon waiting for the system installer confirmation. The
+     * install itself is left alone: if it completes in the background
+     * the shell is recorded and its card shows on host refresh.
+     */
+    private fun cancelWaiting() {
+        IndependentInstaller.detachWaiting()
+        hideLoading()
+        applicationContext.toast(
+            getString(R.string.shell_progress_wait_cancelled)
         )
     }
 
     fun hideLoading() {
+        waitCancellable = false
         loadingDialog?.takeIf { it.isShowing }?.dismiss()
     }
 

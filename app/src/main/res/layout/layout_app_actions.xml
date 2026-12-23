@@ -27,15 +27,17 @@
 
         <FrameLayout
                 android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:background="@drawable/bg_icon_tile">
+                android:layout_height="52dp">
 
             <ImageView
                     android:id="@+id/sheetIcon"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/app_name" />
+                    android:clipToOutline="true"
+                    android:contentDescription="@string/app_name"
+                    android:padding="0dp"
+                    android:scaleType="centerCrop" />
         </FrameLayout>
 
         <TextView

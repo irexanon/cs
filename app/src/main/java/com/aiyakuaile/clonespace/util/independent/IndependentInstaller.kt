@@ -44,8 +44,12 @@ import java.util.concurrent.atomic.AtomicInteger
  *
  * Installs are serialized on a single background thread (including waiting
  * for the user to confirm in the system installer UI, up to
- * [INSTALL_TIMEOUT_MINUTES] minutes). [onResult] is always invoked exactly
- * once, on the main thread, with a user-facing message.
+ * [INSTALL_TIMEOUT_MINUTES] minutes). Only one install runs at a time:
+ * [install] returns false while another is in flight, so a rotation (or a
+ * second tap) cannot queue a duplicate whose name was allocated against
+ * the same pre-install state. [onResult] is invoked exactly once on the
+ * main thread, unless the user cancels waiting ([detachWaiting]) or a
+ * recreated UI rebinds with [attach], which replaces the callbacks.
  */
 object IndependentInstaller {
 
@@ -63,6 +67,65 @@ object IndependentInstaller {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val requestCodes = AtomicInteger(0)
 
+    // UI binding for the one in-flight install. Guarded by [stateLock];
+    // callbacks are grabbed at delivery time (main thread), so a UI
+    // recreated by rotation can take over via [attach] and the stale
+    // instance's callbacks never fire.
+    private val stateLock = Any()
+    private var running = false
+    private var detached = false
+    private var lastPercent = 0
+    private var lastStage = Stage.PREPARE
+    private var progressListener: ((Int, Stage) -> Unit)? = null
+    private var resultListener: ((Boolean, String) -> Unit)? = null
+
+    /** String resource for the success toast, set by the starting UI. */
+    @Volatile
+    var successMessageRes: Int? = null
+        private set
+
+    fun isRunning(): Boolean = synchronized(stateLock) { running }
+
+    /**
+     * Rebind a recreated UI (rotation) to the in-flight install and
+     * replay the latest progress so its dialog reappears. Returns false
+     * when nothing is running or the user already cancelled waiting.
+     * Call on the main thread.
+     */
+    fun attach(
+        onProgress: (Int, Stage) -> Unit,
+        onResult: (Boolean, String) -> Unit
+    ): Boolean {
+        val replay = synchronized(stateLock) {
+            if (!running || detached) return false
+            progressListener = onProgress
+            resultListener = onResult
+            lastPercent to lastStage
+        }
+        try {
+            onProgress(replay.first, replay.second)
+        } catch (e: Exception) {
+            Log.e(TAG, "onProgress replay threw", e)
+        }
+        return true
+    }
+
+    /**
+     * User cancelled waiting for the system confirmation: drop the UI
+     * callbacks so the dialog can close, but leave the install session
+     * alone — if it completes in the background, the shell is recorded
+     * and its card appears on the next host refresh/reconcile.
+     */
+    fun detachWaiting() {
+        synchronized(stateLock) {
+            if (running) {
+                detached = true
+                progressListener = null
+                resultListener = null
+            }
+        }
+    }
+
     /** Creation stages reported to the progress dialog, in order. */
     enum class Stage { PREPARE, GENERATE, PACKAGE, SIGN, INSTALL, WAIT }
 
@@ -77,15 +140,32 @@ object IndependentInstaller {
         origPackage: String,
         instance: Int? = null,
         label: String? = null,
+        successMessageRes: Int? = null,
         onProgress: ((Int, Stage) -> Unit)? = null,
         onResult: (Boolean, String) -> Unit
-    ) {
+    ): Boolean {
+        synchronized(stateLock) {
+            if (running) return false
+            running = true
+            detached = false
+            lastPercent = 5
+            lastStage = Stage.PREPARE
+            progressListener = onProgress
+            resultListener = onResult
+            this.successMessageRes = successMessageRes
+        }
         val appContext = ctx.applicationContext
         fun progress(percent: Int, stage: Stage) {
-            if (onProgress == null) return
+            synchronized(stateLock) {
+                lastPercent = percent
+                lastStage = stage
+            }
             mainHandler.post {
+                val listener = synchronized(stateLock) {
+                    if (detached) null else progressListener
+                } ?: return@post
                 try {
-                    onProgress(percent, stage)
+                    listener(percent, stage)
                 } catch (e: Exception) {
                     Log.e(TAG, "onProgress callback threw", e)
                 }
@@ -101,13 +181,22 @@ object IndependentInstaller {
                 false to "独立包安装失败：${e.message ?: e.javaClass.simpleName}"
             }
             mainHandler.post {
+                val listener = synchronized(stateLock) {
+                    running = false
+                    val current = if (detached) null else resultListener
+                    progressListener = null
+                    resultListener = null
+                    detached = false
+                    current
+                }
                 try {
-                    onResult(success, message)
+                    listener?.invoke(success, message)
                 } catch (e: Exception) {
                     Log.e(TAG, "onResult callback threw", e)
                 }
             }
         }
+        return true
     }
 
     /** Runs on the installer thread; blocks until the system installer answers. */

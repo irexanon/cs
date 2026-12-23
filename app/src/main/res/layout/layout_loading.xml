@@ -42,4 +42,21 @@
             android:layout_marginTop="14dp"
             android:max="100"
             android:progressTint="@color/brand_indigo" />
+
+    <!-- Visible only while waiting for the system installer
+         confirmation; cancelling abandons the wait, not the install. -->
+    <TextView
+            android:id="@+id/loadingCancel"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_btn_secondary"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/shell_progress_cancel_wait"
+            android:textColor="@color/primary_text"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 </LinearLayout>

@@ -91,7 +91,8 @@
     <string name="clone_mode_independent_desc">壳应用真安装，独立权限</string>
     <string name="clone_mode_conflict_virtual">该应用在此空间已有虚拟化分身，请先卸载后再添加独立包。</string>
     <string name="clone_mode_conflict_independent">该应用在此空间已有独立包，请先卸载后再添加虚拟化分身。</string>
-    <string name="independent_badge">独立</string>
+    <string name="independent_badge">壳</string>
+    <string name="virtual_badge">虚拟</string>
     <string name="independent_instance_name">%1$s %2$d</string>
     <string name="clone_name_title">分身名称</string>
     <string name="clone_name_hint">分身名称</string>
@@ -296,6 +297,10 @@
     <string name="shell_progress_sign">正在签名…</string>
     <string name="shell_progress_install">正在安装…</string>
     <string name="shell_progress_wait">等待系统确认…</string>
+    <string name="shell_progress_cancel_wait">取消等待</string>
+    <string name="shell_progress_wait_cancelled">已取消等待；若安装随后完成，分身会自动出现在这里</string>
+    <string name="independent_install_in_progress">已有独立安装正在进行，请等它完成后再试</string>
+    <string name="clone_mode_independent_apk_unavailable">独立安装需要已安装的原应用，选择 APK 文件时不可用</string>
     <string name="policy_hide_vpn">隐藏 VPN 检测</string>
     <string name="policy_hide_vpn_on">已为 %s 开启隐藏 VPN</string>
     <string name="policy_hide_vpn_off">已为 %s 关闭隐藏 VPN</string>

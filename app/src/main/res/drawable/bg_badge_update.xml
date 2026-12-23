@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Update-available variant of bg_badge: warm orange so it reads as a
+<!-- Update-available variant of the shell mode pill: warm orange so it reads as a
      prompt, not a mode label, against the cream card. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/log_warn" />
     <corners android:radius="999dp" />
+    <stroke android:width="1dp" android:color="@color/white" />
 </shape>

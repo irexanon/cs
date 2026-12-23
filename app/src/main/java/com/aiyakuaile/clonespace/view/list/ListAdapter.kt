@@ -7,6 +7,7 @@ import cbfg.rvadapter.RVHolderFactory
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.bean.InstalledAppBean
 import com.aiyakuaile.clonespace.databinding.ItemPackageBinding
+import com.aiyakuaile.clonespace.view.apps.AppsAdapter
 
 
 
@@ -26,8 +27,12 @@ class ListAdapter(
     ) : RVHolder<InstalledAppBean>(itemView) {
 
         val binding = ItemPackageBinding.bind(itemView)
+
+        init {
+            AppsAdapter.clipIconToRoundedSquare(binding.icon, 14f)
+        }
         override fun setContent(item: InstalledAppBean, isSelected: Boolean, payload: Any?) {
-            binding.icon.setImageDrawable(item.icon)
+            AppsAdapter.bindUniformIcon(binding.icon, item.icon, 14f)
             binding.name.text = item.name
             binding.packageName.text = item.packageName
             val batchSelected = isBatchMode() && selectedPackages.contains(item.packageName)

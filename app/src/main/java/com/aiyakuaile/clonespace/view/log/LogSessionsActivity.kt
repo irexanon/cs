@@ -32,6 +32,7 @@ class LogSessionsActivity : BaseActivity() {
     private val viewBinding: ActivityLogSessionsBinding by inflate()
 
     private var userId: Int = 0
+    private var shellPackage: String = ""
     private var packageName: String = ""
     private var appName: String = ""
     private var loading: Boolean = false
@@ -39,7 +40,7 @@ class LogSessionsActivity : BaseActivity() {
 
     private val adapter = SessionAdapter(
         onClick = { session ->
-            LogActivity.start(this, userId, packageName, appName, session.fileName)
+            LogActivity.start(this, userId, packageName, appName, session.fileName, shellPackage)
         },
         onDelete = { session -> confirmDelete(session) }
     )
@@ -48,6 +49,7 @@ class LogSessionsActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         userId = intent.getIntExtra(EXTRA_USER_ID, 0)
+        shellPackage = intent.getStringExtra(EXTRA_SHELL_PACKAGE) ?: ""
         packageName = intent.getStringExtra(EXTRA_PACKAGE) ?: ""
         appName = intent.getStringExtra(EXTRA_APP_NAME) ?: packageName
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.log_title, true)
@@ -67,8 +69,14 @@ class LogSessionsActivity : BaseActivity() {
         thread {
             // Fresh snapshot into the current session before listing, so
             // size/crash badge reflect the running clone right now.
-            val isRunning = LogCapture.finalizeCurrentSession(userId, packageName)
-            val sessions = CloneLog.listSessions(userId, packageName)
+            val isRunning = if (shellPackage.isEmpty()) {
+                LogCapture.finalizeCurrentSession(userId, packageName)
+            } else false
+            val sessions = if (shellPackage.isEmpty()) {
+                CloneLog.listSessions(userId, packageName)
+            } else {
+                ShellLogs.listSessions(this, shellPackage, packageName)
+            }
             runOnUiThread {
                 loading = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -104,7 +112,11 @@ class LogSessionsActivity : BaseActivity() {
             )
             .setPositiveButton(R.string.done) { _, _ ->
                 thread {
-                    val deleted = CloneLog.deleteSession(userId, packageName, session.fileName)
+                    val deleted = if (shellPackage.isEmpty()) {
+                        CloneLog.deleteSession(userId, packageName, session.fileName)
+                    } else {
+                        ShellLogs.deleteSession(this@LogSessionsActivity, shellPackage, session.fileName)
+                    }
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         toast(
@@ -174,12 +186,17 @@ class LogSessionsActivity : BaseActivity() {
         private const val EXTRA_USER_ID = "userID"
         private const val EXTRA_PACKAGE = "packageName"
         private const val EXTRA_APP_NAME = "appName"
+        private const val EXTRA_SHELL_PACKAGE = "shellPackage"
 
-        fun start(context: Context, userId: Int, packageName: String, appName: String) {
+        fun start(
+            context: Context, userId: Int, packageName: String, appName: String,
+            shellPackage: String = ""
+        ) {
             val intent = Intent(context, LogSessionsActivity::class.java).apply {
                 putExtra(EXTRA_USER_ID, userId)
                 putExtra(EXTRA_PACKAGE, packageName)
                 putExtra(EXTRA_APP_NAME, appName)
+                putExtra(EXTRA_SHELL_PACKAGE, shellPackage)
             }
             context.startActivity(intent)
         }

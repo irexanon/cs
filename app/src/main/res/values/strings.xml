@@ -91,7 +91,8 @@
     <string name="clone_mode_independent_desc">Real shell install, own permissions</string>
     <string name="clone_mode_conflict_virtual">This app already has a virtualized clone in this space. Uninstall it first to add an independent copy.</string>
     <string name="clone_mode_conflict_independent">This app already has an independent copy in this space. Uninstall it first to add a virtualized clone.</string>
-    <string name="independent_badge">Independent</string>
+    <string name="independent_badge">Shell</string>
+    <string name="virtual_badge">Virtual</string>
     <string name="independent_instance_name">%1$s %2$d</string>
     <string name="clone_name_title">Clone name</string>
     <string name="clone_name_hint">Clone name</string>
@@ -408,6 +409,10 @@
     <string name="shell_progress_sign">Signing…</string>
     <string name="shell_progress_install">Installing…</string>
     <string name="shell_progress_wait">Waiting for confirmation…</string>
+    <string name="shell_progress_cancel_wait">Cancel waiting</string>
+    <string name="shell_progress_wait_cancelled">Stopped waiting. If the install finishes, the clone will appear here.</string>
+    <string name="independent_install_in_progress">An independent install is already in progress. Please wait for it to finish.</string>
+    <string name="clone_mode_independent_apk_unavailable">Independent install needs an installed original app, so it is unavailable for APK files</string>
     <string name="policy_hide_vpn">Hide VPN status</string>
     <string name="policy_hide_vpn_on">VPN hidden for %s</string>
     <string name="policy_hide_vpn_off">VPN visible for %s</string>

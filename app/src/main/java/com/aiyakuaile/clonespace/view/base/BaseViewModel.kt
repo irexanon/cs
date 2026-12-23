@@ -7,8 +7,8 @@ import kotlinx.coroutines.*
 
 open class BaseViewModel : ViewModel() {
 
-    fun launchOnUI(block: suspend CoroutineScope.() -> Unit) {
-        viewModelScope.launch {
+    fun launchOnUI(block: suspend CoroutineScope.() -> Unit): Job {
+        return viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 try {
                     block()

@@ -39,16 +39,13 @@ class AppsRepository {
             applicationInfo: ApplicationInfo
     ): android.graphics.drawable.Drawable? {
         return try {
-            
-            if (MemoryManager.shouldSkipIconLoading()) {
-                Log.w(
-                        TAG,
-                        "Memory usage high (${MemoryManager.getMemoryUsagePercentage()}%), skipping icon for ${applicationInfo.packageName}"
-                )
-                return null
-            }
-
-            val icon = CloneSpaceCore.getPackageManager().getApplicationIcon(applicationInfo)
+            // Never skip icon loading under memory pressure: a null
+            // icon is baked into the posted list, and the home retry
+            // only fires when the whole list is empty, so a cold
+            // start under transient heap pressure showed blank icons
+            // until the next manual refresh. Icons are scaled to
+            // 96px below; loading them is not the memory risk.
+            val icon = loadIconWithFallback(applicationInfo)
 
             
             if (icon is android.graphics.drawable.BitmapDrawable) {
@@ -58,9 +55,15 @@ class AppsRepository {
                     try {
                         val scaledBitmap =
                                 android.graphics.Bitmap.createScaledBitmap(bitmap, 96, 96, true)
+                        // Host resources, not
+                        // getResourcesForApplication(packageName): that
+                        // throws NameNotFoundException for a virtual
+                        // clone whose original is not installed on the
+                        // host, and the outer catch then discarded the
+                        // whole icon. A BitmapDrawable only needs
+                        // display metrics from resources.
                         android.graphics.drawable.BitmapDrawable(
-                                CloneSpaceCore.getPackageManager()
-                                        .getResourcesForApplication(applicationInfo.packageName),
+                                App.getContext().resources,
                                 scaledBitmap
                         )
                     } catch (e: Exception) {
@@ -80,6 +83,40 @@ class AppsRepository {
             Log.w(TAG, "Failed to load icon for ${applicationInfo.packageName}: ${e.message}")
             null 
         }
+    }
+
+    /**
+     * Host PackageManager first; if that fails (virtual clone whose
+     * original app is not installed on the host, so the host PM has
+     * no resources for the package), load the icon straight from the
+     * clone's own APK copy at sourceDir.
+     */
+    private fun loadIconWithFallback(
+            applicationInfo: ApplicationInfo
+    ): android.graphics.drawable.Drawable? {
+        val pm = CloneSpaceCore.getPackageManager()
+        try {
+            pm.getApplicationIcon(applicationInfo)?.let { return it }
+        } catch (e: Exception) {
+            Log.w(TAG, "Host icon load failed for ${applicationInfo.packageName}: ${e.message}")
+        }
+        val sourceDir = applicationInfo.sourceDir
+        if (!sourceDir.isNullOrBlank()) {
+            try {
+                val archiveInfo = pm.getPackageArchiveInfo(sourceDir, 0)
+                val archiveApp = archiveInfo?.applicationInfo
+                if (archiveApp != null) {
+                    archiveApp.sourceDir = sourceDir
+                    archiveApp.publicSourceDir = sourceDir
+                    archiveApp.splitSourceDirs = applicationInfo.splitSourceDirs
+                    archiveApp.splitPublicSourceDirs = applicationInfo.splitPublicSourceDirs
+                    return archiveApp.loadIcon(pm)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Archive icon load failed for ${applicationInfo.packageName}: ${e.message}")
+            }
+        }
+        return null
     }
 
     fun previewInstallList() {

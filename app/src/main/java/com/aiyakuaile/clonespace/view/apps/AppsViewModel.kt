@@ -20,34 +20,70 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
     
     val updateSortLiveData = MutableLiveData<Boolean>()
 
+    // Cold start fires the list load three times at once (initData,
+    // onStart, service-available callback). Coalesce to one in-flight
+    // load: parallel loads race on the same PackageManager-cached
+    // icon drawables and post competing lists, which could leave
+    // blank icons bound from a half-raced load.
+    @Volatile
+    private var loadJob: kotlinx.coroutines.Job? = null
+
+    // A refresh requested while a load is in flight (e.g. right after
+    // an install finishes) must not be dropped: remember it and run
+    // one trailing load when the current one completes.
+    @Volatile
+    private var pendingReloadUserId: Int? = null
+
     fun getInstalledApps(userId: Int) {
-        launchOnUI {
+        if (loadJob?.isActive == true) {
+            pendingReloadUserId = userId
+            return
+        }
+        loadJob = launchOnUI {
             repo.getVmInstallList(userId, appsLiveData)
         }
+        loadJob?.invokeOnCompletion {
+            val pending = pendingReloadUserId
+            pendingReloadUserId = null
+            if (pending != null) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    getInstalledApps(pending)
+                }
+            }
+        }
     }
-    
-    
+
     fun getInstalledAppsWithRetry(userId: Int, maxRetries: Int = 3) {
         var retryCount = 0
-        
+
         fun attemptLoad() {
-            launchOnUI {
+            if (loadJob?.isActive == true) {
+                // Another load is running; re-check shortly instead
+                // of dropping the retry (bounded so timers cannot
+                // stack up forever).
+                if (retryCount < maxRetries) {
+                    retryCount++
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        attemptLoad()
+                    }, 1000)
+                }
+                return
+            }
+            loadJob = launchOnUI {
                 repo.getVmInstallList(userId, appsLiveData)
-                
-                
+
                 val currentApps = appsLiveData.value
                 if ((currentApps == null || currentApps.isEmpty()) && retryCount < maxRetries) {
                     retryCount++
                     Log.d("AppsViewModel", "No apps loaded, retrying... (${retryCount}/${maxRetries})")
-                    
-                    
+
                     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                         attemptLoad()
-                    }, 1000) 
+                    }, 1000)
                 }
             }
         }
-        
+
         attemptLoad()
     }
 

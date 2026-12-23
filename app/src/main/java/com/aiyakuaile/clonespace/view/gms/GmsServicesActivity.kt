@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import cbfg.rvadapter.RVAdapter
 import cbfg.rvadapter.RVHolder
@@ -102,8 +103,14 @@ class GmsServicesActivity : LoadingActivity() {
 
         class VH(itemView: View, private val userId: Int) : RVHolder<AppInfo>(itemView) {
             private val binding = ItemPackageBinding.bind(itemView)
+
+            init {
+                com.aiyakuaile.clonespace.view.apps.AppsAdapter
+                    .clipIconToRoundedSquare(binding.icon, 14f)
+            }
             override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
-                binding.icon.setImageDrawable(item.icon)
+                com.aiyakuaile.clonespace.view.apps.AppsAdapter
+                    .bindUniformIcon(binding.icon, item.icon, 14f)
                 binding.name.text = item.name
                 binding.packageName.text = item.packageName
                 binding.cornerLabel.visibility = View.INVISIBLE
@@ -126,8 +133,13 @@ class GmsServicesActivity : LoadingActivity() {
                     binding.addState.visibility = View.GONE
                 }
                 // Same log entry as a clone's more menu: per-space,
-                // per-package sessions in LogSessionsActivity.
-                binding.logButton.visibility = View.VISIBLE
+                // per-package sessions in LogSessionsActivity, gated
+                // by the same developer switch (default off).
+                val logEntryEnabled = PreferenceManager
+                    .getDefaultSharedPreferences(itemView.context)
+                    .getBoolean("log_entry_enable", false)
+                binding.logButton.visibility =
+                    if (logEntryEnabled) View.VISIBLE else View.GONE
                 binding.logButton.setOnClickListener {
                     com.aiyakuaile.clonespace.view.log.LogSessionsActivity.start(
                         itemView.context, userId, item.packageName, item.name

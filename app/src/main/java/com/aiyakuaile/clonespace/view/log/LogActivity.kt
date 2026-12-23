@@ -35,6 +35,7 @@ class LogActivity : BaseActivity() {
     private var packageName: String = ""
     private var appName: String = ""
     private var sessionFileName: String = ""
+    private var shellPackage: String = ""
 
     private enum class Filter { ALL, CRASH, ERROR }
 
@@ -57,6 +58,7 @@ class LogActivity : BaseActivity() {
         packageName = intent.getStringExtra(EXTRA_PACKAGE) ?: ""
         appName = intent.getStringExtra(EXTRA_APP_NAME) ?: packageName
         sessionFileName = intent.getStringExtra(EXTRA_SESSION) ?: ""
+        shellPackage = intent.getStringExtra(EXTRA_SHELL_PACKAGE) ?: ""
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.log_title, true)
 
         viewBinding.chipAll.setOnClickListener { setFilter(Filter.ALL) }
@@ -117,11 +119,20 @@ class LogActivity : BaseActivity() {
         loading = true
         viewBinding.logStatus.text = getString(R.string.log_loading)
         thread {
-            val isRunning = LogCapture.finalizeCurrentSession(userId, packageName)
-            val sessions = CloneLog.listSessions(userId, packageName)
+            val isRunning = if (shellPackage.isEmpty()) {
+                LogCapture.finalizeCurrentSession(userId, packageName)
+            } else false
+            val sessions = if (shellPackage.isEmpty()) {
+                CloneLog.listSessions(userId, packageName)
+            } else {
+                ShellLogs.listSessions(this, shellPackage, packageName)
+            }
             val session = sessions.firstOrNull { it.fileName == sessionFileName }
                 ?: sessions.firstOrNull()
-            val text = session?.let { CloneLog.readFile(it.file) } ?: ""
+            val text = session?.let {
+                if (shellPackage.isEmpty()) CloneLog.readFile(it.file)
+                else ShellLogs.readSession(this, shellPackage, it.fileName)
+            } ?: ""
             val findings = LogAnalyzer.analyze(text)
             runOnUiThread {
                 loading = false
@@ -402,7 +413,11 @@ class LogActivity : BaseActivity() {
 
     private fun doDeleteSession() {
         thread {
-            val deleted = CloneLog.deleteSession(userId, packageName, sessionFileName)
+            val deleted = if (shellPackage.isEmpty()) {
+                CloneLog.deleteSession(userId, packageName, sessionFileName)
+            } else {
+                ShellLogs.deleteSession(this@LogActivity, shellPackage, sessionFileName)
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 toast(
@@ -419,19 +434,22 @@ class LogActivity : BaseActivity() {
         private const val EXTRA_PACKAGE = "packageName"
         private const val EXTRA_APP_NAME = "appName"
         private const val EXTRA_SESSION = "sessionFileName"
+        private const val EXTRA_SHELL_PACKAGE = "shellPackage"
         private const val KEY_FILTER = "filter"
         private const val MAX_DISPLAY_LINES = 1000
         private const val MAX_COPY_CHARS = 200_000
 
         fun start(
             context: Context, userId: Int, packageName: String,
-            appName: String, sessionFileName: String = ""
+            appName: String, sessionFileName: String = "",
+            shellPackage: String = ""
         ) {
             val intent = Intent(context, LogActivity::class.java).apply {
                 putExtra(EXTRA_USER_ID, userId)
                 putExtra(EXTRA_PACKAGE, packageName)
                 putExtra(EXTRA_APP_NAME, appName)
                 putExtra(EXTRA_SESSION, sessionFileName)
+                putExtra(EXTRA_SHELL_PACKAGE, shellPackage)
             }
             context.startActivity(intent)
         }

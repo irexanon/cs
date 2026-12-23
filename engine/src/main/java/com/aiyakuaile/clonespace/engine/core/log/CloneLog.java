@@ -103,6 +103,14 @@ public class CloneLog {
         }
     }
 
+    /** Row factory for sessions listed through a shell log provider. */
+    public static SessionInfo sessionInfo(String fileName, long startTimeMillis,
+                                          long sizeBytes, boolean hasCrash,
+                                          boolean current) {
+        return new SessionInfo(fileName, new File(fileName), startTimeMillis,
+                sizeBytes, hasCrash, current);
+    }
+
     // ---- file locations -------------------------------------------------
 
     public static File getSpaceLogsDir(int userId) {
