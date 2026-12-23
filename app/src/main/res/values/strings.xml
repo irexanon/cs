@@ -296,12 +296,12 @@
     <string name="batch_install_partial">Cloned %1$d/%2$d apps (%3$d failed)</string>
 
     <!-- Per-App Device Profile & Manual ID Editor (#5) -->
-    <string name="action_device_profile">Device identity</string>
+    <string name="action_device_profile">Identity</string>
     <string name="device_profile_badge_custom">Custom for this app</string>
     <string name="device_profile_badge_inherited">Inheriting space profile</string>
     <string name="device_profile_editor_title">Edit device IDs manually</string>
     <string name="device_profile_editor_summary">Customize model, Android ID, IMEI, MAC and carrier</string>
-    <string name="device_editor_title">Device identity</string>
+    <string name="device_editor_title">Identity</string>
     <string name="device_editor_pick_model">Pick model</string>
     <string name="device_editor_randomize_ids">Randomize IDs</string>
     <string name="device_editor_reset_default">Reset to space default</string>
