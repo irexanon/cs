@@ -11,6 +11,8 @@ class AppsTouchCallBack(private val onMoveBlock: (from: Int, to: Int) -> Unit) :
         private const val TAG = "AppsTouchCallBack"
     }
 
+    override fun isLongPressDragEnabled(): Boolean = false
+
     override fun getMovementFlags(
         recyclerView: RecyclerView,
         viewHolder: RecyclerView.ViewHolder

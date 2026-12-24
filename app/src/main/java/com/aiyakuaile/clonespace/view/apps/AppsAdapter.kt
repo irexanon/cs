@@ -354,12 +354,18 @@ class AppsAdapter(
                             binding.root.context, R.drawable.ic_set_gms
                         )
                     )
-                    binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
+                    binding.appItemRoot.setOnClickListener { onOpenClick?.invoke(item) }
+                    binding.appItemRoot.setOnLongClickListener(null)
                 } else {
                     binding.icon.setPadding(0, 0, 0, 0)
-                    // Whole entry tap = bottom action sheet (Open lives
-                    // there as the primary action).
-                    binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
+                    // Launcher-style interaction: tap launches immediately,
+                    // long-press opens the clone management sheet.
+                    binding.appItemRoot.setOnClickListener { onOpenClick?.invoke(item) }
+                    binding.appItemRoot.setOnLongClickListener { v ->
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        onMoreClick?.invoke(item)
+                        true
+                    }
                 }
 
                 isAttached = true
@@ -416,9 +422,15 @@ class AppsAdapter(
                 binding.runningDot.visibility =
                     if (isRunning(item)) View.VISIBLE else View.GONE
                 if (item.packageName == GMS_GROUP_PACKAGE) {
-                    binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
+                    binding.appItemRoot.setOnClickListener { onOpenClick?.invoke(item) }
+                    binding.appItemRoot.setOnLongClickListener(null)
                 } else {
-                    binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
+                    binding.appItemRoot.setOnClickListener { onOpenClick?.invoke(item) }
+                    binding.appItemRoot.setOnLongClickListener { v ->
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        onMoreClick?.invoke(item)
+                        true
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error in fallback ViewHolder: ${e.message}")

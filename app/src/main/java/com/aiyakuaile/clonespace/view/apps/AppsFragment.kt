@@ -258,15 +258,10 @@ class AppsFragment : Fragment() {
             val itemTouchHelper = ItemTouchHelper(touchCallBack)
             itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
 
-            // Entry tap opens the bottom action sheet (Open is its
-            // primary action); the GMS group tile goes straight to
-            // the services list. Icon clicks consume, no double sheet.
+            // Launcher-style tap: launch clone immediately (or open GMS services).
+            // Long press on the item root opens the clone management sheet.
             mAdapter.setItemClickListener { _, data, _ ->
-                if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
-                    openCloneCard(data)
-                } else {
-                    showActionSheet(data)
-                }
+                openCloneCard(data)
             }
 
             return viewBinding.root
@@ -705,6 +700,41 @@ class AppsFragment : Fragment() {
             AppsAdapter.bindUniformIcon(it, data.icon, 13f)
         }
         content.findViewById<TextView>(R.id.sheetName).text = data.name
+
+        // Header status pills: mode + live running badge + app version
+        val isShell = isIndependent(data)
+        val modePill = content.findViewById<TextView>(R.id.sheetModePill)
+        if (isShell) {
+            modePill.setText(R.string.independent_badge)
+            modePill.setBackgroundResource(R.drawable.bg_badge_shell)
+            modePill.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.white))
+        } else {
+            modePill.setText(R.string.virtual_badge)
+            modePill.setBackgroundResource(R.drawable.bg_badge_virtual)
+            modePill.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.brand_indigo))
+        }
+        content.findViewById<View>(R.id.sheetRunningPill).visibility =
+            if (appsAdapter.isRunning(data)) View.VISIBLE else View.GONE
+
+        val versionText = try {
+            val targetPkg = if (isShell) independentPackageName(data) else data.packageName
+            ctx.packageManager.getPackageInfo(targetPkg, 0).versionName
+        } catch (_: Throwable) {
+            try {
+                CloneSpaceCore.getPackageManager().getPackageInfo(data.packageName, 0).versionName
+            } catch (_: Throwable) {
+                null
+            }
+        }
+        content.findViewById<TextView>(R.id.sheetVersion).apply {
+            if (!versionText.isNullOrBlank()) {
+                text = getString(R.string.sheet_version_fmt, versionText)
+                visibility = View.VISIBLE
+            } else {
+                visibility = View.GONE
+            }
+        }
+
         // Log entry is developer-only: hidden unless the developer
         // options switch is on (default off).
         val logEntryEnabled = PreferenceManager
@@ -712,25 +742,27 @@ class AppsFragment : Fragment() {
             .getBoolean("log_entry_enable", false)
         if (!logEntryEnabled) {
             content.findViewById<View>(R.id.actionLog).visibility = View.GONE
+            content.findViewById<View>(R.id.dividerBeforeLog).visibility = View.GONE
         }
 
-        if (isIndependent(data)) {
+        if (isShell) {
             // Independent shells run the full engine under their own
-            // uid; their clone/GMS logs are read back through the
-            // shell log provider (switch-gated like virtual clones).
-            // Virtual-space-only rows are hidden below.
-            content.findViewById<View>(R.id.actionCustomize).visibility = View.GONE
-            content.findViewById<View>(R.id.actionDeviceProfile).visibility = View.GONE
-            content.findViewById<View>(R.id.actionLocation).visibility = View.GONE
-            content.findViewById<View>(R.id.actionShortcut).visibility = View.GONE
-            content.findViewById<View>(R.id.actionRepair).visibility = View.GONE
-            content.findViewById<View>(R.id.actionClear).visibility = View.GONE
+            // uid; hide virtual-space-only groups cleanly so no empty
+            // cards or orphan dividers remain.
             content.findViewById<View>(R.id.actionStop).visibility = View.GONE
-            content.findViewById<View>(R.id.dividerPolicies).visibility = View.GONE
-            content.findViewById<View>(R.id.rowMuteNotif).visibility = View.GONE
-            content.findViewById<View>(R.id.rowVirtualSd).visibility = View.GONE
-            content.findViewById<View>(R.id.rowBgRun).visibility = View.GONE
-            content.findViewById<View>(R.id.rowHideVpn).visibility = View.GONE
+            content.findViewById<View>(R.id.actionRestart).visibility = View.GONE
+            content.findViewById<View>(R.id.cardRepair).visibility = View.GONE
+            content.findViewById<View>(R.id.cardPrivacy).visibility = View.GONE
+            content.findViewById<View>(R.id.actionCustomize).visibility = View.GONE
+            content.findViewById<View>(R.id.dividerAfterCustomize).visibility = View.GONE
+            content.findViewById<View>(R.id.actionShortcut).visibility = View.GONE
+            content.findViewById<View>(R.id.dividerBeforeLog).visibility = View.GONE
+            if (!logEntryEnabled) {
+                content.findViewById<View>(R.id.cardTools).visibility = View.GONE
+            }
+            content.findViewById<View>(R.id.cardPolicies).visibility = View.GONE
+            content.findViewById<View>(R.id.actionClear).visibility = View.GONE
+            content.findViewById<View>(R.id.dividerClearRemove).visibility = View.GONE
             val updateInfo = try {
                 IndependentStore.updateInfo(
                     ctx, spaceId, data.packageName, data.independentInstance
@@ -775,10 +807,19 @@ class AppsFragment : Fragment() {
         } catch (_: Throwable) {
             false
         }
-        content.findViewById<TextView>(R.id.deviceProfileBadge).text = getString(
+        val activeModel = try {
+            val p = CloneSpaceCore.get().getDeviceProfile(userID, data.packageName)
+            listOfNotNull(p?.brand?.takeIf { it.isNotBlank() }, p?.model?.takeIf { it.isNotBlank() })
+                .joinToString(" ")
+        } catch (_: Throwable) {
+            ""
+        }
+        val baseProfileBadge = getString(
             if (hasCustomProfile) R.string.device_profile_badge_custom
             else R.string.device_profile_badge_inherited
         )
+        content.findViewById<TextView>(R.id.deviceProfileBadge).text =
+            if (activeModel.isNotBlank()) "$baseProfileBadge · $activeModel" else baseProfileBadge
         content.findViewById<View>(R.id.actionDeviceProfile).setOnClickListener {
             sheet.dismiss()
             DeviceProfileEditorActivity.startForApp(ctx, userID, data.packageName, data.name)
@@ -806,11 +847,15 @@ class AppsFragment : Fragment() {
             sheet.dismiss()
             stopApk(data)
         }
+        content.findViewById<View>(R.id.actionRestart).setOnClickListener {
+            sheet.dismiss()
+            restartApk(data)
+        }
         content.findViewById<View>(R.id.actionLog).setOnClickListener {
             sheet.dismiss()
             com.aiyakuaile.clonespace.view.log.LogSessionsActivity.start(
                 ctx, userID, data.packageName, data.name,
-                if (isIndependent(data)) independentPackageName(data) else ""
+                if (isShell) independentPackageName(data) else ""
             )
         }
 
@@ -1258,6 +1303,22 @@ class AppsFragment : Fragment() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error showing stop dialog: ${e.message}")
+        }
+    }
+
+    private fun restartApk(info: AppInfo) {
+        thread {
+            try {
+                CloneSpaceCore.get().stopPackage(info.packageName, userID)
+                Thread.sleep(180L)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error restarting app (stop phase): ${e.message}")
+            }
+            activity?.runOnUiThread {
+                if (!isAdded || view == null) return@runOnUiThread
+                refreshRunningDots()
+                openCloneCard(info)
+            }
         }
     }
 

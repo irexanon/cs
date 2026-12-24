@@ -416,4 +416,16 @@
     <string name="policy_hide_vpn">Hide VPN status</string>
     <string name="policy_hide_vpn_on">VPN hidden for %s</string>
     <string name="policy_hide_vpn_off">VPN visible for %s</string>
+    <string name="hold_for_options">Hold icon for menu</string>
+    <string name="action_restart">Restart</string>
+    <string name="action_stop_short">Stop</string>
+    <string name="action_repair_desc">Fix occasional crashes without losing data</string>
+    <string name="action_location_desc">Protect privacy using virtual locations</string>
+    <string name="action_customize_desc">Custom label, photo icon and corner badge</string>
+    <string name="action_shortcut_desc">Pin this clone to your home screen</string>
+    <string name="action_log_desc">Inspect runtime and crash logs</string>
+    <string name="sheet_version_fmt">ver %s</string>
+    <string name="group_privacy">Privacy</string>
+    <string name="group_tools">Tools</string>
+    <string name="group_policies">Preferences</string>
 </resources>
