@@ -59,8 +59,27 @@ public class ProxyService extends Service {
     }
 
     private void showNotification() {
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(getApplicationContext(), getPackageName() + ".clonespace_proxy")
-                .setPriority(NotificationCompat.PRIORITY_MAX);
+        String channelId = getPackageName() + ".clonespace_proxy";
+        if (BuildCompat.isOreo()) {
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(channelId) == null) {
+                android.app.NotificationChannel channel = new android.app.NotificationChannel(
+                        channelId,
+                        "CloneSpace Background Service",
+                        android.app.NotificationManager.IMPORTANCE_LOW);
+                channel.setShowBadge(false);
+                nm.createNotificationChannel(channel);
+            }
+        }
+        int iconRes = getApplicationInfo().icon;
+        if (iconRes == 0) {
+            iconRes = android.R.drawable.sym_def_app_icon;
+        }
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(getApplicationContext(), channelId)
+                .setSmallIcon(iconRes)
+                .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true);
         if (BuildCompat.isOreo()) {
             startForeground(CloneSpaceCore.getHostPkg().hashCode(), builder.build());
         }

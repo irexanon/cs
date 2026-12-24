@@ -258,33 +258,44 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
             return true;
         }
         if (method.getReturnType().getName().endsWith("SyncNotedAppOp")) {
-            Object noted = newSyncNotedAppOp(method.getReturnType(), args);
-            if (noted != null) {
-                return noted;
+            return newSyncNotedAppOp(method, args);
+        }
+        if (!method.getReturnType().isPrimitive()) {
+            if (java.util.List.class.isAssignableFrom(method.getReturnType())) {
+                return new java.util.ArrayList<>();
             }
+            return null;
         }
         return guardReturn(method, AppOpsManager.MODE_ALLOWED,
                 "IAppOpsManagerProxy.allowed");
     }
 
-    private static Object newSyncNotedAppOp(Class<?> type, Object[] args) {
+    private static volatile boolean sSyncOpBreadcrumbDone;
+
+    private static Object newSyncNotedAppOp(Method method, Object[] args) {
+        Class<?> type = method.getReturnType();
         int op = 0;
-        int uid = android.os.Process.myUid();
         String pkg = null;
         String tag = null;
+        boolean sawOp = false;
         if (args != null) {
-            int ints = 0;
+            java.util.List<String> strings = new java.util.ArrayList<>();
             for (Object arg : args) {
-                if (arg instanceof Integer) {
-                    if (ints == 0) op = (Integer) arg;
-                    else if (ints == 1) uid = (Integer) arg;
-                    ints++;
+                if (arg instanceof Integer && !sawOp) {
+                    op = (Integer) arg;
+                    sawOp = true;
                 } else if (arg instanceof String) {
-                    if (pkg == null) pkg = (String) arg;
-                    else if (tag == null) tag = (String) arg;
+                    strings.add((String) arg);
+                } else if (arg != null && arg.getClass().getName()
+                        .endsWith("AttributionSource")) {
+                    tag = invokeStringGetter(arg, "getAttributionTag");
+                    pkg = invokeStringGetter(arg, "getPackageName");
                 }
             }
+            if (pkg == null && strings.size() >= 1) pkg = strings.get(0);
+            if (tag == null && strings.size() >= 2) tag = strings.get(1);
         }
+        if (op < 0 || op > 1000) op = 0;
         if (pkg == null) {
             try {
                 pkg = CloneSpaceCore.getAppConfig() != null
@@ -294,31 +305,88 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 pkg = "android";
             }
         }
-        // AOSP 12-15 hidden/4-arg shape is (opMode, opCode, attributionTag, packageName),
-        // and the public SDK constructor (API 30+) is SyncNotedAppOp(int opCode, String attributionTag).
-        Object[][] shapes = {
-                {AppOpsManager.MODE_ALLOWED, op, tag, pkg},
-                {op, uid, pkg, tag, AppOpsManager.MODE_ALLOWED},
-                {op, uid, pkg, tag},
-                {op, uid, pkg},
-                {op, tag},
-        };
-        for (Object[] shape : shapes) {
+
+        Object result = syncOpFromParcel(type, op, tag, pkg);
+        String via = "parcel";
+        if (result == null) {
+            result = syncOpFromDeclaredCtor(type, op, tag, pkg);
+            via = "declared-ctor";
+        }
+        if (result == null) {
+            result = syncOpFromPublicCtor(type, op, tag);
+            via = "public-ctor";
+        }
+        if (!sSyncOpBreadcrumbDone) {
+            sSyncOpBreadcrumbDone = true;
             try {
-                Class<?>[] types = new Class<?>[shape.length];
-                for (int i = 0; i < shape.length; i++) {
-                    types[i] = shape[i] instanceof Integer ? int.class : String.class;
-                }
-                java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructor(types);
-                ctor.setAccessible(true);
-                return ctor.newInstance(shape);
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                        "avail SyncNotedAppOp " + method.getName() + " op=" + op
+                                + " -> " + (result != null ? via : "FAILED null"));
             } catch (Throwable ignored) {
             }
         }
+        return result;
+    }
+
+    private static String invokeStringGetter(Object target, String name) {
         try {
-            return new android.app.SyncNotedAppOp(op, tag);
+            Object value = target.getClass().getMethod(name).invoke(target);
+            return value instanceof String ? (String) value : null;
         } catch (Throwable ignored) {
+            return null;
         }
-        return null;
+    }
+
+    private static Object syncOpFromParcel(Class<?> type, int op, String tag, String pkg) {
+        android.os.Parcel parcel = null;
+        try {
+            Object creator = type.getField("CREATOR").get(null);
+            if (creator == null) return null;
+            parcel = android.os.Parcel.obtain();
+            byte flg = 0;
+            if (tag != null) flg |= 0x4;
+            if (pkg != null) flg |= 0x8;
+            parcel.writeByte(flg);
+            parcel.writeInt(AppOpsManager.MODE_ALLOWED);
+            parcel.writeInt(op);
+            if (tag != null) parcel.writeString(tag);
+            if (pkg != null) parcel.writeString(pkg);
+            parcel.setDataPosition(0);
+            Method create = creator.getClass().getMethod(
+                    "createFromParcel", android.os.Parcel.class);
+            Object result = create.invoke(creator, parcel);
+            return type.isInstance(result) ? result : null;
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            if (parcel != null) parcel.recycle();
+        }
+    }
+
+    private static Object syncOpFromDeclaredCtor(Class<?> type, int op, String tag, String pkg) {
+        try {
+            java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructor(
+                    int.class, int.class, String.class, String.class);
+            ctor.setAccessible(true);
+            return ctor.newInstance(AppOpsManager.MODE_ALLOWED, op, tag, pkg);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object syncOpFromPublicCtor(Class<?> type, int op, String tag) {
+        try {
+            Object result = type.getConstructor(int.class, String.class)
+                    .newInstance(op, tag);
+            try {
+                java.lang.reflect.Field mode = type.getDeclaredField("mOpMode");
+                mode.setAccessible(true);
+                mode.setInt(result, AppOpsManager.MODE_ALLOWED);
+            } catch (Throwable ignored) {
+            }
+            return result;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 }

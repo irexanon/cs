@@ -173,7 +173,20 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
             return null;
         }
         if (!type.isPrimitive()) {
-            return result;
+            if (result == null || type.isInstance(result)) {
+                return result;
+            }
+            // Object mismatch is the SyncNotedAppOp crash class
+            // (v0.8.39): a hook/catch answering Integer/Boolean/List
+            // for an object-returning AIDL method ClassCast-crashes
+            // the guest at the call site. Convert the unambiguous
+            // shapes (List <-> ParceledListSlice, List -> array),
+            // otherwise degrade to a type-appropriate empty/null
+            // with a breadcrumb naming the producing path.
+            breadcrumbGuard(source, method,
+                    "returned " + result.getClass().getSimpleName()
+                            + " for object type");
+            return objectMismatchValue(type, result);
         }
         if (result == null) {
             breadcrumbGuard(source, method, "returned null");
@@ -203,6 +216,49 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
         // than crash the guest. Call sites with a meaningful failure
         // value (e.g. ActivityManager start/bind) return it explicitly.
         return primitiveDefault(type);
+    }
+
+    private static Object objectMismatchValue(Class<?> type, Object result) {
+        try {
+            if (type.getName().endsWith("ParceledListSlice")
+                    && result instanceof java.util.List) {
+                return com.aiyakuaile.clonespace.engine.utils.compat
+                        .ParceledListSliceCompat.create((java.util.List<?>) result);
+            }
+            if (java.util.List.class.isAssignableFrom(type)) {
+                if (result.getClass().getName().endsWith("ParceledListSlice")) {
+                    Object list = result.getClass()
+                            .getMethod("getList").invoke(result);
+                    if (list instanceof java.util.List) return list;
+                }
+                return new java.util.ArrayList<>();
+            }
+            if (type.isArray()) {
+                if (result instanceof java.util.List) {
+                    java.util.List<?> list = (java.util.List<?>) result;
+                    Object array = java.lang.reflect.Array.newInstance(
+                            type.getComponentType(), list.size());
+                    for (int i = 0; i < list.size(); i++) {
+                        java.lang.reflect.Array.set(array, i, list.get(i));
+                    }
+                    return array;
+                }
+                return java.lang.reflect.Array.newInstance(
+                        type.getComponentType(), 0);
+            }
+            if (java.util.Map.class.isAssignableFrom(type)) {
+                return new java.util.HashMap<>();
+            }
+            if (java.util.Set.class.isAssignableFrom(type)) {
+                return new java.util.HashSet<>();
+            }
+        } catch (Throwable ignored) {
+            if (type.isArray()) {
+                return java.lang.reflect.Array.newInstance(
+                        type.getComponentType(), 0);
+            }
+        }
+        return null;
     }
 
     private static void breadcrumbGuard(String source, Method method, String what) {

@@ -27,29 +27,82 @@ import com.aiyakuaile.clonespace.engine.utils.Slog;
 public class DeviceProfileManager {
     private static final String TAG = "DeviceProfileManager";
 
+    private static final class FileStamp {
+        final long mtime;
+        final long length;
+        final long crc32;
+
+        FileStamp(long mtime, long length, long crc32) {
+            this.mtime = mtime;
+            this.length = length;
+            this.crc32 = crc32;
+        }
+
+        boolean matches(long mtime, long length, long crc32) {
+            return this.mtime == mtime && this.length == length && this.crc32 == crc32;
+        }
+    }
+
     private static final Map<Integer, DeviceProfile> CACHE = new ConcurrentHashMap<>();
-    private static final Map<Integer, Long> CACHE_MTIME = new ConcurrentHashMap<>();
+    private static final Map<Integer, FileStamp> CACHE_STAMP = new ConcurrentHashMap<>();
     private static final Map<String, DeviceProfile> APP_CACHE = new ConcurrentHashMap<>();
-    private static final Map<String, Long> APP_CACHE_MTIME = new ConcurrentHashMap<>();
+    private static final Map<String, FileStamp> APP_CACHE_STAMP = new ConcurrentHashMap<>();
     private static volatile boolean sAppliedToProcess;
 
     private static String appKey(int userId, String packageName) {
         return userId + ":" + packageName;
     }
 
+    private static long computeCrc32(File file) {
+        if (!file.exists()) {
+            return -1L;
+        }
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        byte[] buf = new byte[1024];
+        try (FileInputStream in = new FileInputStream(file)) {
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                crc.update(buf, 0, n);
+            }
+            return crc.getValue();
+        } catch (IOException e) {
+            return -1L;
+        }
+    }
+
+    private static boolean isStampFresh(File file, FileStamp stamp) {
+        if (stamp == null || !file.exists()) {
+            return false;
+        }
+        long mtime = file.lastModified();
+        long len = file.length();
+        if (mtime <= 0 || mtime != stamp.mtime || len != stamp.length) {
+            return false;
+        }
+        if (Math.abs(System.currentTimeMillis() - mtime) < 2000L) {
+            return computeCrc32(file) == stamp.crc32;
+        }
+        return true;
+    }
+
+    private static FileStamp currentStamp(File file) {
+        if (!file.exists()) {
+            return null;
+        }
+        return new FileStamp(file.lastModified(), file.length(), computeCrc32(file));
+    }
+
     public static DeviceProfile getOrCreate(int userId) {
         File file = BEnvironment.getDeviceProfileConf(userId);
-        long mtime = file.exists() ? file.lastModified() : -1L;
         DeviceProfile cached = CACHE.get(userId);
-        Long cachedMtime = CACHE_MTIME.get(userId);
-        if (cached != null && cachedMtime != null && cachedMtime == mtime && mtime > 0) {
+        FileStamp cachedStamp = CACHE_STAMP.get(userId);
+        if (cached != null && isStampFresh(file, cachedStamp)) {
             return cached;
         }
         synchronized (DeviceProfileManager.class) {
-            mtime = file.exists() ? file.lastModified() : -1L;
             cached = CACHE.get(userId);
-            cachedMtime = CACHE_MTIME.get(userId);
-            if (cached != null && cachedMtime != null && cachedMtime == mtime && mtime > 0) {
+            cachedStamp = CACHE_STAMP.get(userId);
+            if (cached != null && isStampFresh(file, cachedStamp)) {
                 return cached;
             }
             DeviceProfile profile = loadFromFile(file, "space " + userId);
@@ -62,7 +115,10 @@ public class DeviceProfileManager {
                 Slog.d(TAG, "Generated device profile for space " + userId + ": " + profile.displayModel());
             }
             CACHE.put(userId, profile);
-            CACHE_MTIME.put(userId, file.lastModified());
+            FileStamp stamp = currentStamp(file);
+            if (stamp != null) {
+                CACHE_STAMP.put(userId, stamp);
+            }
             return profile;
         }
     }
@@ -73,36 +129,36 @@ public class DeviceProfileManager {
             return getOrCreate(userId);
         }
         File file = BEnvironment.getAppDeviceProfileConf(userId, packageName);
+        String key = appKey(userId, packageName);
         if (!file.exists()) {
-            String key = appKey(userId, packageName);
             APP_CACHE.remove(key);
-            APP_CACHE_MTIME.remove(key);
+            APP_CACHE_STAMP.remove(key);
             return getOrCreate(userId);
         }
-        String key = appKey(userId, packageName);
-        long mtime = file.lastModified();
         DeviceProfile cached = APP_CACHE.get(key);
-        Long cachedMtime = APP_CACHE_MTIME.get(key);
-        if (cached != null && cachedMtime != null && cachedMtime == mtime) {
+        FileStamp cachedStamp = APP_CACHE_STAMP.get(key);
+        if (cached != null && isStampFresh(file, cachedStamp)) {
             return cached;
         }
         synchronized (DeviceProfileManager.class) {
             if (!file.exists()) {
                 APP_CACHE.remove(key);
-                APP_CACHE_MTIME.remove(key);
+                APP_CACHE_STAMP.remove(key);
                 return getOrCreate(userId);
             }
-            mtime = file.lastModified();
             cached = APP_CACHE.get(key);
-            cachedMtime = APP_CACHE_MTIME.get(key);
-            if (cached != null && cachedMtime != null && cachedMtime == mtime) {
+            cachedStamp = APP_CACHE_STAMP.get(key);
+            if (cached != null && isStampFresh(file, cachedStamp)) {
                 return cached;
             }
             DeviceProfile profile = loadFromFile(file, "app " + packageName + " user " + userId);
             if (profile != null) {
                 DeviceProfile.applySystemVersion(profile);
                 APP_CACHE.put(key, profile);
-                APP_CACHE_MTIME.put(key, mtime);
+                FileStamp stamp = currentStamp(file);
+                if (stamp != null) {
+                    APP_CACHE_STAMP.put(key, stamp);
+                }
                 return profile;
             }
             return getOrCreate(userId);
@@ -174,7 +230,12 @@ public class DeviceProfileManager {
             File file = BEnvironment.getDeviceProfileConf(userId);
             saveToFile(file, profile, "CloneSpace device profile for space " + userId);
             CACHE.put(userId, profile);
-            CACHE_MTIME.put(userId, file.lastModified());
+            FileStamp stamp = currentStamp(file);
+            if (stamp != null) {
+                CACHE_STAMP.put(userId, stamp);
+            } else {
+                CACHE_STAMP.remove(userId);
+            }
         }
     }
 
@@ -189,7 +250,12 @@ public class DeviceProfileManager {
             saveToFile(file, profile, "CloneSpace device profile for " + packageName + " (space " + userId + ")");
             String key = appKey(userId, packageName);
             APP_CACHE.put(key, profile);
-            APP_CACHE_MTIME.put(key, file.lastModified());
+            FileStamp stamp = currentStamp(file);
+            if (stamp != null) {
+                APP_CACHE_STAMP.put(key, stamp);
+            } else {
+                APP_CACHE_STAMP.remove(key);
+            }
         }
     }
 
@@ -200,7 +266,7 @@ public class DeviceProfileManager {
         synchronized (DeviceProfileManager.class) {
             String key = appKey(userId, packageName);
             APP_CACHE.remove(key);
-            APP_CACHE_MTIME.remove(key);
+            APP_CACHE_STAMP.remove(key);
             File file = BEnvironment.getAppDeviceProfileConf(userId, packageName);
             if (file.exists() && !file.delete()) {
                 Slog.w(TAG, "Failed to delete device profile for " + packageName + " in space " + userId);
@@ -211,7 +277,7 @@ public class DeviceProfileManager {
     public static void delete(int userId) {
         synchronized (DeviceProfileManager.class) {
             CACHE.remove(userId);
-            CACHE_MTIME.remove(userId);
+            CACHE_STAMP.remove(userId);
             File file = BEnvironment.getDeviceProfileConf(userId);
             if (file.exists() && !file.delete()) {
                 Slog.w(TAG, "Failed to delete device profile for space " + userId);
@@ -228,7 +294,7 @@ public class DeviceProfileManager {
             }
             String cachePrefix = userId + ":";
             APP_CACHE.keySet().removeIf(k -> k.startsWith(cachePrefix));
-            APP_CACHE_MTIME.keySet().removeIf(k -> k.startsWith(cachePrefix));
+            APP_CACHE_STAMP.keySet().removeIf(k -> k.startsWith(cachePrefix));
         }
     }
 

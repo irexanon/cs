@@ -142,6 +142,9 @@ public class ShellLogProvider extends ContentProvider {
     @Override
     public int delete(Uri uri, String selection, String[] selectionArgs) {
         enforceHostCaller();
+        if ("clear".equals(segment(uri, 0))) {
+            return CloneLog.clearAllLogs().sessionCount;
+        }
         return CloneLog.deleteSession(0, safePackage(uri), safeFile(uri)) ? 1 : 0;
     }
 

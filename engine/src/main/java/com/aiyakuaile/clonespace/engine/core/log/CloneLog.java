@@ -103,6 +103,11 @@ public class CloneLog {
         }
     }
 
+    /** Stats factory for host-side aggregation incl. shell logs. */
+    public static LogStats logStats(long sizeBytes, int sessionCount, int appCount) {
+        return new LogStats(sizeBytes, sessionCount, appCount);
+    }
+
     /** Row factory for sessions listed through a shell log provider. */
     public static SessionInfo sessionInfo(String fileName, long startTimeMillis,
                                           long sizeBytes, boolean hasCrash,

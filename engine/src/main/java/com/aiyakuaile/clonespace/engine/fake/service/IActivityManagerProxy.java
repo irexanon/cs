@@ -242,6 +242,9 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                                         providerInfo.packageName,
                                         providerInfo.processName,
                                         BActivityThread.getUserId());
+                        if (appConfig == null) {
+                            return null;
+                        }
                         if (appConfig.bpid != BActivityThread.getAppPid()) {
                             providerBinder = CloneSpaceCore.getBActivityManager()
                                     .acquireContentProviderClient(providerInfo);

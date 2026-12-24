@@ -62,9 +62,8 @@ public class BActivityManagerService extends IBActivityManagerService.Stub imple
             }
         }
         synchronized (userSpace.mActiveServices) {
-            userSpace.mActiveServices.startService(intent, resolvedType, requireForeground, userId);
+            return userSpace.mActiveServices.startService(intent, resolvedType, requireForeground, userId);
         }
-        return null;
     }
 
     @Override

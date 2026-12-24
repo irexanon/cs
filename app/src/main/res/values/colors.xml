@@ -26,4 +26,5 @@
     <color name="more_btn_bg">#F7EDD8</color>
     <color name="status_running_bg">#E2F4E5</color>
     <color name="status_running_text">#2E9E57</color>
+    <color name="status_running_dot">#22C55E</color>
 </resources>

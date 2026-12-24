@@ -72,6 +72,22 @@ class AppsFragment : Fragment() {
 
     private lateinit var mAdapter: RVAdapter<AppInfo>
 
+    private lateinit var appsAdapter: AppsAdapter
+
+    // Green-dot running state: polled while this space is the
+    // visible one, so a clone that dies (or is force-stopped) in
+    // the background loses its dot without a list reload.
+    private val runningHandler =
+        android.os.Handler(android.os.Looper.getMainLooper())
+    @Volatile
+    private var runningCheckInFlight = false
+    private val runningPoll = object : Runnable {
+        override fun run() {
+            if (isResumed) refreshRunningDots()
+            runningHandler.postDelayed(this, RUNNING_POLL_MS)
+        }
+    }
+
     private val viewBinding: FragmentAppsBinding by inflate()
 
     private var actionSheet: BottomSheetDialog? = null
@@ -119,6 +135,7 @@ class AppsFragment : Fragment() {
 
     companion object {
         private const val TAG = "AppsFragment"
+        private const val RUNNING_POLL_MS = 3000L
         
         fun newInstance(userID:Int): AppsFragment {
             val fragment = AppsFragment()
@@ -148,14 +165,15 @@ class AppsFragment : Fragment() {
         try {
             viewBinding.stateView.showLoading()
 
+            appsAdapter = AppsAdapter(
+                spaceId,
+                onMoreClick = { data -> showActionSheet(data) },
+                onOpenClick = { data -> openCloneCard(data) }
+            )
             mAdapter =
                 RVAdapter<AppInfo>(
                     requireContext(),
-                    AppsAdapter(
-                        spaceId,
-                        onMoreClick = { data -> showActionSheet(data) },
-                        onOpenClick = { data -> openCloneCard(data) }
-                    )
+                    appsAdapter
                 ).bind(viewBinding.recyclerView)
 
             viewBinding.recyclerView.adapter = mAdapter
@@ -528,9 +546,109 @@ class AppsFragment : Fragment() {
             }
             
             viewModel.getInstalledAppsWithRetry(userID)
+            runningHandler.removeCallbacks(runningPoll)
+            runningHandler.post(runningPoll)
         } catch (e: Exception) {
             Log.e(TAG, "Error in onStart: ${e.message}")
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Returning from a clone: it is background-running now, so
+        // its green dot must show immediately, not at the next poll.
+        refreshRunningDots()
+    }
+
+    /**
+     * Recompute which clones are alive and toggle their green
+     * dots in place. Virtual clones: the guest pid registry
+     * (CloneLog) is the host-side truth -- CloneSpaceCore.
+     * isRunningApplication reads the process map of whichever
+     * process calls it, which is empty in the host main process.
+     * Shells: non-waking provider probe (see ShellLogs). Runs off
+     * the main thread (pid files + binder probe); only visible
+     * rows are touched, no list rebind, so icons never flicker.
+     */
+    private fun refreshRunningDots() {
+        if (!this::mAdapter.isInitialized ||
+            !this::appsAdapter.isInitialized || runningCheckInFlight
+        ) return
+        val items = try {
+            mAdapter.getItems().toList()
+        } catch (e: Exception) {
+            return
+        }
+        if (items.isEmpty()) return
+        val ctx = context?.applicationContext ?: return
+        val space = spaceId
+        runningCheckInFlight = true
+        Thread {
+            val keys = mutableSetOf<String>()
+            for (item in items) {
+                if (item.packageName == AppsAdapter.GMS_GROUP_PACKAGE) continue
+                val running = try {
+                    if (item.isIndependentInstall) {
+                        com.aiyakuaile.clonespace.view.log.ShellLogs
+                            .isShellProcessAlive(
+                                ctx,
+                                IndependentStore.independentPackageName(
+                                    space, item.packageName,
+                                    item.independentInstance
+                                )
+                            )
+                    } else {
+                        com.aiyakuaile.clonespace.engine.core.log.CloneLog
+                            .getLivePids(space, item.packageName)
+                            .any { isGuestSlotPid(it) }
+                    }
+                } catch (e: Exception) {
+                    false
+                }
+                if (running) keys += AppsAdapter.runningKey(item)
+            }
+            runningHandler.post {
+                runningCheckInFlight = false
+                if (!isAdded || view == null) return@post
+                if (!appsAdapter.setRunningKeys(keys)) return@post
+                // Re-read order: a drag-reorder or install during
+                // the check must not land dots on the wrong entry.
+                val current = try {
+                    mAdapter.getItems()
+                } catch (e: Exception) {
+                    return@post
+                }
+                val recycler = viewBinding.recyclerView
+                for (i in 0 until recycler.childCount) {
+                    val child = recycler.getChildAt(i)
+                    val pos = recycler.getChildAdapterPosition(child)
+                    if (pos == RecyclerView.NO_POSITION ||
+                        pos >= current.size
+                    ) continue
+                    child.findViewById<View>(R.id.runningDot)?.visibility =
+                        if (appsAdapter.isRunning(current[pos])) {
+                            View.VISIBLE
+                        } else {
+                            View.GONE
+                        }
+                }
+            }
+        }.start()
+    }
+
+    /**
+     * A registered pid only counts while it is still a guest slot
+     * process (host:p0..p49). /proc existence alone would keep the
+     * dot green forever if the pid got reused by a long-lived
+     * process after the clone died.
+     */
+    private fun isGuestSlotPid(pid: Int): Boolean = try {
+        val cmdline = java.io.File("/proc/$pid/cmdline")
+            .readBytes().takeWhile { it != 0.toByte() }
+            .toByteArray().toString(Charsets.UTF_8)
+        cmdline.matches(Regex(".*:p\\d+"))
+    } catch (e: Exception) {
+        false
     }
 
     
@@ -1005,6 +1123,7 @@ class AppsFragment : Fragment() {
                         items.addAll(independent)
                         gmsGroupTile()?.let { tile -> items.add(tile) }
                         mAdapter.setItems(items)
+                        refreshRunningDots()
                         (requireActivity() as? MainActivity)
                             ?.onSpaceCloneCount(spaceId, it.size + independent.size)
                         if (items.isEmpty()) {
@@ -1082,6 +1201,7 @@ class AppsFragment : Fragment() {
 
     override fun onStop() {
         try {
+            runningHandler.removeCallbacks(runningPoll)
             super.onStop()
             progressToast?.cancel()
             progressToast = null
@@ -1128,6 +1248,7 @@ class AppsFragment : Fragment() {
                     try {
                         CloneSpaceCore.get().stopPackage(info.packageName, userID)
                         toast(getString(R.string.is_stop,info.name))
+                        refreshRunningDots()
                         viewModel.getInstalledApps(userID)
                     } catch (e: Exception) {
                         Log.e(TAG, "Error stopping app: ${e.message}")

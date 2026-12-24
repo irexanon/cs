@@ -10,6 +10,7 @@ import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
 import com.aiyakuaile.clonespace.engine.fake.hook.ScanClass;
+import com.aiyakuaile.clonespace.engine.utils.Slog;
 
 
 @ScanClass(IInputMethodManagerProxy.class)
@@ -22,7 +23,23 @@ public class IInputMethodManagerProxy extends BinderInvocationStub {
 
     @Override
     protected Object getWho() {
-        return BRServiceManager.get().getService(Context.INPUT_METHOD_SERVICE);
+        try {
+            IBinder binder = BRServiceManager.get().getService(Context.INPUT_METHOD_SERVICE);
+            if (binder == null) {
+                return null;
+            }
+            Class<?> stub;
+            try {
+                stub = Class.forName("com.android.internal.inputmethod.IInputMethodManager$Stub");
+            } catch (ClassNotFoundException e) {
+                stub = Class.forName("com.android.internal.view.IInputMethodManager$Stub");
+            }
+            Method asInterface = stub.getMethod("asInterface", IBinder.class);
+            return asInterface.invoke(null, binder);
+        } catch (Throwable t) {
+            Slog.e(TAG, "input method service unavailable, proxy disabled", t);
+            return null;
+        }
     }
 
     @Override

@@ -34,6 +34,7 @@ import java.security.MessageDigest
 import com.aiyakuaile.clonespace.view.lock.LockActivity
 import com.aiyakuaile.clonespace.engine.core.log.CloneLog
 import com.aiyakuaile.clonespace.view.log.LogCapture
+import com.aiyakuaile.clonespace.view.log.ShellLogs
 import kotlin.concurrent.thread
 
 class SettingFragment : PreferenceFragmentCompat() {
@@ -270,9 +271,36 @@ class SettingFragment : PreferenceFragmentCompat() {
         val allPref: Preference = findPreference("log_clear_all_spaces")!!
 
         fun refresh() {
+            val ctx = context?.applicationContext ?: return
             thread {
-                val spaceStats = CloneLog.spaceStats(userId)
-                val allStats = CloneLog.allStats()
+                val hostSpace = CloneLog.spaceStats(userId)
+                val hostAll = CloneLog.allStats()
+                var curSessions = 0
+                var curBytes = 0L
+                var allSessions = 0
+                var allBytes = 0L
+                try {
+                    for (shell in IndependentStore.listAllInstances(ctx)) {
+                        val st = ShellLogs.stats(ctx, shell.packageName, shell.orig)
+                        allSessions += st.sessionCount
+                        allBytes += st.sizeBytes
+                        if (shell.userId == userId) {
+                            curSessions += st.sessionCount
+                            curBytes += st.sizeBytes
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+                val spaceStats = CloneLog.logStats(
+                    hostSpace.sizeBytes + curBytes,
+                    hostSpace.sessionCount + curSessions,
+                    hostSpace.appCount
+                )
+                val allStats = CloneLog.logStats(
+                    hostAll.sizeBytes + allBytes,
+                    hostAll.sessionCount + allSessions,
+                    hostAll.appCount
+                )
                 activity?.runOnUiThread {
                     if (!isAdded) return@runOnUiThread
                     currentPref.summary = getString(
@@ -308,8 +336,29 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun confirmClearLogs(currentSpace: Boolean, userId: Int, onDone: () -> Unit) {
+        val ctx = context?.applicationContext ?: return
         thread {
-            val stats = if (currentSpace) CloneLog.spaceStats(userId) else CloneLog.allStats()
+            // Shell clones keep logs in their own uid's directory;
+            // host-only stats/clear left them untouched.
+            val shells = try {
+                if (currentSpace) IndependentStore.listInstances(ctx, userId)
+                else IndependentStore.listAllInstances(ctx)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val hostStats = if (currentSpace) CloneLog.spaceStats(userId) else CloneLog.allStats()
+            var shellSessions = 0
+            var shellBytes = 0L
+            for (shell in shells) {
+                val st = ShellLogs.stats(ctx, shell.packageName, shell.orig)
+                shellSessions += st.sessionCount
+                shellBytes += st.sizeBytes
+            }
+            val stats = CloneLog.logStats(
+                hostStats.sizeBytes + shellBytes,
+                hostStats.sessionCount + shellSessions,
+                hostStats.appCount
+            )
             activity?.runOnUiThread {
                 if (!isAdded) return@runOnUiThread
                 if (stats.sessionCount == 0 && stats.sizeBytes == 0L) {
@@ -342,6 +391,9 @@ class SettingFragment : PreferenceFragmentCompat() {
                                 CloneLog.clearSpaceLogs(userId)
                             } else {
                                 CloneLog.clearAllLogs()
+                            }
+                            for (shell in shells) {
+                                ShellLogs.clearAll(ctx, shell.packageName, shell.orig)
                             }
                             activity?.runOnUiThread {
                                 if (!isAdded) return@runOnUiThread

@@ -92,8 +92,16 @@ public class ActivityManagerCommonProxy {
                         BActivityThread.getUserId());
                 if (resolveInfo == null) {
                     intent.setPackage(origPackage);
-                    try { com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
-                            "startActivity UNRESOLVED in-space, falling to real AMS: " + intent); } catch (Throwable ignored) {}
+                    try {
+                        String extra = "";
+                        if ("android.content.pm.action.REQUEST_PERMISSIONS".equals(intent.getAction())) {
+                            String[] names = intent.getStringArrayExtra(
+                                    "android.content.pm.extra.REQUEST_PERMISSIONS_NAMES");
+                            extra = " permissions=" + java.util.Arrays.toString(names);
+                        }
+                        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                                "startActivity UNRESOLVED in-space, falling to real AMS: " + intent + extra);
+                    } catch (Throwable ignored) {}
                     Object r = method.invoke(who, args);
                     try { com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
                             "startActivity real AMS result=" + r); } catch (Throwable ignored) {}
@@ -212,6 +220,9 @@ public class ActivityManagerCommonProxy {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
                     "finishAffinity called", new Throwable("finishAffinity stack"));
+            // Mark finished so the server knows this destroy is a
+            // user exit (return to host), not a recreation.
+            CloneSpaceCore.getBActivityManager().onFinishActivity((IBinder) args[0]);
             return method.invoke(who, args);
         }
     }
@@ -222,7 +233,21 @@ public class ActivityManagerCommonProxy {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
                     "finishAndRemoveTask called", new Throwable("finishAndRemoveTask stack"));
+            CloneSpaceCore.getBActivityManager().onFinishActivity((IBinder) args[0]);
             return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("moveActivityTaskToBack")
+    public static class MoveActivityTaskToBack extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            Object result = method.invoke(who, args);
+            if (Boolean.TRUE.equals(result)) {
+                com.aiyakuaile.clonespace.engine.core.system.am.ActivityStack
+                        .bringHostTaskToFront();
+            }
+            return result;
         }
     }
 

@@ -26,6 +26,7 @@
         <activity
             android:name=".ShellActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:label="CloneSpace Shell"
             android:resizeableActivity="true"
             android:documentLaunchMode="never">

@@ -37,6 +37,8 @@ public final class AppPolicyManager {
     private static final Object LOCK = new Object();
     private static Properties sCache = new Properties();
     private static long sLastModified = -1L;
+    private static long sLastLength = -1L;
+    private static long sLastCrc32 = -1L;
 
     private AppPolicyManager() {
     }
@@ -45,24 +47,49 @@ public final class AppPolicyManager {
         return userId + "." + (packageName == null ? "" : packageName) + ".";
     }
 
+    private static long computeCrc32(File file) {
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        byte[] buf = new byte[1024];
+        try (FileInputStream in = new FileInputStream(file)) {
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                crc.update(buf, 0, n);
+            }
+            return crc.getValue();
+        } catch (IOException e) {
+            return -1L;
+        }
+    }
+
     private static Properties readLocked() {
         File file = BEnvironment.getAppPolicyConf();
         if (!file.exists()) {
             if (sLastModified != 0L) {
                 sCache = new Properties();
                 sLastModified = 0L;
+                sLastLength = 0L;
+                sLastCrc32 = -1L;
             }
             return sCache;
         }
         long modified = file.lastModified();
-        if (modified != sLastModified) {
-            Properties fresh = new Properties();
-            try (FileInputStream in = new FileInputStream(file)) {
-                fresh.load(in);
-                sCache = fresh;
-                sLastModified = modified;
-            } catch (IOException e) {
-                Slog.w(TAG, "Failed to read app policies", e);
+        long length = file.length();
+        boolean maybeStale = (modified != sLastModified)
+                || (length != sLastLength)
+                || (Math.abs(System.currentTimeMillis() - modified) < 2000L);
+        if (maybeStale) {
+            long crc = computeCrc32(file);
+            if (modified != sLastModified || length != sLastLength || crc != sLastCrc32) {
+                Properties fresh = new Properties();
+                try (FileInputStream in = new FileInputStream(file)) {
+                    fresh.load(in);
+                    sCache = fresh;
+                    sLastModified = modified;
+                    sLastLength = length;
+                    sLastCrc32 = crc;
+                } catch (IOException e) {
+                    Slog.w(TAG, "Failed to read app policies", e);
+                }
             }
         }
         return sCache;
@@ -91,6 +118,8 @@ public final class AppPolicyManager {
         }
         sCache = props;
         sLastModified = file.lastModified();
+        sLastLength = file.length();
+        sLastCrc32 = computeCrc32(file);
     }
 
     private static boolean getBoolean(int userId, String pkg, String key, boolean def) {

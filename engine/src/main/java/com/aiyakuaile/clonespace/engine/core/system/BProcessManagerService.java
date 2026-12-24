@@ -323,19 +323,24 @@ public class BProcessManagerService implements ISystemService {
 
     public void killAllByPackageName(String packageName) {
         synchronized (mProcessLock) {
+            List<ProcessRecord> toKill = new ArrayList<>();
             synchronized (mPidsSelfLocked) {
-                List<ProcessRecord> tmp = new ArrayList<>(mPidsSelfLocked);
                 int appId = BPackageManagerService.get().getAppId(packageName);
                 for (ProcessRecord processRecord : mPidsSelfLocked) {
                     int appId1 = BUserHandle.getAppId(processRecord.buid);
                     if (appId == appId1) {
-                        mProcessMap.remove(processRecord.buid);
-                        tmp.remove(processRecord);
-                        processRecord.kill();
+                        toKill.add(processRecord);
                     }
                 }
-                mPidsSelfLocked.clear();
-                mPidsSelfLocked.addAll(tmp);
+                for (ProcessRecord processRecord : toKill) {
+                    mProcessMap.remove(processRecord.buid);
+                    mPidsSelfLocked.remove(processRecord);
+                }
+            }
+            for (ProcessRecord processRecord : toKill) {
+                processRecord.kill();
+                removeProc(processRecord);
+                BNotificationManagerService.get().deletePackageNotification(processRecord.getPackageName(), processRecord.userId);
             }
         }
     }
@@ -343,14 +348,20 @@ public class BProcessManagerService implements ISystemService {
     public void killPackageAsUser(String packageName, int userId) {
         synchronized (mProcessLock) {
             int buid = BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));
-            Map<String, ProcessRecord> process = mProcessMap.get(buid);
+            Map<String, ProcessRecord> process = mProcessMap.remove(buid);
             if (process == null)
                 return;
-            for (ProcessRecord value : process.values()) {
-                value.kill();
-                mPidsSelfLocked.remove(value);
+            List<ProcessRecord> toKill = new ArrayList<>(process.values());
+            synchronized (mPidsSelfLocked) {
+                for (ProcessRecord value : toKill) {
+                    mPidsSelfLocked.remove(value);
+                }
             }
-            mProcessMap.remove(buid);
+            for (ProcessRecord value : toKill) {
+                value.kill();
+                removeProc(value);
+                BNotificationManagerService.get().deletePackageNotification(value.getPackageName(), value.userId);
+            }
         }
     }
 

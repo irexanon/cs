@@ -20,6 +20,44 @@ object ShellLogs {
 
     private fun authority(shellPackage: String) = "$shellPackage.clonespace.logs"
 
+    /**
+     * Non-waking shell-alive probe: the hidden
+     * acquireExistingProvider(Uri) only returns a provider this
+     * process already holds a reference to, unlike query() which
+     * would start the shell process just to ask (and then the
+     * answer would always be "running"). It is @hide and absent
+     * from the SDK stub, so reflect it; release the reference
+     * afterwards. Note this reads the host's provider cache, so
+     * a shell the host has not talked to since host start reads
+     * as not running even if it is up in the background.
+     */
+    fun isShellProcessAlive(context: Context, shellPackage: String): Boolean =
+        try {
+            val resolver = context.contentResolver
+            val provider = android.content.ContentResolver::class.java
+                .getMethod("acquireExistingProvider", Uri::class.java)
+                .invoke(
+                    resolver,
+                    Uri.parse("content://${authority(shellPackage)}")
+                )
+            if (provider == null) {
+                false
+            } else {
+                try {
+                    android.content.ContentResolver::class.java.methods
+                        .firstOrNull {
+                            it.name == "releaseProvider" &&
+                                it.parameterTypes.size == 1
+                        }?.invoke(resolver, provider)
+                } catch (e: Exception) {
+                    // Reference leak only; the probe result stands.
+                }
+                true
+            }
+        } catch (e: Exception) {
+            false
+        }
+
     fun available(context: Context, shellPackage: String): Boolean = try {
         context.contentResolver.query(
             Uri.parse("content://${authority(shellPackage)}/sessions/probe"),
@@ -68,6 +106,41 @@ object ShellLogs {
         } catch (e: Exception) {
             ""
         }
+    }
+
+    /** Session count + bytes across this shell's clone/GMS logs. */
+    fun stats(
+        context: Context, shellPackage: String, origPackage: String
+    ): CloneLog.LogStats {
+        val sessions = listSessions(context, shellPackage, origPackage)
+        return CloneLog.logStats(
+            sessions.sumOf { it.sizeBytes }, sessions.size,
+            sessions.map { it.fileName.substringBefore('/') }.distinct().size
+        )
+    }
+
+    /** Wipe every log inside the shell; old shells without the
+     *  clear endpoint fall back to deleting listed sessions. */
+    fun clearAll(
+        context: Context, shellPackage: String, origPackage: String
+    ): Int {
+        try {
+            val cleared = context.contentResolver.delete(
+                Uri.parse("content://${authority(shellPackage)}/clear"),
+                null, null
+            )
+            if (cleared > 0) return cleared
+            // Zero can mean already empty or an old shell whose
+            // provider rejected the path; verify via listing.
+            if (listSessions(context, shellPackage, origPackage).isEmpty()) return 0
+        } catch (e: Exception) {
+            // Old shell: fall through to per-session delete.
+        }
+        var deleted = 0
+        for (session in listSessions(context, shellPackage, origPackage)) {
+            if (deleteSession(context, shellPackage, session.fileName)) deleted++
+        }
+        return deleted
     }
 
     fun deleteSession(

@@ -70,8 +70,53 @@ public class ActivityStack {
         }
     };
 
+    /** Task id of the most recently resumed clone activity, -1 if none. */
+    private int mLastResumedTaskId = -1;
+
     public ActivityStack() {
         mAms = (ActivityManager) CloneSpaceCore.getContext().getSystemService(Context.ACTIVITY_SERVICE);
+    }
+
+    /**
+     * Bring the host's own task to front, or start the host if its
+     * task is gone. Exiting a virtual clone must land back in
+     * CloneSpace, not on the system launcher. No-op inside an
+     * independent shell.
+     */
+    public static void bringHostTaskToFront() {
+        try {
+            String hostPkg = CloneSpaceCore.getHostPkg();
+            if (!"com.aiyakuaile.clonespace".equals(hostPkg)) {
+                return;
+            }
+            Context context = CloneSpaceCore.getContext();
+            ActivityManager ams = (ActivityManager) context
+                    .getSystemService(Context.ACTIVITY_SERVICE);
+            if (ams != null) {
+                for (ActivityManager.AppTask task : ams.getAppTasks()) {
+                    ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                    if (info == null || info.baseIntent == null
+                            || info.baseIntent.getComponent() == null) {
+                        continue;
+                    }
+                    String cls = info.baseIntent.getComponent().getClassName();
+                    if (cls != null && cls.startsWith(hostPkg + ".view.")
+                            && info.topActivity != null && info.numActivities > 0) {
+                        task.moveToFront();
+                        return;
+                    }
+                }
+            }
+            Intent launch = context.getPackageManager()
+                    .getLaunchIntentForPackage(hostPkg);
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                context.startActivity(launch);
+            }
+        } catch (Throwable e) {
+            Log.w(TAG, "bringHostTaskToFront failed", e);
+        }
     }
 
     public boolean containsFlag(Intent intent, int flag) {
@@ -367,14 +412,20 @@ public class ActivityStack {
                         task.finishAndRemoveTask();
                         continue;
                     }
-                    // Zombie card: task record still has a top stub
-                    // activity but the guest process is dead (crash /
-                    // System.exit / killed). moveToFront would show a
-                    // dead card and swallow this launch forever.
-                    ProcessRecord proc = BProcessManagerService.get()
-                            .findProcessRecord(packageName, packageName, userId);
-                    boolean guestAlive = proc != null && proc.bActivityThread != null
-                            && proc.bActivityThread.asBinder().isBinderAlive();
+                    // Any live guest process counts: the main process
+                    // name is not always the package name, and the
+                    // exact-name lookup used to declare a running
+                    // clone dead, remove its live task and relaunch
+                    // it from scratch.
+                    boolean guestAlive = false;
+                    for (ProcessRecord proc : BProcessManagerService.get()
+                            .getPackageProcessAsUser(packageName, userId)) {
+                        if (proc.bActivityThread != null
+                                && proc.bActivityThread.asBinder().isBinderAlive()) {
+                            guestAlive = true;
+                            break;
+                        }
+                    }
                     if (!guestAlive) {
                         task.finishAndRemoveTask();
                         continue;
@@ -618,6 +669,7 @@ public class ActivityStack {
                 return;
             }
             Log.d(TAG, "onActivityResumed : " + activityRecord.component.toString());
+            mLastResumedTaskId = activityRecord.task.id;
             activityRecord.task.removeActivity(activityRecord);
             activityRecord.task.addTopActivity(activityRecord);
         }
@@ -651,12 +703,30 @@ public class ActivityStack {
             if (activityRecord == null) {
                 return;
             }
+            boolean wasFinished = activityRecord.finished;
             activityRecord.finished = true;
             if (activityRecord.info != null) {
                 destroyedPkg = activityRecord.info.packageName;
             }
             Log.d(TAG, "onActivityDestroyed : " + activityRecord.component.toString());
-            activityRecord.task.removeActivity(activityRecord);
+            TaskRecord task = activityRecord.task;
+            task.removeActivity(activityRecord);
+            // User backed out of the clone: its task is now empty and
+            // it was the foreground clone. Return to the host instead
+            // of letting the system drop to the launcher.
+            if (wasFinished && task.needNewTask()
+                    && task.id == mLastResumedTaskId) {
+                mLastResumedTaskId = -1;
+                mHandler.postDelayed(() -> {
+                    synchronized (mTasks) {
+                        if (mLastResumedTaskId == task.id
+                                || !task.needNewTask()) {
+                            return;
+                        }
+                    }
+                    bringHostTaskToFront();
+                }, 300);
+            }
         }
         if (destroyedPkg != null && !AppPolicyManager.isBackgroundRunAllowed(userId, destroyedPkg)) {
             final String pkgToCheck = destroyedPkg;

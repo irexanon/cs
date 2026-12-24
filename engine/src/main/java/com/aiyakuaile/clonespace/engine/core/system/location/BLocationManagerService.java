@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -42,7 +43,7 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
     private static final BLocationManagerService sService = new BLocationManagerService();
     private final SparseArray<HashMap<String, BLocationConfig>> mLocationConfigs = new SparseArray<>();
     private final BLocationConfig mGlobalConfig = new BLocationConfig();
-    private final Map<IBinder, LocationRecord> mLocationListeners = new HashMap<>();
+    private final Map<IBinder, LocationRecord> mLocationListeners = new ConcurrentHashMap<>();
     private final Map<String, MotionState> mMotionStates = new HashMap<>();
     private final java.util.Random mRandom = new java.util.Random();
     private final Executor mThreadPool = Executors.newCachedThreadPool();
@@ -316,17 +317,25 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
         if (listener == null || !listener.pingBinder()) {
             return;
         }
-        if (mLocationListeners.containsKey(listener))
-            return;
-        listener.linkToDeath(new DeathRecipient() {
-            @Override
-            public void binderDied() {
-                listener.unlinkToDeath(this, 0);
-                mLocationListeners.remove(listener);
-            }
-        }, 0);
         LocationRecord record = new LocationRecord(packageName, userId);
-        mLocationListeners.put(listener, record);
+        if (mLocationListeners.putIfAbsent(listener, record) != null) {
+            return;
+        }
+        try {
+            listener.linkToDeath(new DeathRecipient() {
+                @Override
+                public void binderDied() {
+                    try {
+                        listener.unlinkToDeath(this, 0);
+                    } catch (Throwable ignored) {
+                    }
+                    mLocationListeners.remove(listener);
+                }
+            }, 0);
+        } catch (RemoteException e) {
+            mLocationListeners.remove(listener);
+            throw e;
+        }
         addTask(listener);
     }
 

@@ -62,7 +62,7 @@ public class TaskDescriptionCompat {
         if (desktopName != null && !desktopName.isEmpty()) {
             return desktopName;
         }
-        if (label == null) {
+        if (label == null || label.length() == 0) {
             String guestLabel = getGuestLabel();
             return guestLabel != null ? guestLabel : "";
         }

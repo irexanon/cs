@@ -358,6 +358,12 @@ public class PackageManagerCompat {
         ai.splitSourceDirs = p.splitCodePaths;
         ai.splitPublicSourceDirs = p.splitCodePaths;
         ai.uid = p.mExtras.appId;
+        // Archive-parsed ApplicationInfo never carries FLAG_SYSTEM /
+        // FLAG_UPDATED_SYSTEM_APP (the real PM sets those for /system
+        // apps). Virtual GMS/vending/gsf therefore did not look like
+        // system apps to availability checks. Inherit those two bits
+        // from the host's real package when present (cached).
+        ai.flags |= hostSystemFlags(ai.packageName);
         // GoogleApiAvailability returns SERVICE_DISABLED when GMS looks disabled.
         if (com.aiyakuaile.clonespace.engine.core.GmsCore.isGoogleAppOrService(p.packageName)) {
             ai.enabled = true;
@@ -387,6 +393,28 @@ public class PackageManagerCompat {
         }
         fixJar(ai);
         return ai;
+    }
+
+    private static final java.util.Map<String, Integer> HOST_SYSTEM_FLAGS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static int hostSystemFlags(String packageName) {
+        if (packageName == null) return 0;
+        Integer cached = HOST_SYSTEM_FLAGS.get(packageName);
+        if (cached != null) return cached;
+        int result = 0;
+        try {
+            ApplicationInfo host = CloneSpaceCore.getPackageManager()
+                    .getApplicationInfo(packageName, 0);
+            if (host != null) {
+                result = host.flags & (ApplicationInfo.FLAG_SYSTEM
+                        | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP);
+            }
+        } catch (Throwable ignored) {
+            // Not installed on host (APK-file clone): no system bits.
+        }
+        HOST_SYSTEM_FLAGS.put(packageName, result);
+        return result;
     }
 
     private static boolean checkUseInstalledOrHidden(int flags, BPackageUserState state,

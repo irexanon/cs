@@ -207,10 +207,16 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
                 launchActivityItemContext._set_mInfo(activityInfo);
             } else if (BuildCompat.isS()) {
                 Object record = BRActivityThread.get(CloneSpaceCore.mainThread()).getLaunchingActivity(token);
-                ActivityThreadActivityClientRecordContext clientRecordContext = BRActivityThreadActivityClientRecord.get(record);
-                clientRecordContext._set_intent(stubRecord.mTarget);
-                clientRecordContext._set_activityInfo(activityInfo);
-                clientRecordContext._set_packageInfo(BActivityThread.currentActivityThread().getPackageInfo());
+                if (record != null) {
+                    ActivityThreadActivityClientRecordContext clientRecordContext = BRActivityThreadActivityClientRecord.get(record);
+                    clientRecordContext._set_intent(stubRecord.mTarget);
+                    clientRecordContext._set_activityInfo(activityInfo);
+                    clientRecordContext._set_packageInfo(BActivityThread.currentActivityThread().getPackageInfo());
+                } else {
+                    LaunchActivityItemContext launchActivityItemContext = BRLaunchActivityItem.get(r);
+                    launchActivityItemContext._set_mIntent(stubRecord.mTarget);
+                    launchActivityItemContext._set_mInfo(activityInfo);
+                }
 
                 checkActivityClient();
             } else if (BuildCompat.isPie()) {
@@ -232,7 +238,8 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
             assert appPackageName != null;
 
             ServiceInfo serviceInfo = BRActivityThreadCreateServiceData.get(data).info();
-            if (!serviceInfo.name.equals(ProxyManifest.getProxyService(BActivityThread.getAppPid()))
+            if (serviceInfo != null && serviceInfo.name != null
+                    && !serviceInfo.name.equals(ProxyManifest.getProxyService(BActivityThread.getAppPid()))
                     && !serviceInfo.name.equals(ProxyManifest.getProxyJobService(BActivityThread.getAppPid()))) {
                 Slog.d(TAG, "handleCreateService: " + data);
                 Intent intent = new Intent();

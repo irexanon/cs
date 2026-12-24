@@ -12,7 +12,6 @@
 #include <Hook/FileSystemHook.h>
 #include <Hook/BinderHook.h>
 #include <Hook/DexFileHook.h>
-#include <Hook/RuntimeHook.h>
 #include "Utils/HexDump.h"
 #include "Utils/VirtualSpoof.h"
 #include "hidden_api.h"
@@ -89,7 +88,13 @@ void hideXposed(JNIEnv *env, jclass clazz) {
 void init(JNIEnv *env, jobject clazz, jint api_level) {
     ALOGD("NativeCore init.");
     VMEnv.api_level = api_level;
-    VMEnv.NativeCoreClass = (jclass) env->NewGlobalRef(env->FindClass(VMCORE_CLASS));
+    jclass localClass = env->FindClass(VMCORE_CLASS);
+    if (localClass == nullptr) {
+        ALOGE("NativeCore: Failed to find class %s", VMCORE_CLASS);
+        return;
+    }
+    VMEnv.NativeCoreClass = (jclass) env->NewGlobalRef(localClass);
+    env->DeleteLocalRef(localClass);
     VMEnv.getCallingUidId = env->GetStaticMethodID(VMEnv.NativeCoreClass, "getCallingUid", "(I)I");
     VMEnv.redirectPathString = env->GetStaticMethodID(VMEnv.NativeCoreClass, "redirectPath",
                                                       "(Ljava/lang/String;)Ljava/lang/String;");

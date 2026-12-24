@@ -54,6 +54,20 @@
                 android:textSize="9sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
+
+        <!-- Green dot at the icon's bottom-end corner while this
+             clone's process is alive in the background. Bound by
+             AppsAdapter, refreshed by AppsFragment polling. -->
+        <View
+                android:id="@+id/runningDot"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="2dp"
+                android:layout_marginBottom="2dp"
+                android:background="@drawable/bg_running_dot"
+                android:contentDescription="@string/running"
+                android:visibility="gone" />
     </FrameLayout>
 
     <TextView

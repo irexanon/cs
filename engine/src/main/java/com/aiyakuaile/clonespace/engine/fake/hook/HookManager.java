@@ -60,8 +60,7 @@ import com.aiyakuaile.clonespace.engine.fake.service.LevelDbProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.DeviceIdProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.AuthenticationProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.AndroidIdProxy;
-import com.aiyakuaile.clonespace.engine.fake.service.AudioPermissionProxy;
-import com.aiyakuaile.clonespace.engine.fake.service.NetworkPermissionCompat;
+import com.aiyakuaile.clonespace.engine.fake.service.IClipboardProxy;
 
 import com.aiyakuaile.clonespace.engine.fake.service.INetworkManagementServiceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.INotificationManagerProxy;
@@ -91,7 +90,6 @@ import com.aiyakuaile.clonespace.engine.utils.Slog;
 import com.aiyakuaile.clonespace.engine.utils.compat.BuildCompat;
 import com.aiyakuaile.clonespace.engine.fake.service.ISettingsProviderProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.FeatureFlagUtilsProxy;
-import com.aiyakuaile.clonespace.engine.fake.service.WorkManagerProxy;
 
 
 
@@ -122,6 +120,11 @@ public class HookManager {
             addInjector(new IAppOpsManagerProxy());
             addInjector(new INotificationManagerProxy());
             addInjector(new IAlarmManagerProxy());
+            try {
+                addInjector(new IClipboardProxy());
+            } catch (Throwable t) {
+                Slog.e(TAG, "IClipboardProxy unavailable, skipping", t);
+            }
             addInjector(new IAppWidgetManagerProxy());
             addInjector(new ContentServiceStub());
             addInjector(new IWindowManagerProxy());
@@ -150,7 +153,9 @@ public class HookManager {
             addInjector(new DeviceIdProxy());
             addInjector(new AuthenticationProxy());
             addInjector(new AndroidIdProxy());
-            addInjector(new AudioPermissionProxy());
+            // AudioPermissionProxy removed: it proxied the same "audio"
+            // service as IAudioServiceProxy with duplicate mic-mute hooks.
+            // IAudioServiceProxy alone covers the same behavior deterministically.
             addInjector(new ILocationManagerProxy());
             addInjector(new IStorageManagerProxy());
             addInjector(new ILauncherAppsProxy());

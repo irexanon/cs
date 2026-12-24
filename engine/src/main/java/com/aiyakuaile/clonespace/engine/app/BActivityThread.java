@@ -328,7 +328,6 @@ public class BActivityThread extends IBActivityThread.Stub {
             final ConditionVariable conditionVariable = new ConditionVariable();
             CloneSpaceCore.get().getHandler().post(() -> {
                 try {
-                    Object bindData = createBindApplicationData(packageName, processName);
                     handleBindApplication(packageName, processName);
                 } finally {
                     // Never leave the calling thread blocked forever if
@@ -339,34 +338,7 @@ public class BActivityThread extends IBActivityThread.Stub {
             });
             conditionVariable.block();
         } else {
-            
-            Object bindData = createBindApplicationData(packageName, processName);
             handleBindApplication(packageName, processName);
-        }
-    }
-    
-    
-    private Object createBindApplicationData(String packageName, String processName) {
-        try {
-            
-            PackageInfo packageInfo = CloneSpaceCore.getBPackageManager().getPackageInfo(packageName, PackageManager.GET_PROVIDERS, getUserId());
-            ApplicationInfo applicationInfo = packageInfo.applicationInfo;
-            
-            
-            
-            return new Object() {
-                public ApplicationInfo getInfo() { return applicationInfo; }
-                public List<ProviderInfo> getProviders() { 
-                    return packageInfo.providers != null ? Arrays.asList(packageInfo.providers) : new ArrayList<>();
-                }
-            };
-        } catch (Exception e) {
-            Slog.e(TAG, "Error creating bind application data", e);
-            
-            return new Object() {
-                public ApplicationInfo getInfo() { return null; }
-                public List<ProviderInfo> getProviders() { return new ArrayList<>(); }
-            };
         }
     }
 
@@ -408,8 +380,26 @@ public class BActivityThread extends IBActivityThread.Stub {
         } catch (Throwable ignored) {
         }
 
-        PackageInfo packageInfo = CloneSpaceCore.getBPackageManager().getPackageInfo(packageName, PackageManager.GET_PROVIDERS, BActivityThread.getUserId());
+        PackageInfo packageInfo = CloneSpaceCore.getBPackageManager().getPackageInfo(
+                packageName,
+                PackageManager.GET_PROVIDERS | PackageManager.GET_META_DATA,
+                BActivityThread.getUserId());
         ApplicationInfo applicationInfo = packageInfo.applicationInfo;
+        // LoadedApk's ApplicationInfo is what Context.getApplicationInfo()
+        // returns. GET_PROVIDERS does not carry meta-data, so the guest
+        // saw metaData == null there (e.g. no com.google.android.gms.version
+        // for GoogleApiAvailability-style checks that read it from the
+        // context instead of querying PM with GET_META_DATA).
+        if (applicationInfo != null && applicationInfo.metaData == null) {
+            try {
+                ApplicationInfo withMeta = CloneSpaceCore.getBPackageManager()
+                        .getApplicationInfo(packageName, PackageManager.GET_META_DATA, BActivityThread.getUserId());
+                if (withMeta != null) {
+                    applicationInfo.metaData = withMeta.metaData;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         if (packageInfo.providers == null) {
             packageInfo.providers = new ProviderInfo[]{};
         }
@@ -1218,6 +1208,8 @@ public class BActivityThread extends IBActivityThread.Stub {
         for (String auth : split) {
             ContentProviderClient contentProviderClient = CloneSpaceCore.getContext()
                     .getContentResolver().acquireContentProviderClient(auth);
+            if (contentProviderClient == null)
+                continue;
             IInterface iInterface = BRContentProviderClient.get(contentProviderClient).mContentProvider();
             if (iInterface == null)
                 continue;

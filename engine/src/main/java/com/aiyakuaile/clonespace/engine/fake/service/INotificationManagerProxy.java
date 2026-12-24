@@ -110,7 +110,10 @@ public class INotificationManagerProxy extends BinderInvocationStub {
         }
 
         public int getTagIndex() {
-            return 2;
+            if (BuildCompat.isR()) {
+                return 2;
+            }
+            return 1;
         }
 
         public int getIdIndex() {

@@ -262,7 +262,34 @@ class AppsAdapter(
                 badge.setBackgroundResource(R.drawable.bg_badge_shell)
             }
         }
+
+        /** Identity of one home entry for running-state tracking:
+         *  a virtual clone by package, a shell by package + instance
+         *  (one space may hold several shells of the same app). */
+        fun runningKey(item: AppInfo): String =
+            if (item.isIndependentInstall) {
+                "shell:${item.packageName}:${item.independentInstance}"
+            } else {
+                "virtual:${item.packageName}"
+            }
     }
+
+    // Entries whose clone process is currently alive, keyed by
+    // runningKey. AppsFragment refreshes this by polling; binding
+    // reads it so recycled/scrolled entries keep the right dot.
+    @Volatile
+    private var runningKeys: Set<String> = emptySet()
+
+    /** Returns true when the running set actually changed. */
+    fun setRunningKeys(keys: Set<String>): Boolean {
+        if (keys == runningKeys) return false
+        runningKeys = keys
+        return true
+    }
+
+    fun isRunning(item: AppInfo): Boolean =
+        item.packageName != GMS_GROUP_PACKAGE &&
+            runningKey(item) in runningKeys
 
     override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
         return try {
@@ -270,11 +297,11 @@ class AppsAdapter(
             if (item is AppInfo && item.packageName == GMS_GROUP_PACKAGE) {
                 view.tag = GMS_TAG
             }
-            AppsVH(view, userId, onMoreClick, onOpenClick)
+            AppsVH(view, userId, onMoreClick, onOpenClick) { isRunning(it) }
         } catch (e: Exception) {
             Log.e(TAG, "Error creating ViewHolder: ${e.message}")
 
-            FallbackAppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick, onOpenClick)
+            FallbackAppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick, onOpenClick) { isRunning(it) }
         }
     }
 
@@ -282,7 +309,8 @@ class AppsAdapter(
         itemView: View,
         private val userId: Int,
         private val onMoreClick: ((AppInfo) -> Unit)?,
-        private val onOpenClick: ((AppInfo) -> Unit)?
+        private val onOpenClick: ((AppInfo) -> Unit)?,
+        private val isRunning: (AppInfo) -> Boolean
     ) : RVHolder<AppInfo>(itemView) {
         val binding = ItemAppBinding.bind(itemView)
         private var currentIcon: Drawable? = null
@@ -314,6 +342,8 @@ class AppsAdapter(
 
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindModeBadge(binding.independentBadge, userId, item)
+                binding.runningDot.visibility =
+                    if (isRunning(item)) View.VISIBLE else View.GONE
 
                 if (item.packageName == GMS_GROUP_PACKAGE) {
                     // Group tile: GMS glyph; tapping opens the services
@@ -356,6 +386,7 @@ class AppsAdapter(
                 bindUniformIcon(binding.icon, null)
                 binding.name.text = binding.root.context.getString(R.string.unknown_app)
                 binding.independentBadge.visibility = View.GONE
+                binding.runningDot.visibility = View.GONE
             } catch (e: Exception) {
                 Log.e(TAG, "Error setting safe defaults: ${e.message}")
             }
@@ -367,7 +398,8 @@ class AppsAdapter(
         itemView: View,
         private val userId: Int,
         private val onMoreClick: ((AppInfo) -> Unit)?,
-        private val onOpenClick: ((AppInfo) -> Unit)?
+        private val onOpenClick: ((AppInfo) -> Unit)?,
+        private val isRunning: (AppInfo) -> Boolean
     ) : RVHolder<AppInfo>(itemView) {
         val binding = ItemAppBinding.bind(itemView)
 
@@ -381,6 +413,8 @@ class AppsAdapter(
                 bindUniformIcon(binding.icon, null)
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindModeBadge(binding.independentBadge, userId, item)
+                binding.runningDot.visibility =
+                    if (isRunning(item)) View.VISIBLE else View.GONE
                 if (item.packageName == GMS_GROUP_PACKAGE) {
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {

@@ -60,8 +60,10 @@ public class IAccountManagerProxy extends BinderInvocationStub {
         Slog.d(TAG, "call " + method.getName());
         Object r = super.invoke(proxy, method, args);
         if (method.getName().startsWith("getAccounts") || method.getName().equals("getAuthenticatorTypes") || method.getName().startsWith("addAccount") || method.getName().equals("getAuthToken")) {
-            int n = r != null && r.getClass().isArray() ? java.lang.reflect.Array.getLength(r) : -1;
-            try { CloneLog.breadcrumb("account " + method.getName() + " -> count=" + n); } catch (Throwable ignored) {}
+            String detail = r != null && r.getClass().isArray()
+                    ? "count=" + java.lang.reflect.Array.getLength(r)
+                    : "result=" + r;
+            try { CloneLog.breadcrumb("account " + method.getName() + " -> " + detail); } catch (Throwable ignored) {}
         }
         return guardReturn(method, r, "IAccountManagerProxy.invoke");
     }
