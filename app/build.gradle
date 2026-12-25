@@ -5,11 +5,11 @@ plugins {
 
 android {
 
-    namespace 'com.aiyakuaile.clonespace'
+    namespace 'com.silospace.app'
     compileSdk rootProject.ext.compileSdkVersion
     ndkVersion = "29.0.13846066"
     defaultConfig {
-        applicationId "com.aiyakuaile.clonespace"
+        applicationId "com.silospace.app"
         minSdk rootProject.ext.minSdk
         targetSdk rootProject.ext.targetSdkVersion
         versionCode rootProject.ext.versionCode
@@ -70,7 +70,7 @@ android {
     }
     applicationVariants.configureEach { variant ->
         variant.outputs.configureEach { output ->
-            output.outputFileName = "CloneSpace_${variant.versionName}_${output.baseName}.apk"
+            output.outputFileName = "SiloSpace_${variant.versionName}_${output.baseName}.apk"
         }
     }
 }

@@ -47,7 +47,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical|start"
                     android:layout_marginStart="20dp"
-                    android:layout_marginEnd="66dp"
+                    android:layout_marginEnd="114dp"
                     android:orientation="vertical">
 
                 <TextView
@@ -88,6 +88,30 @@
                         tools:text="6 clones created" />
             </LinearLayout>
 
+            <!-- 48dp touch target around the 38dp cream search circle -->
+            <FrameLayout
+                    android:id="@+id/btnSearch"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="56dp"
+                    android:clickable="true"
+                    android:contentDescription="@string/search_hint"
+                    android:focusable="true">
+
+                <ImageView
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_header_icon_button"
+                        android:contentDescription="@null"
+                        android:elevation="2dp"
+                        android:padding="9dp"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/brand_indigo" />
+            </FrameLayout>
+
             <!-- 48dp touch target around the 38dp cream settings circle -->
             <FrameLayout
                     android:id="@+id/btnSettings"
@@ -112,6 +136,63 @@
                         app:tint="@color/brand_indigo" />
             </FrameLayout>
         </FrameLayout>
+
+        <!-- Collapsible cream pill search bar -->
+        <LinearLayout
+                android:id="@+id/searchBarCard"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_search"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="2dp"
+                android:visibility="gone">
+
+            <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/brand_indigo" />
+
+            <EditText
+                    android:id="@+id/inputSearch"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/search_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="6dp"
+                    android:singleLine="true"
+                    android:textColor="@color/primary_text"
+                    android:textColorHint="@color/secondary_text"
+                    android:textSize="14.5sp" />
+
+            <FrameLayout
+                    android:id="@+id/btnCloseSearch"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:clickable="true"
+                    android:contentDescription="@string/search_close"
+                    android:focusable="true">
+
+                <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_clear_data"
+                        app:tint="@color/secondary_text" />
+            </FrameLayout>
+        </LinearLayout>
 
         <!-- Space tabs row + fixed add-space button -->
         <LinearLayout

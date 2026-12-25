@@ -426,6 +426,73 @@
                             android:contentDescription="@null"
                             android:src="@drawable/ic_set_chevron" />
                 </LinearLayout>
+
+                <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="64dp"
+                        android:background="@color/card_stroke" />
+
+                <LinearLayout
+                        android:id="@+id/actionPermissions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="62dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp">
+
+                    <FrameLayout
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_set_icon_violet">
+
+                        <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/action_app_permissions"
+                                android:src="@drawable/ic_set_shield"
+                                app:tint="@color/brand_violet" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                        <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/action_app_permissions"
+                                android:textColor="@color/primary_text"
+                                android:textSize="14.5sp"
+                                android:textStyle="bold" />
+
+                        <TextView
+                                android:id="@+id/permissionsBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                android:textColor="@color/secondary_text"
+                                android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_set_chevron" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Group: Tools (Customize, Shortcut, Logs) -->

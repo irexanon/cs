@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CloneSpace</string>
+    <string name="app_name">SiloSpace</string>
     <string name="choose">Choose APK file</string>
     <string name="choose_app">Choose app</string>
     <string name="installed_app">Installed apps</string>
@@ -37,7 +37,7 @@
     <string name="app_shortcut">Create shortcut</string>
     <string name="shortcut_name">Shortcut name</string>
     <string name="try_add_shortcut">Shortcut requested</string>
-    <string name="add_shortcut_fail_msg">If no shortcut appeared on your home screen, go to system Settings → Apps → CloneSpace → Permissions and allow \"Create desktop shortcut\", then try again.</string>
+    <string name="add_shortcut_fail_msg">If no shortcut appeared on your home screen, go to system Settings → Apps → SiloSpace → Permissions and allow \"Create desktop shortcut\", then try again.</string>
     <string name="install_success">Installed</string>
     <string name="install_fail">Install failed: %s</string>
     <string name="install_fail_no_msg">Install failed</string>
@@ -105,7 +105,7 @@
     <string name="independent_update_action">Update independent clone</string>
     <string name="independent_update_action_versions">Update independent clone (%1$s → %2$s)</string>
     <string name="independent_update_title">Update independent clone</string>
-    <string name="independent_update_message">CloneSpace engine is now %3$s; this shell clone is still %2$s. Regenerate and install over it? The clone keeps its data; the system installer will ask you to confirm.</string>
+    <string name="independent_update_message">SiloSpace engine is now %3$s; this shell clone is still %2$s. Regenerate and install over it? The clone keeps its data; the system installer will ask you to confirm.</string>
     <string name="independent_update_done">Independent clone updated</string>
     <string name="independent_update_none">This independent clone is already up to date</string>
     <string name="setting_group_independent">Independent install</string>
@@ -138,7 +138,7 @@
     <string name="running">Running</string>
     <string name="unknown_app">Unknown app</string>
     <string name="storage_permission_title">Storage permission required</string>
-    <string name="storage_permission_message">CloneSpace needs \"All files access\" to run cloned apps properly. Without it, some apps may not work.\n\nPlease grant it on the next screen.</string>
+    <string name="storage_permission_message">SiloSpace needs \"All files access\" to run cloned apps properly. Without it, some apps may not work.\n\nPlease grant it on the next screen.</string>
     <string name="grant_permission">Grant permission</string>
     <string name="later">Later</string>
     <string name="error">Error</string>
@@ -159,7 +159,7 @@
     <string name="app_lock_biometric_unavailable">No biometric credential enrolled on this device</string>
     <string name="app_lock_change">Change PIN</string>
     <string name="app_lock_change_summary">Set a new PIN for the app lock</string>
-    <string name="app_lock_unlock_title">CloneSpace is locked</string>
+    <string name="app_lock_unlock_title">SiloSpace is locked</string>
     <string name="app_lock_verify_title">Verify PIN</string>
     <string name="app_lock_enter_pin">Enter your PIN</string>
     <string name="app_lock_set_title">Set a PIN</string>
@@ -171,8 +171,8 @@
     <string name="app_lock_wrong_pin">Wrong PIN, try again</string>
     <string name="app_lock_pin_mismatch">PINs do not match, start again</string>
     <string name="app_lock_lockout">Too many attempts, try again in %d seconds</string>
-    <string name="app_lock_forgot">Forgot your PIN? There is no way to recover it. Clearing CloneSpace app data resets the lock, but all clone spaces and their data will be deleted.</string>
-    <string name="app_lock_biometric_title">Unlock CloneSpace</string>
+    <string name="app_lock_forgot">Forgot your PIN? There is no way to recover it. Clearing SiloSpace app data resets the lock, but all clone spaces and their data will be deleted.</string>
+    <string name="app_lock_biometric_title">Unlock SiloSpace</string>
     <string name="app_lock_biometric_subtitle">Verify your identity</string>
     <string name="app_lock_use_pin">Use PIN</string>
     <string name="about">About</string>
@@ -180,7 +180,7 @@
     <string name="check_update">Check for updates</string>
     <string name="check_update_summary">Get notified when a new version is available</string>
     <string name="update_available">New version %s available</string>
-    <string name="update_no_notes">A newer version of CloneSpace is available.</string>
+    <string name="update_no_notes">A newer version of SiloSpace is available.</string>
     <string name="update_now">Update now</string>
     <string name="update_later">Later</string>
     <string name="update_ignore">Ignore this version</string>
@@ -189,7 +189,7 @@
     <string name="update_downloading">Downloading version %s</string>
     <string name="update_download_failed">Download failed, please try again later</string>
     <string name="update_install_permission_title">Install permission needed</string>
-    <string name="update_install_permission_message">Allow CloneSpace to install apps so it can install the update, then check for updates again.</string>
+    <string name="update_install_permission_message">Allow SiloSpace to install apps so it can install the update, then check for updates again.</string>
     <string name="update_go_settings">Go to settings</string>
     <string name="setting_group_current_space">Current space</string>
     <string name="setting_group_security">Security</string>
@@ -428,4 +428,51 @@
     <string name="group_privacy">Privacy</string>
     <string name="group_tools">Tools</string>
     <string name="group_policies">Preferences</string>
+
+    <!-- Home Search -->
+    <string name="search_close">Close search</string>
+
+    <!-- Floating Quick Switcher -->
+    <string name="floating_switcher_title">Floating quick switcher</string>
+    <string name="floating_switcher_summary">Show a floating bubble to switch between running clones</string>
+    <string name="floating_switcher_permission_title">Display over other apps</string>
+    <string name="floating_switcher_permission_message">SiloSpace needs permission to display over other apps so the floating quick switcher bubble stays accessible inside cloned apps.</string>
+    <string name="floating_switcher_notif_channel">Quick Switcher</string>
+    <string name="floating_switcher_notif_title">SiloSpace Quick Switcher</string>
+    <string name="floating_switcher_notif_text">Tap to open SiloSpace or switch active clones</string>
+    <string name="floating_switcher_panel_title">Quick Switcher</string>
+    <string name="floating_switcher_home">SiloSpace Home</string>
+    <string name="floating_switcher_empty">No clones installed yet</string>
+    <string name="floating_switcher_stop">Hide bubble</string>
+    <string name="floating_switcher_toggle_desc">Quick clone switcher</string>
+
+    <!-- Extended Device Profile Fields -->
+    <string name="device_field_bluetooth_mac">Bluetooth MAC</string>
+    <string name="device_field_wifi_ssid">Wi-Fi SSID</string>
+    <string name="device_field_phone_number">Phone number</string>
+    <string name="device_field_sim_country_iso">SIM country ISO</string>
+    <string name="device_field_gaid">Google Advertising ID (GAID)</string>
+    <string name="device_field_oaid">OAID</string>
+
+    <!-- Virtual Runtime Permissions -->
+    <string name="action_app_permissions">App permissions</string>
+    <string name="app_permissions_title">%s permissions</string>
+    <string name="app_permissions_badge_all">All %d allowed</string>
+    <string name="app_permissions_badge_partial">%1$d / %2$d allowed · %3$d blocked</string>
+    <string name="app_permissions_badge_none">No runtime permissions</string>
+    <string name="app_permissions_empty">This app does not request any runtime dangerous permissions.</string>
+    <string name="app_permissions_reset">Reset all</string>
+    <string name="app_permissions_reset_done">All permissions restored for %s</string>
+    <string name="app_permissions_hint">Changes apply immediately inside this clone. Restart the clone if an active session caches old permissions.</string>
+    <string name="perm_group_camera">Camera</string>
+    <string name="perm_group_microphone">Microphone</string>
+    <string name="perm_group_location">Location</string>
+    <string name="perm_group_storage">Storage &amp; Media</string>
+    <string name="perm_group_notifications">Notifications</string>
+    <string name="perm_group_contacts">Contacts</string>
+    <string name="perm_group_phone">Phone &amp; Call Log</string>
+    <string name="perm_group_sms">SMS</string>
+    <string name="perm_group_nearby">Nearby &amp; Bluetooth</string>
+    <string name="perm_group_sensors">Body Sensors &amp; Activity</string>
+    <string name="perm_group_calendar">Calendar</string>
 </resources>

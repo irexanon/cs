@@ -20,8 +20,8 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
--keep class com.aiyakuaile.clonespace.engine.** {*; }
--keep class com.aiyakuaile.clonespace.engine.jnihook.** {*; }
+-keep class com.silospace.engine.** {*; }
+-keep class com.silospace.engine.jnihook.** {*; }
 -keep class black.** {*; }
 -keep class mirror.** {*; }
 -keep class android.** {*; }

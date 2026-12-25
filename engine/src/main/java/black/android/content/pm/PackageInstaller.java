@@ -3,9 +3,9 @@ package black.android.content.pm;
 import android.graphics.Bitmap;
 import android.net.Uri;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BField;
 
 @BClassName("mirror.android.content.pm.PackageInstaller")
 public interface PackageInstaller {

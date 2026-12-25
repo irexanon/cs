@@ -3,11 +3,11 @@ package black.android.content;
 import android.os.Bundle;
 import android.os.IBinder;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
-import com.aiyakuaile.clonespace.reflection.annotation.BParamClassName;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BParamClassName;
 
 @BClassName("android.content.BroadcastReceiver")
 public interface BroadcastReceiver {

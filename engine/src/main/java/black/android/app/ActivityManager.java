@@ -1,8 +1,8 @@
 package black.android.app;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BStaticField;
 
 @BClassName("android.app.ActivityManager")
 public interface ActivityManager {

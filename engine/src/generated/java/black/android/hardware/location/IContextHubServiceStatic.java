@@ -1,6 +1,6 @@
 package black.android.hardware.location;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("android.hardware.location.IContextHubService")
 public interface IContextHubServiceStatic {

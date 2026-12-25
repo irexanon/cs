@@ -18,7 +18,7 @@
         android:name=".ShellApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="CloneSpace Shell"
+        android:label="SiloSpace Shell"
         android:supportsRtl="true"
         android:theme="@style/ShellTheme"
         android:enableOnBackInvokedCallback="true"
@@ -27,7 +27,7 @@
             android:name=".ShellActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:label="CloneSpace Shell"
+            android:label="SiloSpace Shell"
             android:resizeableActivity="true"
             android:documentLaunchMode="never">
             <intent-filter>

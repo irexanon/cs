@@ -118,6 +118,15 @@
                 app:summary="@string/disable_flag_secure_summary"
                 app:title="@string/disable_flag_secure" />
 
+        <SwitchPreferenceCompat
+                app:icon="@drawable/ic_layers"
+                android:persistent="false"
+                app:key="floating_switcher_enable"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
+                app:summary="@string/floating_switcher_summary"
+                app:title="@string/floating_switcher_title" />
+
     </PreferenceCategory>
 
 

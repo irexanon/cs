@@ -1,14 +1,14 @@
 <resources>
     <string name="clone_space_service_name">:engine</string>
     <string name="app_icon">default icon</string>
-    <string name="daemon_notification_title">CloneSpace</string>
+    <string name="daemon_notification_title">SiloSpace</string>
     <string name="daemon_notification_text">Keep-alive service running, clones stay in the background</string>
     <string name="daemon_channel_name">Keep-alive service</string>
     <string name="daemon_channel_description">Keeps clone spaces running in the background</string>
-    <string name="app_channel_name">CloneSpace notifications</string>
-    <string name="core_channel_name">CloneSpace</string>
-    <string name="main_channel_name">CloneSpace</string>
-    <string name="main_channel_description">CloneSpace notifications</string>
-    <string name="background_channel_name">CloneSpace background</string>
+    <string name="app_channel_name">SiloSpace notifications</string>
+    <string name="core_channel_name">SiloSpace</string>
+    <string name="main_channel_name">SiloSpace</string>
+    <string name="main_channel_description">SiloSpace notifications</string>
+    <string name="background_channel_name">SiloSpace background</string>
     <string name="background_channel_description">Background service notifications</string>
 </resources>

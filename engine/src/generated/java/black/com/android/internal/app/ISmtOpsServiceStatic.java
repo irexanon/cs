@@ -1,6 +1,6 @@
 package black.com.android.internal.app;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("com.android.internal.app.ISmtOpsService")
 public interface ISmtOpsServiceStatic {

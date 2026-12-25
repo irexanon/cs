@@ -304,4 +304,23 @@
     <string name="policy_hide_vpn">隐藏 VPN 检测</string>
     <string name="policy_hide_vpn_on">已为 %s 开启隐藏 VPN</string>
     <string name="policy_hide_vpn_off">已为 %s 关闭隐藏 VPN</string>
+    <string name="search_close">关闭搜索</string>
+    <string name="floating_switcher_title">悬浮快切</string>
+    <string name="floating_switcher_summary">显示悬浮球以在运行中的分身间快速切换</string>
+    <string name="floating_switcher_permission_title">需要悬浮窗权限</string>
+    <string name="floating_switcher_permission_message">分身空间需要「显示在其他应用上层」权限，才能在分身内部保留快速切换悬浮球。</string>
+    <string name="floating_switcher_notif_channel">悬浮快切</string>
+    <string name="floating_switcher_notif_title">分身空间悬浮快切</string>
+    <string name="floating_switcher_notif_text">点击返回分身空间或切换运行中的分身</string>
+    <string name="floating_switcher_panel_title">快速切换</string>
+    <string name="floating_switcher_home">分身空间主页</string>
+    <string name="floating_switcher_empty">暂未安装分身应用</string>
+    <string name="floating_switcher_stop">隐藏悬浮球</string>
+    <string name="floating_switcher_toggle_desc">分身快速切换</string>
+    <string name="device_field_bluetooth_mac">蓝牙 MAC</string>
+    <string name="device_field_wifi_ssid">Wi-Fi SSID</string>
+    <string name="device_field_phone_number">手机号码</string>
+    <string name="device_field_sim_country_iso">SIM 国家代码</string>
+    <string name="device_field_gaid">Google 广告 ID (GAID)</string>
+    <string name="device_field_oaid">OAID</string>
 </resources>

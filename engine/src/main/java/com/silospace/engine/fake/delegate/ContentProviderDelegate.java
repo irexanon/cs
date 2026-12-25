@@ -1,0 +1,120 @@
+package com.silospace.engine.fake.delegate;
+
+import android.net.Uri;
+import android.os.Build;
+import android.os.IInterface;
+import android.util.ArrayMap;
+
+import java.lang.reflect.Proxy;
+import java.util.HashSet;
+import java.util.Set;
+
+import black.android.app.BRActivityThread;
+import black.android.app.BRActivityThreadProviderClientRecordP;
+import black.android.app.BRIActivityManagerContentProviderHolder;
+import black.android.content.BRContentProviderHolderOreo;
+import black.android.providers.BRSettingsContentProviderHolder;
+import black.android.providers.BRSettingsGlobal;
+import black.android.providers.BRSettingsNameValueCache;
+import black.android.providers.BRSettingsNameValueCacheOreo;
+import black.android.providers.BRSettingsSecure;
+import black.android.providers.BRSettingsSystem;
+import com.silospace.engine.CloneSpaceCore;
+import com.silospace.engine.fake.service.context.providers.ContentProviderStub;
+import com.silospace.engine.fake.service.context.providers.DownloadProviderStub;
+import com.silospace.engine.fake.service.context.providers.SystemProviderStub;
+import com.silospace.engine.utils.compat.BuildCompat;
+
+
+public class ContentProviderDelegate {
+    public static final String TAG = "ContentProviderDelegate";
+    private static Set<String> sInjected = new HashSet<>();
+
+    public static void update(Object holder, String auth) {
+        IInterface iInterface;
+        if (BuildCompat.isOreo()) {
+            iInterface = BRContentProviderHolderOreo.get(holder).provider();
+        } else {
+            iInterface = BRIActivityManagerContentProviderHolder.get(holder).provider();
+        }
+
+        if (iInterface instanceof Proxy)
+            return;
+        IInterface bContentProvider = wrapProvider(iInterface, auth);
+        if (BuildCompat.isOreo()) {
+            BRContentProviderHolderOreo.get(holder)._set_provider(bContentProvider);
+        } else {
+            BRIActivityManagerContentProviderHolder.get(holder)._set_provider(bContentProvider);
+        }
+    }
+
+    private static IInterface wrapProvider(IInterface iInterface, String auth) {
+        if ("downloads".equals(auth)
+                || "downloads.documents".equals(auth)
+                || "com.android.providers.downloads.documents".equals(auth)) {
+            return new DownloadProviderStub().wrapper(iInterface, CloneSpaceCore.getHostPkg());
+        }
+        if ("media".equals(auth)
+                || "telephony".equals(auth)
+                || "settings".equals(auth)
+                || "com.google.android.gsf.gservices".equals(auth)) {
+            return new SystemProviderStub().wrapper(iInterface, CloneSpaceCore.getHostPkg());
+        }
+        return new ContentProviderStub().wrapper(iInterface, CloneSpaceCore.getHostPkg());
+    }
+
+    public static void init() {
+        clearSettingProvider();
+
+        CloneSpaceCore.getContext().getContentResolver().call(Uri.parse("content://settings"), "", null, null);
+        Object activityThread = CloneSpaceCore.mainThread();
+        ArrayMap<Object, Object> map = (ArrayMap<Object, Object>) BRActivityThread.get(activityThread).mProviderMap();
+
+        for (Object value : map.values()) {
+            String[] mNames = BRActivityThreadProviderClientRecordP.get(value).mNames();
+            if (mNames == null || mNames.length <= 0) {
+                continue;
+            }
+            String providerName = mNames[0];
+            if (!sInjected.contains(providerName)) {
+                final IInterface iInterface = BRActivityThreadProviderClientRecordP.get(value).mProvider();
+                if (iInterface == null || iInterface instanceof Proxy) {
+                    sInjected.add(providerName);
+                    continue;
+                }
+                sInjected.add(providerName);
+                BRActivityThreadProviderClientRecordP.get(value)._set_mProvider(wrapProvider(iInterface, providerName));
+                BRActivityThreadProviderClientRecordP.get(value)._set_mNames(new String[]{providerName});
+            }
+        }
+    }
+
+    public static void clearSettingProvider() {
+        Object cache;
+        cache = BRSettingsSystem.get().sNameValueCache();
+        if (cache != null) {
+            clearContentProvider(cache);
+        }
+        cache = BRSettingsSecure.get().sNameValueCache();
+        if (cache != null) {
+            clearContentProvider(cache);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && BRSettingsGlobal.getRealClass() != null) {
+            cache = BRSettingsGlobal.get().sNameValueCache();
+            if (cache != null) {
+                clearContentProvider(cache);
+            }
+        }
+    }
+
+    private static void clearContentProvider(Object cache) {
+        if (BuildCompat.isOreo()) {
+            Object holder = BRSettingsNameValueCacheOreo.get(cache).mProviderHolder();
+            if (holder != null) {
+                BRSettingsContentProviderHolder.get(holder)._set_mContentProvider(null);
+            }
+        } else {
+            BRSettingsNameValueCache.get(cache)._set_mContentProvider(null);
+        }
+    }
+}

@@ -2,9 +2,9 @@ package black.android.net.wifi;
 
 import android.os.IInterface;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BStaticField;
 
 @BClassName("android.net.wifi.WifiManager")
 public interface WifiManager {

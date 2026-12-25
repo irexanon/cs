@@ -2,8 +2,8 @@ package black.android.app;
 
 import android.content.Intent;
 import android.os.IBinder;
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethodCheckNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BMethodCheckNotProcess;
 import java.lang.Boolean;
 import java.lang.reflect.Method;
 

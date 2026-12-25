@@ -2,8 +2,8 @@ package black.android.app;
 
 import android.graphics.drawable.Icon;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BField;
 
 @BClassName("android.app.Notification")
 public interface NotificationM {

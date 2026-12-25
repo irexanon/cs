@@ -1,8 +1,8 @@
 package black.com.android.internal.telephony;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BStaticField;
 
 @BClassName("com.android.internal.telephony.PhoneConstants")
 public interface PhoneConstantsMtk {

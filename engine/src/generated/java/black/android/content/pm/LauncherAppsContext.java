@@ -3,10 +3,10 @@ package black.android.content.pm;
 import android.content.pm.PackageManager;
 import android.os.IInterface;
 import android.os.UserManager;
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldCheckNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldSetNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BFieldCheckNotProcess;
+import com.silospace.reflection.annotation.BFieldNotProcess;
+import com.silospace.reflection.annotation.BFieldSetNotProcess;
 import java.lang.Object;
 import java.lang.reflect.Field;
 

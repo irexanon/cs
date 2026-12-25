@@ -1,8 +1,8 @@
 package black.android.os;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("android.os.Message")
 public interface Message {

@@ -1,9 +1,9 @@
 package black.dalvik.system;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("dalvik.system.VMRuntime")
 public interface VMRuntime {

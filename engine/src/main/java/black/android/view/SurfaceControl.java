@@ -2,8 +2,8 @@ package black.android.view;
 
 import android.graphics.Bitmap;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("android.view.SurfaceControl")
 public interface SurfaceControl {

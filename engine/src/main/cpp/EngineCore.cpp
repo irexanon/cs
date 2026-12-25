@@ -14,6 +14,7 @@
 #include <Hook/DexFileHook.h>
 #include "Utils/HexDump.h"
 #include "Utils/VirtualSpoof.h"
+#include "Utils/AntiDetection.h"
 #include "hidden_api.h"
 
 struct {
@@ -28,38 +29,71 @@ struct {
 } VMEnv;
 
 
-JNIEnv *getEnv() {
-    JNIEnv *env;
-    VMEnv.vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
-    return env;
-}
-
-JNIEnv *ensureEnvCreated() {
-    JNIEnv *env = getEnv();
-    if (env == NULL) {
-        VMEnv.vm->AttachCurrentThread(&env, NULL);
+class ScopedJniEnv {
+public:
+    ScopedJniEnv() {
+        if (VMEnv.vm == nullptr) {
+            return;
+        }
+        jint res = VMEnv.vm->GetEnv(reinterpret_cast<void **>(&env_), JNI_VERSION_1_6);
+        if (res == JNI_EDETACHED) {
+            if (VMEnv.vm->AttachCurrentThread(&env_, nullptr) == JNI_OK) {
+                attached_ = true;
+            } else {
+                env_ = nullptr;
+            }
+        } else if (res != JNI_OK) {
+            env_ = nullptr;
+        }
     }
-    return env;
-}
+
+    ~ScopedJniEnv() {
+        if (attached_ && VMEnv.vm != nullptr) {
+            VMEnv.vm->DetachCurrentThread();
+        }
+    }
+
+    JNIEnv *get() const { return env_; }
+
+private:
+    JNIEnv *env_ = nullptr;
+    bool attached_ = false;
+};
 
 int EngineCore::getCallingUid(JNIEnv *env, int orig) {
-    env = ensureEnvCreated();
-    return env->CallStaticIntMethod(VMEnv.NativeCoreClass, VMEnv.getCallingUidId, orig);
+    ScopedJniEnv scoped;
+    JNIEnv *jenv = (env != nullptr) ? env : scoped.get();
+    if (jenv == nullptr || VMEnv.NativeCoreClass == nullptr || VMEnv.getCallingUidId == nullptr) {
+        return orig;
+    }
+    return jenv->CallStaticIntMethod(VMEnv.NativeCoreClass, VMEnv.getCallingUidId, orig);
 }
 
 jstring EngineCore::redirectPathString(JNIEnv *env, jstring path) {
-    env = ensureEnvCreated();
-    return (jstring) env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.redirectPathString, path);
+    ScopedJniEnv scoped;
+    JNIEnv *jenv = (env != nullptr) ? env : scoped.get();
+    if (jenv == nullptr || VMEnv.NativeCoreClass == nullptr || VMEnv.redirectPathString == nullptr) {
+        return path;
+    }
+    return (jstring) jenv->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.redirectPathString, path);
 }
 
 jobject EngineCore::redirectPathFile(JNIEnv *env, jobject path) {
-    env = ensureEnvCreated();
-    return env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.redirectPathFile, path);
+    ScopedJniEnv scoped;
+    JNIEnv *jenv = (env != nullptr) ? env : scoped.get();
+    if (jenv == nullptr || VMEnv.NativeCoreClass == nullptr || VMEnv.redirectPathFile == nullptr) {
+        return path;
+    }
+    return jenv->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.redirectPathFile, path);
 }
 
 jlongArray EngineCore::loadEmptyDex(JNIEnv *env) {
-    env = ensureEnvCreated();
-    return (jlongArray) env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.loadEmptyDex);
+    ScopedJniEnv scoped;
+    JNIEnv *jenv = (env != nullptr) ? env : scoped.get();
+    if (jenv == nullptr || VMEnv.NativeCoreClass == nullptr || VMEnv.loadEmptyDex == nullptr) {
+        return nullptr;
+    }
+    return (jlongArray) jenv->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.loadEmptyDex);
 }
 
 int EngineCore::getApiLevel() {
@@ -83,6 +117,40 @@ void nativeHook(JNIEnv *env) {
 void hideXposed(JNIEnv *env, jclass clazz) {
     ALOGD("set hideXposed");
     VMClassLoaderHook::hideXposed();
+    AntiDetection::setHideXposed(true);
+}
+
+void setHideRoot(JNIEnv *env, jclass clazz, jboolean enabled) {
+    ALOGD("set hideRoot=%d", enabled == JNI_TRUE ? 1 : 0);
+    AntiDetection::setHideRoot(enabled == JNI_TRUE);
+}
+
+void setVirtualIdentity(JNIEnv *env, jclass clazz, jint hostUid, jint guestUid) {
+    AntiDetection::setVirtualIdentity(hostUid, guestUid);
+}
+
+void setHostPackage(JNIEnv *env, jclass clazz, jstring hostPackage) {
+    if (hostPackage == nullptr) {
+        AntiDetection::setHostPackage(nullptr);
+        return;
+    }
+    const char *pkg = env->GetStringUTFChars(hostPackage, nullptr);
+    if (pkg != nullptr) {
+        AntiDetection::setHostPackage(pkg);
+        env->ReleaseStringUTFChars(hostPackage, pkg);
+    }
+}
+
+void setGuestProcessName(JNIEnv *env, jclass clazz, jstring processName) {
+    if (processName == nullptr) {
+        AntiDetection::setGuestProcessName(nullptr);
+        return;
+    }
+    const char *proc = env->GetStringUTFChars(processName, nullptr);
+    if (proc != nullptr) {
+        AntiDetection::setGuestProcessName(proc);
+        env->ReleaseStringUTFChars(processName, proc);
+    }
 }
 
 void init(JNIEnv *env, jobject clazz, jint api_level) {
@@ -121,6 +189,24 @@ void addIORule(JNIEnv *env, jclass clazz, jstring target_path,
     }
     if (relocate != nullptr) {
         env->ReleaseStringUTFChars(relocate_path, relocate);
+    }
+}
+
+void addIOReverseRule(JNIEnv *env, jclass clazz, jstring virtual_path,
+                      jstring real_path) {
+    if (virtual_path == nullptr || real_path == nullptr) {
+        return;
+    }
+    const char *virt = env->GetStringUTFChars(virtual_path, nullptr);
+    const char *real = env->GetStringUTFChars(real_path, nullptr);
+    if (virt != nullptr && real != nullptr) {
+        IO::addReverseRule(virt, real);
+    }
+    if (virt != nullptr) {
+        env->ReleaseStringUTFChars(virtual_path, virt);
+    }
+    if (real != nullptr) {
+        env->ReleaseStringUTFChars(real_path, real);
     }
 }
 
@@ -168,7 +254,12 @@ static JNINativeMethod gMethods[] = {
         {"disableHiddenApi", "()Z",                               (void *) disableHiddenApi},
         {"disableResourceLoading", "()Z",                         (void *) disableResourceLoading},
         {"hideXposed", "()V",                                     (void *) hideXposed},
+        {"setHideRoot", "(Z)V",                                   (void *) setHideRoot},
+        {"setVirtualIdentity", "(II)V",                           (void *) setVirtualIdentity},
+        {"setHostPackage", "(Ljava/lang/String;)V",               (void *) setHostPackage},
+        {"setGuestProcessName", "(Ljava/lang/String;)V",          (void *) setGuestProcessName},
         {"addIORule",  "(Ljava/lang/String;Ljava/lang/String;)V", (void *) addIORule},
+        {"addIOReverseRule", "(Ljava/lang/String;Ljava/lang/String;)V", (void *) addIOReverseRule},
         {"addIOBlackRule", "(Ljava/lang/String;)V",               (void *) addIOBlackRule},
         {"enableIO",   "()V",                                     (void *) enableIO},
         {"init",       "(I)V",                                    (void *) init},

@@ -1,6 +1,6 @@
 package black.android.content.pm;
 
-import com.aiyakuaile.clonespace.reflection.CloneReflection;
+import com.silospace.reflection.CloneReflection;
 import java.lang.Class;
 import java.lang.Object;
 
@@ -22,6 +22,6 @@ public class BRPackageParserService {
   }
 
   public static Class getRealClass() {
-    return com.aiyakuaile.clonespace.reflection.utils.ClassUtil.classReady(PackageParserServiceContext.class);
+    return com.silospace.reflection.utils.ClassUtil.classReady(PackageParserServiceContext.class);
   }
 }

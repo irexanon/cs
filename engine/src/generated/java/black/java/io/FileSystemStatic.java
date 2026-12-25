@@ -1,6 +1,6 @@
 package black.java.io;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("java.io.FileSystem")
 public interface FileSystemStatic {

@@ -19,6 +19,10 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
 
     <application
@@ -29,39 +33,41 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.CloneSpace"
+        android:theme="@style/Theme.SiloSpace"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="n">
         <activity
             android:name=".view.fake.FakeManagerActivity"
             android:exported="false"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
-        <activity android:name=".view.setting.SettingActivity"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+            android:taskAffinity="com.silospace.app.host" />
+        <activity
+            android:name=".view.setting.SettingActivity"
+            android:exported="false"
+            android:taskAffinity="com.silospace.app.host" />
         <activity
             android:name=".view.log.LogActivity"
             android:exported="false"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+            android:taskAffinity="com.silospace.app.host" />
         <activity
             android:name=".view.log.LogSessionsActivity"
             android:exported="false"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+            android:taskAffinity="com.silospace.app.host" />
         <activity
             android:name=".view.lock.LockActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+            android:taskAffinity="com.silospace.app.host" />
         <activity android:name=".view.gms.GmsServicesActivity" android:exported="false"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+            android:taskAffinity="com.silospace.app.host" />
         <activity
             android:name=".view.setting.SelfCheckActivity"
             android:exported="false"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+            android:taskAffinity="com.silospace.app.host" />
         <activity
             android:name=".view.setting.DeviceProfileEditorActivity"
             android:exported="false"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+            android:taskAffinity="com.silospace.app.host" />
 
         <!-- Host gets its own recents card, separate from every clone
              document task (stub affinity is engine.task_affinity). -->
@@ -72,7 +78,7 @@
             android:excludeFromRecents="false"
             android:exported="true"
             android:launchMode="singleTask"
-            android:taskAffinity="com.aiyakuaile.clonespace.host"
+            android:taskAffinity="com.silospace.app.host"
             android:theme="@style/WelcomeTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -80,8 +86,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".view.list.ListActivity"
-            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity
+            android:name=".view.list.ListActivity"
+            android:exported="false"
+            android:taskAffinity="com.silospace.app.host" />
 
         <activity
             android:name=".view.main.ShortcutActivity"
@@ -89,7 +97,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:noHistory="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.host"
+            android:taskAffinity="com.silospace.app.host"
             android:theme="@style/ShortcutTheme" />
         <receiver
             android:name=".util.ShortcutResultReceiver"
@@ -100,11 +108,20 @@
             android:documentLaunchMode="never"
             android:excludeFromRecents="false"
             android:exported="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.host">
+            android:taskAffinity="com.silospace.app.host">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".view.switcher.FloatingSwitcherService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating quick app switcher for active cloned apps" />
+        </service>
 
         <!-- Exposes files copied out of a clone space for external
              sharing (see ExternalIntentForwarder in engine). -->

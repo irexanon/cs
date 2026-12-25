@@ -1,6 +1,6 @@
 package black.android.permission;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("android.permission.IPermissionManager$Stub")
 public interface IPermissionManagerStubContext {

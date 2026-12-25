@@ -3,33 +3,19 @@
 
 
 
-    
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
-    
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-
-    
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-
-    
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-
-    
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Modern normal-protection permissions guests declare but the
@@ -52,10 +38,8 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.ACCEPT_HANDOVER" />
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
-    
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    
     <uses-permission android:name="android.permission.WRITE_SOCIAL_STREAM" />
     <uses-permission android:name="android.permission.READ_SOCIAL_STREAM" />
     <uses-permission android:name="android.permission.READ_PROFILE" />
@@ -65,7 +49,6 @@
     <uses-permission android:name="android.permission.USE_CREDENTIALS" />
     <uses-permission android:name="android.permission.AUTHENTICATE_ACCOUNTS" />
 
-    
     <uses-permission android:name="com.samsung.svoice.sync.READ_DATABASE" />
     <uses-permission android:name="com.samsung.svoice.sync.ACCESS_SERVICE" />
     <uses-permission android:name="com.samsung.svoice.sync.WRITE_DATABASE" />
@@ -79,21 +62,15 @@
     <uses-permission android:name="sec.android.permission.READ_MSG_PREF" />
     <uses-permission android:name="com.samsung.android.scloud.backup.lib.read" />
     <uses-permission android:name="com.samsung.android.scloud.backup.lib.write" />
-    
 
-    
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="com.android.voicemail.permission.ADD_VOICEMAIL" />
     <uses-permission android:name="com.android.voicemail.permission.READ_WRITE_ALL_VOICEMAIL" />
     <uses-permission android:name="com.huawei.authentication.HW_ACCESS_AUTH_SERVICE" />
-    
 
-    
     <uses-permission android:name="com.android.vending.BILLING" />
     <uses-permission android:name="com.android.vending.CHECK_LICENSE" />
-    
 
-    
     <uses-permission android:name="com.google.android.providers.talk.permission.READ_ONLY" />
     <uses-permission android:name="com.google.android.providers.talk.permission.WRITE_ONLY" />
 
@@ -152,9 +129,7 @@
     <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="com.google.android.gms.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
-    
 
-    
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
     <uses-permission android:name="com.android.launcher.permission.UNINSTALL_SHORTCUT" />
     <uses-permission android:name="android.permission.READ_APP_BADGE" />
@@ -176,7 +151,6 @@
     <uses-permission android:name="com.huawei.android.launcher.permission.CHANGE_BADGE" />
     <uses-permission android:name="com.huawei.android.launcher.permission.READ_SETTINGS" />
     <uses-permission android:name="com.huawei.android.launcher.permission.WRITE_SETTINGS" />
-    <uses-permission android:name="com.android.launcher.permission.READ_SETTINGS" />
     <uses-permission android:name="com.android.launcher.permission.WRITE_SETTINGS" />
     <uses-permission android:name="com.android.launcher3.permission.READ_SETTINGS" />
     <uses-permission android:name="com.android.launcher2.permission.READ_SETTINGS" />
@@ -186,139 +160,90 @@
     <uses-permission android:name="com.anddoes.launcher.permission.READ_SETTINGS" />
     <uses-permission android:name="com.apusapps.launcher.permission.READ_SETTINGS" />
     <uses-permission android:name="com.tsf.shell.permission.READ_SETTINGS" />
-    <uses-permission android:name="com.htc.launcher.permission.READ_SETTINGS" />
     <uses-permission android:name="com.lenovo.launcher.permission.READ_SETTINGS" />
-    <uses-permission android:name="com.oppo.launcher.permission.READ_SETTINGS" />
     <uses-permission android:name="com.bbk.launcher2.permission.READ_SETTINGS" />
     <uses-permission android:name="com.s.launcher.permission.READ_SETTINGS" />
     <uses-permission android:name="cn.nubia.launcher.permission.READ_SETTINGS" />
-    <uses-permission android:name="com.huawei.android.launcher.permission.READ_SETTINGS" />
-    <uses-permission android:name="com.huawei.android.launcher.permission.CHANGE_BADGE" />
-    
-    
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.FLASHLIGHT" />
-    
-    <uses-permission android:name="android.permission.CAMERA" />
 
-    <uses-feature android:name="android.hardware.camera" />
+    <uses-permission android:name="android.permission.FLASHLIGHT" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature
         android:name="android.hardware.camera.autofocus"
         android:required="false" />
-    
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <uses-permission android:name="android.permission.ACCESS_LOCATION_EXTRA_COMMANDS" />
-    
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-    
+
     <uses-permission
         android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS"
         tools:ignore="ProtectedPermissions" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    
     <uses-permission
         android:name="android.permission.BATTERY_STATS"
         tools:ignore="ProtectedPermissions" />
-    
+
     <uses-permission android:name="android.permission.BODY_SENSORS" />
     <uses-permission android:name="android.permission.BROADCAST_STICKY" />
-    
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
-    
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
-    
     <uses-permission android:name="android.permission.GET_ACCOUNTS" />
     <uses-permission android:name="android.permission.MANAGE_ACCOUNTS" />
-    
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    
+
     <uses-permission
         android:name="android.permission.CHANGE_CONFIGURATION"
         tools:ignore="ProtectedPermissions" />
-    
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
-    
+
     <uses-permission android:name="android.permission.GET_TASKS" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.PERSISTENT_ACTIVITY" />
-    
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-    
     <uses-permission android:name="android.permission.NFC" />
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    
     <uses-permission android:name="android.permission.VIBRATE" />
-    
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
 
-    
-
-    
     <uses-permission android:name="com.android.browser.permission.READ_HISTORY_BOOKMARKS" />
     <uses-permission android:name="com.android.browser.permission.WRITE_HISTORY_BOOKMARKS" />
-    
 
-    
     <uses-permission
         android:name="android.permission.CLEAR_APP_CACHE"
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.GET_PACKAGE_SIZE" />
-    
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.READ_SYNC_STATS" />
-    
     <uses-permission android:name="android.permission.SUBSCRIBED_FEEDS_READ" />
     <uses-permission android:name="android.permission.SUBSCRIBED_FEEDS_WRITE" />
-    
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
-    
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
-    
+
     <uses-permission
         android:name="android.permission.READ_LOGS"
         tools:ignore="ProtectedPermissions" />
-    
     <uses-permission android:name="android.permission.RESTART_PACKAGES" />
-    
     <uses-permission
         android:name="android.permission.SET_TIME"
         tools:ignore="ProtectedPermissions" />
     <uses-permission
         android:name="android.permission.SET_TIME_ZONE"
         tools:ignore="ProtectedPermissions" />
-    
+
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS" />
-    
     <uses-permission android:name="android.permission.TRANSMIT_IR" />
-
-    
     <uses-permission android:name="android.permission.USE_SIP" />
-    
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.SYSTEM_OVERLAY_WINDOW" />
-    
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    
     <uses-permission
         android:name="android.permission.GET_INTENT_SENDER_INTENT"
         tools:ignore="ProtectedPermissions" />
@@ -346,14 +271,9 @@
     <uses-permission
         android:name="android.permission.DEVICE_POWER"
         tools:ignore="ProtectedPermissions" />
-    
-    
-    
 
-    
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
-    
 
     <uses-permission
         android:name="android.permission.BIND_APPWIDGET"
@@ -364,8 +284,7 @@
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    
-    
+
     <uses-permission android:name="android.permission.READ_INSTALL_SESSIONS" />
     <uses-permission android:name="android.permission.READ_OWNER_DATA" />
     <uses-permission android:name="android.permission.READ_CELL_BROADCASTS" />
@@ -379,25 +298,16 @@
     <uses-permission android:name="android.permission.CHANGE_WIMAX_STATE" />
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
 
-    
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.PROCESS_OUTGOING_CALLS" />
-    
     <uses-permission android:name="android.permission.RECEIVE_MMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.WRITE_SMS" />
-    
-
-    
-    <uses-permission android:name="android.permission.PROCESS_OUTGOING_CALLS" />
-    
-    <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
     <uses-permission android:name="android.permission.BIND_VPN_SERVICE" />
-
     <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
 
     <uses-permission android:name="android.provider.Telephony.SMS_RECEIVED" />
@@ -411,13 +321,7 @@
         android:name="android.permission.SEND_RESPOND_VIA_MESSAGE"
         tools:ignore="ProtectedPermissions" />
 
-    <uses-permission
-        android:name="android.permission.GET_INTENT_SENDER_INTENT"
-        tools:ignore="ProtectedPermissions" />
-
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <uses-feature
@@ -429,11 +333,8 @@
         android:name="android.permission.HARDWARE_TEST"
         tools:ignore="ProtectedPermissions" />
 
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
-    
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
-    
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_MEDIA_AURAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES_USER_SELECTED" />
@@ -460,15 +361,15 @@
     <application
         android:usesCleartextTraffic="true">
         <provider
-            android:name="com.aiyakuaile.clonespace.engine.core.system.SystemCallProvider"
-            android:authorities="${applicationId}.clonespace.SystemCallProvider"
+            android:name="com.silospace.engine.core.system.SystemCallProvider"
+            android:authorities="${applicationId}.silospace.SystemCallProvider"
             android:exported="false"
             android:process="@string/clone_space_service_name" />
 
         
         <provider
             android:name=".fake.provider.FileProvider"
-            android:authorities="${applicationId}.clonespace.FileProvider"
+            android:authorities="${applicationId}.silospace.FileProvider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
@@ -487,20 +388,29 @@
         </receiver>
 
         <service
-            android:name="com.aiyakuaile.clonespace.engine.core.system.DaemonService"
+            android:name="com.silospace.engine.core.system.DaemonService"
             android:exported="false"
             android:process="@string/clone_space_service_name"
-            android:foregroundServiceType="specialUse" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Virtualization engine keep-alive daemon service" />
+        </service>
 
         <service
-            android:name="com.aiyakuaile.clonespace.engine.core.system.DaemonService$DaemonInnerService"
+            android:name="com.silospace.engine.core.system.DaemonService$DaemonInnerService"
             android:exported="false"
             android:process="@string/clone_space_service_name"
-            android:foregroundServiceType="specialUse" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Virtualization engine helper daemon service" />
+        </service>
 
         <activity
             android:name=".app.LauncherActivity"
             android:excludeFromRecents="true"
+            android:exported="false"
             android:noHistory="true"
             android:taskAffinity="${applicationId}.host"
             android:theme="@style/LauncherTheme" />
@@ -510,12 +420,12 @@
             android:noHistory="true"
             android:exported="true"
             android:process=":engine"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub.bridge"
+            android:taskAffinity="com.silospace.engine.stub.bridge"
             android:theme="@style/BridgeTheme" />
 
 
         <service
-            android:name="com.aiyakuaile.clonespace.engine.proxy.ProxyVpnService"
+            android:name="com.silospace.engine.proxy.ProxyVpnService"
             android:enabled="true"
             android:exported="false"
             android:permission="android.permission.BIND_VPN_SERVICE"
@@ -526,6 +436,9 @@
             <meta-data
                 android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
                 android:value="true" />
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Virtual VPN proxy service for cloned applications" />
         </service>
 
 
@@ -537,7 +450,7 @@
             android:exported="true"
             android:process=":p0"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P1"
@@ -547,7 +460,7 @@
             android:exported="true"
             android:process=":p1"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P2"
@@ -557,7 +470,7 @@
             android:exported="true"
             android:process=":p2"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P3"
@@ -567,7 +480,7 @@
             android:exported="true"
             android:process=":p3"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P4"
@@ -577,7 +490,7 @@
             android:exported="true"
             android:process=":p4"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P5"
@@ -587,7 +500,7 @@
             android:exported="true"
             android:process=":p5"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P6"
@@ -597,7 +510,7 @@
             android:exported="true"
             android:process=":p6"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P7"
@@ -607,7 +520,7 @@
             android:exported="true"
             android:process=":p7"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P8"
@@ -617,7 +530,7 @@
             android:exported="true"
             android:process=":p8"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P9"
@@ -627,7 +540,7 @@
             android:exported="true"
             android:process=":p9"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P10"
@@ -637,7 +550,7 @@
             android:exported="true"
             android:process=":p10"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P11"
@@ -647,7 +560,7 @@
             android:exported="true"
             android:process=":p11"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P12"
@@ -657,7 +570,7 @@
             android:exported="true"
             android:process=":p12"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P13"
@@ -667,7 +580,7 @@
             android:exported="true"
             android:process=":p13"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P14"
@@ -677,7 +590,7 @@
             android:exported="true"
             android:process=":p14"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P15"
@@ -687,7 +600,7 @@
             android:exported="true"
             android:process=":p15"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P16"
@@ -697,7 +610,7 @@
             android:exported="true"
             android:process=":p16"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P17"
@@ -707,7 +620,7 @@
             android:exported="true"
             android:process=":p17"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P18"
@@ -717,7 +630,7 @@
             android:exported="true"
             android:process=":p18"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P19"
@@ -727,7 +640,7 @@
             android:exported="true"
             android:process=":p19"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P20"
@@ -737,7 +650,7 @@
             android:exported="true"
             android:process=":p20"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P21"
@@ -747,7 +660,7 @@
             android:exported="true"
             android:process=":p21"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P22"
@@ -757,7 +670,7 @@
             android:exported="true"
             android:process=":p22"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P23"
@@ -767,7 +680,7 @@
             android:exported="true"
             android:process=":p23"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P24"
@@ -777,7 +690,7 @@
             android:exported="true"
             android:process=":p24"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P25"
@@ -787,7 +700,7 @@
             android:exported="true"
             android:process=":p25"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P26"
@@ -797,7 +710,7 @@
             android:exported="true"
             android:process=":p26"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P27"
@@ -807,7 +720,7 @@
             android:exported="true"
             android:process=":p27"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P28"
@@ -817,7 +730,7 @@
             android:exported="true"
             android:process=":p28"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P29"
@@ -827,7 +740,7 @@
             android:exported="true"
             android:process=":p29"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P30"
@@ -837,7 +750,7 @@
             android:exported="true"
             android:process=":p30"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P31"
@@ -847,7 +760,7 @@
             android:exported="true"
             android:process=":p31"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P32"
@@ -857,7 +770,7 @@
             android:exported="true"
             android:process=":p32"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P33"
@@ -867,7 +780,7 @@
             android:exported="true"
             android:process=":p33"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P34"
@@ -877,7 +790,7 @@
             android:exported="true"
             android:process=":p34"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P35"
@@ -887,7 +800,7 @@
             android:exported="true"
             android:process=":p35"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P36"
@@ -897,7 +810,7 @@
             android:exported="true"
             android:process=":p36"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P37"
@@ -907,7 +820,7 @@
             android:exported="true"
             android:process=":p37"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P38"
@@ -917,7 +830,7 @@
             android:exported="true"
             android:process=":p38"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P39"
@@ -927,7 +840,7 @@
             android:exported="true"
             android:process=":p39"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P40"
@@ -937,7 +850,7 @@
             android:exported="true"
             android:process=":p40"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P41"
@@ -947,7 +860,7 @@
             android:exported="true"
             android:process=":p41"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P42"
@@ -957,7 +870,7 @@
             android:exported="true"
             android:process=":p42"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P43"
@@ -967,7 +880,7 @@
             android:exported="true"
             android:process=":p43"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P44"
@@ -977,7 +890,7 @@
             android:exported="true"
             android:process=":p44"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P45"
@@ -987,7 +900,7 @@
             android:exported="true"
             android:process=":p45"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P46"
@@ -997,7 +910,7 @@
             android:exported="true"
             android:process=":p46"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P47"
@@ -1007,7 +920,7 @@
             android:exported="true"
             android:process=":p47"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P48"
@@ -1017,7 +930,7 @@
             android:exported="true"
             android:process=":p48"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P49"
@@ -1027,7 +940,7 @@
             android:exported="true"
             android:process=":p49"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTheme" />
 
 
@@ -1039,7 +952,7 @@
             android:exported="true"
             android:process=":p0"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P1"
@@ -1049,7 +962,7 @@
             android:exported="true"
             android:process=":p1"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P2"
@@ -1059,7 +972,7 @@
             android:exported="true"
             android:process=":p2"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P3"
@@ -1069,7 +982,7 @@
             android:exported="true"
             android:process=":p3"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P4"
@@ -1079,7 +992,7 @@
             android:exported="true"
             android:process=":p4"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P5"
@@ -1089,7 +1002,7 @@
             android:exported="true"
             android:process=":p5"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P6"
@@ -1099,7 +1012,7 @@
             android:exported="true"
             android:process=":p6"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P7"
@@ -1109,7 +1022,7 @@
             android:exported="true"
             android:process=":p7"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P8"
@@ -1119,7 +1032,7 @@
             android:exported="true"
             android:process=":p8"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P9"
@@ -1129,7 +1042,7 @@
             android:exported="true"
             android:process=":p9"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P10"
@@ -1139,7 +1052,7 @@
             android:exported="true"
             android:process=":p10"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P11"
@@ -1149,7 +1062,7 @@
             android:exported="true"
             android:process=":p11"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P12"
@@ -1159,7 +1072,7 @@
             android:exported="true"
             android:process=":p12"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P13"
@@ -1169,7 +1082,7 @@
             android:exported="true"
             android:process=":p13"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P14"
@@ -1179,7 +1092,7 @@
             android:exported="true"
             android:process=":p14"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P15"
@@ -1189,7 +1102,7 @@
             android:exported="true"
             android:process=":p15"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P16"
@@ -1199,7 +1112,7 @@
             android:exported="true"
             android:process=":p16"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P17"
@@ -1209,7 +1122,7 @@
             android:exported="true"
             android:process=":p17"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P18"
@@ -1219,7 +1132,7 @@
             android:exported="true"
             android:process=":p18"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P19"
@@ -1229,7 +1142,7 @@
             android:exported="true"
             android:process=":p19"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P20"
@@ -1239,7 +1152,7 @@
             android:exported="true"
             android:process=":p20"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P21"
@@ -1249,7 +1162,7 @@
             android:exported="true"
             android:process=":p21"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P22"
@@ -1259,7 +1172,7 @@
             android:exported="true"
             android:process=":p22"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P23"
@@ -1269,7 +1182,7 @@
             android:exported="true"
             android:process=":p23"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P24"
@@ -1279,7 +1192,7 @@
             android:exported="true"
             android:process=":p24"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P25"
@@ -1289,7 +1202,7 @@
             android:exported="true"
             android:process=":p25"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P26"
@@ -1299,7 +1212,7 @@
             android:exported="true"
             android:process=":p26"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P27"
@@ -1309,7 +1222,7 @@
             android:exported="true"
             android:process=":p27"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P28"
@@ -1319,7 +1232,7 @@
             android:exported="true"
             android:process=":p28"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P29"
@@ -1329,7 +1242,7 @@
             android:exported="true"
             android:process=":p29"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P30"
@@ -1339,7 +1252,7 @@
             android:exported="true"
             android:process=":p30"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P31"
@@ -1349,7 +1262,7 @@
             android:exported="true"
             android:process=":p31"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P32"
@@ -1359,7 +1272,7 @@
             android:exported="true"
             android:process=":p32"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P33"
@@ -1369,7 +1282,7 @@
             android:exported="true"
             android:process=":p33"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P34"
@@ -1379,7 +1292,7 @@
             android:exported="true"
             android:process=":p34"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P35"
@@ -1389,7 +1302,7 @@
             android:exported="true"
             android:process=":p35"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P36"
@@ -1399,7 +1312,7 @@
             android:exported="true"
             android:process=":p36"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P37"
@@ -1409,7 +1322,7 @@
             android:exported="true"
             android:process=":p37"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P38"
@@ -1419,7 +1332,7 @@
             android:exported="true"
             android:process=":p38"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P39"
@@ -1429,7 +1342,7 @@
             android:exported="true"
             android:process=":p39"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P40"
@@ -1439,7 +1352,7 @@
             android:exported="true"
             android:process=":p40"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P41"
@@ -1449,7 +1362,7 @@
             android:exported="true"
             android:process=":p41"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P42"
@@ -1459,7 +1372,7 @@
             android:exported="true"
             android:process=":p42"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P43"
@@ -1469,7 +1382,7 @@
             android:exported="true"
             android:process=":p43"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P44"
@@ -1479,7 +1392,7 @@
             android:exported="true"
             android:process=":p44"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P45"
@@ -1489,7 +1402,7 @@
             android:exported="true"
             android:process=":p45"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P46"
@@ -1499,7 +1412,7 @@
             android:exported="true"
             android:process=":p46"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P47"
@@ -1509,7 +1422,7 @@
             android:exported="true"
             android:process=":p47"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P48"
@@ -1519,7 +1432,7 @@
             android:exported="true"
             android:process=":p48"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P49"
@@ -1529,7 +1442,7 @@
             android:exported="true"
             android:process=":p49"
             android:supportsPictureInPicture="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.engine.stub"
+            android:taskAffinity="com.silospace.engine.stub"
             android:theme="@style/BTranslucentTheme" />
 
 
@@ -1781,259 +1694,359 @@
         <activity
             android:name=".proxy.ProxyPendingActivity$P49"
             android:exported="true"
-            android:process=":p48"
+            android:process=":p49"
             android:theme="@style/BTranslucentTheme" />
 
         <service
             android:name=".proxy.ProxyService$P0"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p0" />
+            android:process=":p0">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P1"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p1" />
+            android:process=":p1">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P2"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p2" />
+            android:process=":p2">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P3"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p3" />
+            android:process=":p3">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P4"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p4" />
+            android:process=":p4">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P5"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p5" />
+            android:process=":p5">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P6"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p6" />
+            android:process=":p6">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P7"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p7" />
+            android:process=":p7">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P8"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p8" />
+            android:process=":p8">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P9"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p9" />
+            android:process=":p9">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P10"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p10" />
+            android:process=":p10">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P11"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p11" />
+            android:process=":p11">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P12"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p12" />
+            android:process=":p12">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P13"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p13" />
+            android:process=":p13">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P14"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p14" />
+            android:process=":p14">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P15"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p15" />
+            android:process=":p15">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P16"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p16" />
+            android:process=":p16">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P17"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p17" />
+            android:process=":p17">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P18"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p18" />
+            android:process=":p18">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P19"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p19" />
+            android:process=":p19">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P20"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p20" />
+            android:process=":p20">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P21"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p21" />
+            android:process=":p21">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P22"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p22" />
+            android:process=":p22">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P23"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p23" />
+            android:process=":p23">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P24"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p24" />
+            android:process=":p24">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P25"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p25" />
+            android:process=":p25">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P26"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p26" />
+            android:process=":p26">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P27"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p27" />
+            android:process=":p27">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P28"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p28" />
+            android:process=":p28">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P29"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p29" />
+            android:process=":p29">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P30"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p30" />
+            android:process=":p30">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P31"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p31" />
+            android:process=":p31">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P32"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p32" />
+            android:process=":p32">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P33"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p33" />
+            android:process=":p33">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P34"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p34" />
+            android:process=":p34">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P35"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p35" />
+            android:process=":p35">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P36"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p36" />
+            android:process=":p36">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P37"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p37" />
+            android:process=":p37">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P38"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p38" />
+            android:process=":p38">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P39"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p39" />
+            android:process=":p39">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P40"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p40" />
+            android:process=":p40">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P41"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p41" />
+            android:process=":p41">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P42"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p42" />
+            android:process=":p42">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P43"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p43" />
+            android:process=":p43">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P44"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p44" />
+            android:process=":p44">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P45"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p45" />
+            android:process=":p45">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P46"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p46" />
+            android:process=":p46">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P47"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p47" />
+            android:process=":p47">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P48"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p48" />
+            android:process=":p48">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
         <service
             android:name=".proxy.ProxyService$P49"
             android:exported="true"
             android:foregroundServiceType="specialUse"
-            android:process=":p49" />
+            android:process=":p49">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Virtualization proxy service slot for cloned applications" />
+        </service>
 
 
         <provider
@@ -2586,6 +2599,10 @@
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:process=":p49" />
+
+        <service
+            android:name=".fake.service.OaidStubService"
+            android:exported="false" />
 
     </application>
 </manifest>

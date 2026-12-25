@@ -1,8 +1,8 @@
 package black.android.webkit;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BMethod;
 
 @BClassName("android.webkit.IWebViewUpdateService")
 public interface IWebViewUpdateService {

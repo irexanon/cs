@@ -1,7 +1,7 @@
 package black.java.io;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BClassName;
 
 @BClassName("java.io.FileSystem")
 public interface FileSystem {

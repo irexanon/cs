@@ -2,8 +2,8 @@ package black.com.android.internal.content;
 
 import android.content.Intent;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
 
 @BClassName("com.android.internal.content.ReferrerIntent")
 public interface ReferrerIntent {

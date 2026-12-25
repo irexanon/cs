@@ -74,12 +74,15 @@ static const prop_info *my_system_property_find(const char *name) {
         return real_pi;
     }
     std::lock_guard<std::mutex> lock(g_spoof_mutex);
+    if (real_pi != nullptr) {
+        // Always record kernel prop_info* -> name even before spoofing is configured
+        // so pre-cached prop_info* handles are still resolved on later reads.
+        g_prop_info_keys[real_pi] = name;
+    }
     if (g_spoofed_props.find(name) == g_spoofed_props.end()) {
         return real_pi;
     }
     if (real_pi != nullptr) {
-        // Reuse the genuine kernel prop_info* so __system_property_serial() stays valid.
-        g_prop_info_keys[real_pi] = name;
         return real_pi;
     }
     auto it = g_fake_prop_infos.find(name);
@@ -91,6 +94,28 @@ static const prop_info *my_system_property_find(const char *name) {
         return fake_pi;
     }
     return reinterpret_cast<const prop_info *>(it->second->raw);
+}
+
+struct PropCallbackWrap {
+    void (*userCb)(void *cookie, const char *name, const char *value, uint32_t serial);
+    void *userCookie;
+};
+
+static void spoofedPropCallbackTrampoline(void *cookie, const char *name, const char *value, uint32_t serial) {
+    auto *wrap = reinterpret_cast<PropCallbackWrap *>(cookie);
+    if (name != nullptr) {
+        std::string spoofed;
+        bool matched = false;
+        {
+            std::lock_guard<std::mutex> lock(g_spoof_mutex);
+            matched = lookupSpoofedLocked(name, spoofed);
+        }
+        if (matched) {
+            wrap->userCb(wrap->userCookie, name, spoofed.c_str(), serial);
+            return;
+        }
+    }
+    wrap->userCb(wrap->userCookie, name, value, serial);
 }
 
 static int my_system_property_read(const prop_info *pi, char *name, char *value) {
@@ -120,7 +145,26 @@ static int my_system_property_read(const prop_info *pi, char *name, char *value)
         }
     }
     if (orig_system_property_read != nullptr) {
-        return orig_system_property_read(pi, name, value);
+        char localName[PROP_NAME_MAX] = {};
+        char *nameOut = (name != nullptr) ? name : localName;
+        int ret = orig_system_property_read(pi, nameOut, value);
+        if (nameOut[0] != '\0') {
+            std::string spoofed;
+            bool matched = false;
+            {
+                std::lock_guard<std::mutex> lock(g_spoof_mutex);
+                matched = lookupSpoofedLocked(nameOut, spoofed);
+            }
+            if (matched) {
+                if (value != nullptr) {
+                    strncpy(value, spoofed.c_str(), PROP_VALUE_MAX - 1);
+                    value[PROP_VALUE_MAX - 1] = '\0';
+                    return static_cast<int>(strlen(value));
+                }
+                return static_cast<int>(spoofed.size());
+            }
+        }
+        return ret;
     }
     if (value != nullptr) {
         value[0] = '\0';
@@ -150,7 +194,12 @@ static void my_system_property_read_callback(
         }
     }
     if (orig_system_property_read_callback != nullptr) {
-        orig_system_property_read_callback(pi, callback, cookie);
+        if (callback != nullptr) {
+            PropCallbackWrap wrap{callback, cookie};
+            orig_system_property_read_callback(pi, spoofedPropCallbackTrampoline, &wrap);
+        } else {
+            orig_system_property_read_callback(pi, callback, cookie);
+        }
     }
 }
 
@@ -219,9 +268,21 @@ void virtual_spoof_set_properties(JNIEnv *env, jobjectArray keys, jobjectArray v
             env->DeleteLocalRef(value);
         }
     }
+    std::unordered_map<const prop_info *, std::string> resolved_real_pis;
+    if (orig_system_property_find != nullptr) {
+        for (const auto &kv : next) {
+            const prop_info *pi = orig_system_property_find(kv.first.c_str());
+            if (pi != nullptr) {
+                resolved_real_pis[pi] = kv.first;
+            }
+        }
+    }
     {
         std::lock_guard<std::mutex> lock(g_spoof_mutex);
         g_spoofed_props = std::move(next);
+        for (const auto &entry : resolved_real_pis) {
+            g_prop_info_keys[entry.first] = entry.second;
+        }
     }
     LOGD("VirtualSpoof: %d spoofed properties installed", static_cast<int>(count));
 }

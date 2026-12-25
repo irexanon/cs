@@ -2,8 +2,8 @@ package black.android.app;
 
 import java.io.File;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
 
 @BClassName("android.app.SharedPreferencesImpl")
 public interface SharedPreferencesImpl {

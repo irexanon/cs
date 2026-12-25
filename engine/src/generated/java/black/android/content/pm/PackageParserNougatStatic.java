@@ -1,8 +1,8 @@
 package black.android.content.pm;
 
 import android.content.pm.PackageParser;
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethodCheckNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BMethodCheckNotProcess;
 import java.lang.Void;
 import java.lang.reflect.Method;
 

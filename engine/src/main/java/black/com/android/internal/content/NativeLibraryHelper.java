@@ -2,10 +2,10 @@ package black.com.android.internal.content;
 
 import java.io.File;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
-import com.aiyakuaile.clonespace.reflection.annotation.BParamClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BParamClassName;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("com.android.internal.content.NativeLibraryHelper")
 public interface NativeLibraryHelper {

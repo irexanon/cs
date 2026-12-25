@@ -9,11 +9,11 @@ plugins {
 // the independent key and installs it for real. The template itself is
 // never installed as-is.
 android {
-    namespace 'com.aiyakuaile.clonespace.shell'
+    namespace 'com.silospace.shell'
     compileSdk rootProject.ext.compileSdkVersion
     ndkVersion = "29.0.13846066"
     defaultConfig {
-        applicationId "com.aiyakuaile.clonespace.shell"
+        applicationId "com.silospace.shell"
         minSdk rootProject.ext.minSdk
         targetSdk rootProject.ext.targetSdkVersion
         versionCode rootProject.ext.versionCode

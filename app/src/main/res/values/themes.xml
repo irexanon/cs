@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.CloneSpace" parent="Theme.MaterialComponents.Light.NoActionBar">
+    <style name="Theme.SiloSpace" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorOnPrimary">@color/white</item>
@@ -18,43 +18,43 @@
         <item name="android:navigationBarColor" tools:targetApi="l">@color/bg</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
         <item name="actionMenuTextColor">@color/primary_text</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.CloneSpace.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.CloneSpace.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.CloneSpace.Large</item>
-        <item name="android:windowAnimationStyle">@style/Animation.CloneSpace.Activity</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.CloneSpace.Dialog</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.SiloSpace.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.SiloSpace.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.SiloSpace.Large</item>
+        <item name="android:windowAnimationStyle">@style/Animation.SiloSpace.Activity</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.SiloSpace.Dialog</item>
     </style>
 
     <!-- In-app page transition: plain horizontal slide, so moving
          between host pages (home -> settings -> back) reads as page
          navigation, not an app/task switch. Task animations are
          left at the platform default on purpose. -->
-    <style name="Animation.CloneSpace.Activity" parent="@android:style/Animation.Activity">
+    <style name="Animation.SiloSpace.Activity" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@anim/activity_slide_in_right</item>
         <item name="android:activityOpenExitAnimation">@anim/activity_slide_out_left</item>
         <item name="android:activityCloseEnterAnimation">@anim/activity_slide_in_left</item>
         <item name="android:activityCloseExitAnimation">@anim/activity_slide_out_right</item>
     </style>
 
-    <style name="ShapeAppearance.CloneSpace.Small" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+    <style name="ShapeAppearance.SiloSpace.Small" parent="ShapeAppearance.MaterialComponents.SmallComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">12dp</item>
     </style>
-    <style name="ShapeAppearance.CloneSpace.Medium" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+    <style name="ShapeAppearance.SiloSpace.Medium" parent="ShapeAppearance.MaterialComponents.MediumComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">20dp</item>
     </style>
-    <style name="ShapeAppearance.CloneSpace.Large" parent="ShapeAppearance.MaterialComponents.LargeComponent">
+    <style name="ShapeAppearance.SiloSpace.Large" parent="ShapeAppearance.MaterialComponents.LargeComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">28dp</item>
     </style>
 
     <!-- Cream rounded dialogs, matching the bottom sheets. -->
-    <style name="ThemeOverlay.CloneSpace.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="ThemeOverlay.SiloSpace.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/primary_text</item>
         <item name="colorPrimary">@color/brand_indigo</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.CloneSpace.Large</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.SiloSpace.Large</item>
     </style>
 
     <style name="ToolBarColorStyle" parent="ThemeOverlay.AppCompat.ActionBar">

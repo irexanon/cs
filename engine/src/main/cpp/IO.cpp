@@ -1,5 +1,6 @@
 #include "IO.h"
 #include "Log.h"
+#include "Utils/AntiDetection.h"
 #include <algorithm>
 #include <climits>
 #include <cstring>
@@ -11,6 +12,7 @@ jmethodID getAbsolutePathMethodId = nullptr;
 namespace {
 std::mutex g_rules_mutex;
 std::vector<IO::RelocateInfo> g_relocate_rules;
+std::vector<IO::RelocateInfo> g_reverse_rules;
 std::vector<std::string> g_black_rules;
 
 bool matchesPrefix(const char *path, size_t pathLen, const std::string &prefix) {
@@ -39,6 +41,43 @@ std::string stripTrailingSlash(const char *s) {
     }
     return out;
 }
+
+bool isCanonicalReverseTarget(const std::string &target) {
+    // Prefer /data/user/0/... and /data/app/... and /storage/emulated/... over aliases.
+    return target.rfind("/data/user/", 0) == 0 ||
+           target.rfind("/data/user_de/", 0) == 0 ||
+           target.rfind("/data/app/", 0) == 0 ||
+           target.rfind("/storage/emulated/", 0) == 0;
+}
+
+void upsertReverseRuleLocked(const std::string &virtualPath, const std::string &realPath) {
+    if (virtualPath.empty() || realPath.empty()) {
+        return;
+    }
+    // Never reverse-map /proc redirects or -fake root-hiding sentinels.
+    if (virtualPath.rfind("/proc/", 0) == 0) {
+        return;
+    }
+    if (realPath.size() >= 5 && realPath.compare(realPath.size() - 5, 5, "-fake") == 0) {
+        return;
+    }
+    if (realPath.find("/silospace/") == std::string::npos) {
+        return;
+    }
+    for (auto &existing : g_reverse_rules) {
+        if (existing.relocatePath == realPath) {
+            if (isCanonicalReverseTarget(virtualPath) && !isCanonicalReverseTarget(existing.targetPath)) {
+                existing.targetPath = virtualPath;
+            }
+            return;
+        }
+    }
+    g_reverse_rules.push_back(IO::RelocateInfo{virtualPath, realPath});
+    std::sort(g_reverse_rules.begin(), g_reverse_rules.end(),
+              [](const IO::RelocateInfo &a, const IO::RelocateInfo &b) {
+                  return a.relocatePath.size() > b.relocatePath.size();
+              });
+}
 } // namespace
 
 bool IO::isBlockedSystemPath(const char *path) {
@@ -63,7 +102,7 @@ bool IO::redirectPath(const char *origPath, char *outBuf, size_t bufSize, bool *
         return false;
     }
 
-    if (isBlockedSystemPath(origPath)) {
+    if (isBlockedSystemPath(origPath) || AntiDetection::shouldBlockPath(origPath)) {
         if (outBlocked != nullptr) {
             *outBlocked = true;
         }
@@ -73,7 +112,7 @@ bool IO::redirectPath(const char *origPath, char *outBuf, size_t bufSize, bool *
     }
 
     // Never double-redirect paths already inside CloneSpace's virtual directory.
-    if (strstr(origPath, "/clonespace/") != nullptr || strstr(origPath, "/virtual/") != nullptr) {
+    if (strstr(origPath, "/silospace/") != nullptr) {
         return false;
     }
 
@@ -101,6 +140,35 @@ bool IO::redirectPath(const char *origPath, char *outBuf, size_t bufSize, bool *
                        suffixLen);
             }
             outBuf[rule.relocatePath.size() + suffixLen] = '\0';
+            return true;
+        }
+    }
+    return false;
+}
+
+bool IO::reverseRedirectPath(const char *realPath, char *outBuf, size_t bufSize) {
+    if (realPath == nullptr || realPath[0] != '/' || outBuf == nullptr || bufSize < 16) {
+        return false;
+    }
+    if (strstr(realPath, "/silospace/") == nullptr) {
+        return false;
+    }
+    size_t realLen = strlen(realPath);
+    std::lock_guard<std::mutex> lock(g_rules_mutex);
+    for (const auto &rule : g_reverse_rules) {
+        if (matchesPrefix(realPath, realLen, rule.relocatePath)) {
+            size_t suffixLen = realLen - rule.relocatePath.size();
+            size_t needed = rule.targetPath.size() + suffixLen + 1;
+            if (needed > bufSize) {
+                return false;
+            }
+            memcpy(outBuf, rule.targetPath.data(), rule.targetPath.size());
+            if (suffixLen > 0) {
+                memcpy(outBuf + rule.targetPath.size(),
+                       realPath + rule.relocatePath.size(),
+                       suffixLen);
+            }
+            outBuf[rule.targetPath.size() + suffixLen] = '\0';
             return true;
         }
     }
@@ -136,6 +204,7 @@ void IO::addRule(const char *targetPath, const char *relocatePath) {
         return;
     }
     std::lock_guard<std::mutex> lock(g_rules_mutex);
+    upsertReverseRuleLocked(target, relocate);
     for (auto &existing : g_relocate_rules) {
         if (existing.targetPath == target) {
             existing.relocatePath = std::move(relocate);
@@ -146,6 +215,30 @@ void IO::addRule(const char *targetPath, const char *relocatePath) {
     std::sort(g_relocate_rules.begin(), g_relocate_rules.end(),
               [](const RelocateInfo &a, const RelocateInfo &b) {
                   return a.targetPath.size() > b.targetPath.size();
+              });
+}
+
+void IO::addReverseRule(const char *virtualPath, const char *realPath) {
+    if (virtualPath == nullptr || realPath == nullptr) {
+        return;
+    }
+    std::string virt = stripTrailingSlash(virtualPath);
+    std::string real = stripTrailingSlash(realPath);
+    if (virt.empty() || real.empty()) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(g_rules_mutex);
+    // Explicit reverse rule overrides any heuristic match for this realPath.
+    for (auto &existing : g_reverse_rules) {
+        if (existing.relocatePath == real) {
+            existing.targetPath = std::move(virt);
+            return;
+        }
+    }
+    g_reverse_rules.push_back(RelocateInfo{std::move(virt), std::move(real)});
+    std::sort(g_reverse_rules.begin(), g_reverse_rules.end(),
+              [](const RelocateInfo &a, const RelocateInfo &b) {
+                  return a.relocatePath.size() > b.relocatePath.size();
               });
 }
 

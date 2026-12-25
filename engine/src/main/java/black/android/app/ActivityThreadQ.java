@@ -4,8 +4,8 @@ import android.os.IBinder;
 
 import java.util.List;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BMethod;
 
 @BClassName("android.app.ActivityThread")
 public interface ActivityThreadQ {

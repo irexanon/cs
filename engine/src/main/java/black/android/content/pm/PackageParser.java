@@ -13,10 +13,10 @@ import android.util.DisplayMetrics;
 import java.io.File;
 import java.util.List;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BMethod;
 
 @BClassName("android.content.pm.PackageParser")
 public interface PackageParser {

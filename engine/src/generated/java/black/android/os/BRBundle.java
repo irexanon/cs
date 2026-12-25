@@ -1,6 +1,6 @@
 package black.android.os;
 
-import com.aiyakuaile.clonespace.reflection.CloneReflection;
+import com.silospace.reflection.CloneReflection;
 import java.lang.Class;
 import java.lang.Object;
 
@@ -22,6 +22,6 @@ public class BRBundle {
   }
 
   public static Class getRealClass() {
-    return com.aiyakuaile.clonespace.reflection.utils.ClassUtil.classReady(BundleContext.class);
+    return com.silospace.reflection.utils.ClassUtil.classReady(BundleContext.class);
   }
 }

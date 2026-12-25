@@ -1,9 +1,9 @@
 package black.android.app;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldCheckNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldSetNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BFieldCheckNotProcess;
+import com.silospace.reflection.annotation.BFieldNotProcess;
+import com.silospace.reflection.annotation.BFieldSetNotProcess;
 import java.io.File;
 import java.lang.Object;
 import java.lang.reflect.Field;

@@ -1,8 +1,8 @@
 package black.com.android.internal.content;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethodCheckNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BParamClassName;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BMethodCheckNotProcess;
+import com.silospace.reflection.annotation.BParamClassName;
 import java.io.File;
 import java.lang.Integer;
 import java.lang.String;

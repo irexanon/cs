@@ -3,9 +3,9 @@ package black.android.app;
 import android.os.IBinder;
 import android.os.IInterface;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("android.app.IApplicationThread")
 public interface IApplicationThreadOreo {

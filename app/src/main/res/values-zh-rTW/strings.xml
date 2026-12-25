@@ -301,4 +301,23 @@
     <string name="shell_progress_wait_cancelled">已取消等待；若安裝隨後完成，分身會自動出現在這裡</string>
     <string name="independent_install_in_progress">已有獨立安裝正在進行，請等它完成後再試</string>
     <string name="clone_mode_independent_apk_unavailable">獨立安裝需要已安裝的原應用，選擇 APK 檔案時不可用</string>
+    <string name="search_close">關閉搜尋</string>
+    <string name="floating_switcher_title">懸浮快切</string>
+    <string name="floating_switcher_summary">顯示懸浮球以在執行中的分身間快速切換</string>
+    <string name="floating_switcher_permission_title">需要懸浮視窗權限</string>
+    <string name="floating_switcher_permission_message">分身空間需要「顯示在其他應用程式上層」權限，才能在分身內部保留快速切換懸浮球。</string>
+    <string name="floating_switcher_notif_channel">懸浮快切</string>
+    <string name="floating_switcher_notif_title">分身空間懸浮快切</string>
+    <string name="floating_switcher_notif_text">點按返回分身空間或切換執行中的分身</string>
+    <string name="floating_switcher_panel_title">快速切換</string>
+    <string name="floating_switcher_home">分身空間首頁</string>
+    <string name="floating_switcher_empty">尚未安裝分身應用程式</string>
+    <string name="floating_switcher_stop">隱藏懸浮球</string>
+    <string name="floating_switcher_toggle_desc">分身快速切換</string>
+    <string name="device_field_bluetooth_mac">藍牙 MAC</string>
+    <string name="device_field_wifi_ssid">Wi-Fi SSID</string>
+    <string name="device_field_phone_number">手機號碼</string>
+    <string name="device_field_sim_country_iso">SIM 國家代碼</string>
+    <string name="device_field_gaid">Google 廣告 ID (GAID)</string>
+    <string name="device_field_oaid">OAID</string>
 </resources>

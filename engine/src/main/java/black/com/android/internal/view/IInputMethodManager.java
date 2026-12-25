@@ -1,7 +1,7 @@
 package black.com.android.internal.view;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BClassName;
 
 @BClassName("com.android.internal.view.IInputMethodManager")
 public interface IInputMethodManager {
