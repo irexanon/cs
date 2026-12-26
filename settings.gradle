@@ -18,6 +18,14 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url "https://www.jitpack.io" }
+        maven {
+            url 'https://maven.aliyun.com/repository/public'
+            content {
+                includeGroup "com.github.nukc.stateview"
+                includeGroup "com.github.Othershe"
+                includeGroup "com.gitee.cbfg5210"
+            }
+        }
     }
 }
 
