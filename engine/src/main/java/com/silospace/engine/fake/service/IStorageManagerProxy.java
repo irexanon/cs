@@ -13,6 +13,8 @@ import com.silospace.engine.app.BActivityThread;
 import com.silospace.engine.fake.hook.BinderInvocationStub;
 import com.silospace.engine.fake.hook.MethodHook;
 import com.silospace.engine.fake.hook.ProxyMethod;
+import com.silospace.engine.fake.service.base.PkgMethodProxy;
+import com.silospace.engine.utils.AttributionSourceUtils;
 import com.silospace.engine.utils.compat.BuildCompat;
 
 
@@ -36,6 +38,13 @@ public class IStorageManagerProxy extends BinderInvocationStub {
     @Override
     protected void inject(Object baseInvocation, Object proxyInvocation) {
         replaceSystemService("mount");
+    }
+
+    @Override
+    protected void onBindMethod() {
+        super.onBindMethod();
+        addMethodHook(new PkgMethodProxy("getAllocatableBytes"));
+        addMethodHook(new PkgMethodProxy("allocateBytes"));
     }
 
     @Override
@@ -64,6 +73,7 @@ public class IStorageManagerProxy extends BinderInvocationStub {
                 }
                 return volumeList;
             } catch (Throwable t) {
+                AttributionSourceUtils.fixAttributionSourceInArgs(args);
                 return method.invoke(who, args);
             }
         }

@@ -8,6 +8,7 @@ import com.silospace.app.R
 import com.silospace.app.databinding.ActivityDeviceProfileEditorBinding
 import com.silospace.engine.CloneSpaceCore
 import com.silospace.engine.core.device.DeviceProfile
+import com.silospace.app.util.VirtualCloneStore
 import com.silospace.app.util.inflate
 import com.silospace.app.util.toast
 import com.silospace.app.view.base.BaseActivity
@@ -74,7 +75,12 @@ class DeviceProfileEditorActivity : BaseActivity() {
     }
 
     private fun updateHeaderStatus() {
-        val spaceLabel = getString(R.string.space_name, userId + 1)
+        val displaySpaceId = if (VirtualCloneStore.isSlotUserId(userId)) {
+            VirtualCloneStore.findSpaceForSlot(this, userId)
+        } else {
+            userId
+        }
+        val spaceLabel = getString(R.string.space_name, displaySpaceId + 1)
         val pkg = targetPackage
         if (pkg != null) {
             val label = appName ?: pkg
@@ -108,6 +114,14 @@ class DeviceProfileEditorActivity : BaseActivity() {
         viewBinding.inputSerial.setText(p.serial.orEmpty())
         viewBinding.inputOperatorNumeric.setText(p.operatorNumeric.orEmpty())
         viewBinding.inputOperatorName.setText(p.operatorName.orEmpty())
+        viewBinding.inputOaid.setText(p.effectiveOaid().orEmpty())
+        viewBinding.inputGaid.setText(p.effectiveGaid().orEmpty())
+        viewBinding.inputBtMac.setText(p.effectiveBluetoothMac().orEmpty())
+        viewBinding.inputBtName.setText(p.effectiveBluetoothName().orEmpty())
+        viewBinding.inputWifiSsid.setText(p.effectiveWifiSsid().orEmpty())
+        viewBinding.inputWifiBssid.setText(p.effectiveWifiBssid().orEmpty())
+        viewBinding.inputPhoneNumber.setText(p.phoneNumber.orEmpty())
+        viewBinding.inputSimCountryIso.setText(p.effectiveSimCountryIso().orEmpty())
     }
 
     private fun readInputsInto(p: DeviceProfile): Boolean {
@@ -126,6 +140,14 @@ class DeviceProfileEditorActivity : BaseActivity() {
         val serial = viewBinding.inputSerial.text?.toString()?.trim().orEmpty()
         val opNumeric = viewBinding.inputOperatorNumeric.text?.toString()?.trim().orEmpty()
         val opName = viewBinding.inputOperatorName.text?.toString()?.trim().orEmpty()
+        val oaid = viewBinding.inputOaid.text?.toString()?.trim().orEmpty()
+        val gaid = viewBinding.inputGaid.text?.toString()?.trim().orEmpty()
+        val btMac = viewBinding.inputBtMac.text?.toString()?.trim().orEmpty()
+        val btName = viewBinding.inputBtName.text?.toString()?.trim().orEmpty()
+        val wifiSsid = viewBinding.inputWifiSsid.text?.toString()?.trim().orEmpty()
+        val wifiBssid = viewBinding.inputWifiBssid.text?.toString()?.trim().orEmpty()
+        val phoneNumber = viewBinding.inputPhoneNumber.text?.toString()?.trim().orEmpty()
+        val simCountryIso = viewBinding.inputSimCountryIso.text?.toString()?.trim()?.lowercase().orEmpty()
 
         if (brand.isEmpty() || model.isEmpty() || device.isEmpty() || androidId.isEmpty()
             || imei.isEmpty() || imsi.isEmpty() || mac.isEmpty()
@@ -154,6 +176,14 @@ class DeviceProfileEditorActivity : BaseActivity() {
         p.serial = serial
         p.operatorNumeric = opNumeric.ifEmpty { "46000" }
         p.operatorName = opName
+        p.oaid = oaid.ifEmpty { p.effectiveOaid() }
+        p.gaid = gaid.ifEmpty { p.effectiveGaid() }
+        p.bluetoothMac = btMac.ifEmpty { p.effectiveBluetoothMac() }
+        p.bluetoothName = btName.ifEmpty { p.effectiveBluetoothName() }
+        p.wifiSsid = wifiSsid.ifEmpty { p.effectiveWifiSsid() }
+        p.wifiBssid = wifiBssid.ifEmpty { p.effectiveWifiBssid() }
+        p.phoneNumber = phoneNumber
+        p.simCountryIso = simCountryIso.ifEmpty { p.effectiveSimCountryIso() }
         return true
     }
 

@@ -386,6 +386,142 @@
                         android:singleLine="true"
                         android:textColor="@color/primary_text"
                         android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_oaid"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputOaid"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_gaid"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputGaid"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_bt_mac"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputBtMac"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_bt_name"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputBtName"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_wifi_ssid"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputWifiSsid"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_wifi_bssid"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputWifiBssid"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_phone_number"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputPhoneNumber"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="phone"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
+
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/device_field_sim_country_iso"
+                        android:textColor="@color/secondary_text"
+                        android:textSize="12sp" />
+
+                <EditText
+                        android:id="@+id/inputSimCountryIso"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:inputType="textNoSuggestions"
+                        android:singleLine="true"
+                        android:textColor="@color/primary_text"
+                        android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

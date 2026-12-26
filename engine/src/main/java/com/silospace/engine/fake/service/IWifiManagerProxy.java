@@ -40,6 +40,31 @@ public class IWifiManagerProxy extends BinderInvocationStub {
         return false;
     }
 
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        com.silospace.engine.utils.MethodParameterUtils.replaceGuestPkg(args);
+        com.silospace.engine.utils.MethodParameterUtils.fixAttributionSources(args);
+        try {
+            return super.invoke(proxy, method, args);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            Throwable cause = e.getTargetException();
+            if (cause instanceof SecurityException) {
+                return defaultWifiValue(method.getReturnType());
+            }
+            throw cause != null ? cause : e;
+        } catch (SecurityException e) {
+            return defaultWifiValue(method.getReturnType());
+        }
+    }
+
+    private static Object defaultWifiValue(Class<?> type) {
+        if (type == boolean.class) return false;
+        if (type == int.class) return 0;
+        if (type == long.class) return 0L;
+        if (java.util.List.class.isAssignableFrom(type)) return new java.util.ArrayList<>();
+        return null;
+    }
+
     @ProxyMethod("getScanResults")
     public static class GetScanResults extends MethodHook {
         @Override
@@ -58,10 +83,16 @@ public class IWifiManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             WifiInfo wifiInfo = (WifiInfo) method.invoke(who, args);
-            DeviceProfile profile = DeviceProfileManager.current();
-            BRWifiInfo.get(wifiInfo)._set_mBSSID(profile.bssid());
-            BRWifiInfo.get(wifiInfo)._set_mMacAddress(profile.macAddress);
-            BRWifiInfo.get(wifiInfo)._set_mWifiSsid(BRWifiSsid.get().createFromAsciiEncoded("CloneSpace_Wifi"));
+            if (wifiInfo != null) {
+                DeviceProfile profile = DeviceProfileManager.current();
+                try {
+                    BRWifiInfo.get(wifiInfo)._set_mBSSID(profile.bssid());
+                    BRWifiInfo.get(wifiInfo)._set_mMacAddress(profile.macAddress);
+                    BRWifiInfo.get(wifiInfo)._set_mWifiSsid(
+                            BRWifiSsid.get().createFromAsciiEncoded(profile.effectiveWifiSsid()));
+                } catch (Throwable ignored) {
+                }
+            }
             return wifiInfo;
         }
 

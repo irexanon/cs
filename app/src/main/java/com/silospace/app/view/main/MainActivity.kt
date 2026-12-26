@@ -22,6 +22,7 @@ import com.silospace.app.databinding.ActivityMainBinding
 import com.silospace.app.util.CloneNaming
 import com.silospace.app.util.ShortcutUtil
 import com.silospace.app.util.UpdateChecker
+import com.silospace.app.util.VirtualCloneStore
 import com.silospace.app.util.independent.IndependentInstaller
 import com.silospace.app.util.independent.IndependentStore
 import com.silospace.app.util.inflate
@@ -308,12 +309,17 @@ class MainActivity : LoadingActivity() {
         Thread {
             try {
                 val users = CloneSpaceCore.get().users
+                    .filter { !VirtualCloneStore.isSlotUserId(it.id) }
+                    .sortedBy { it.id }
                 val counts = mutableMapOf<Int, Int>()
                 users.forEach { user ->
                     counts[user.id] = try {
-                        (CloneSpaceCore.get()
-                            .getInstalledApplications(0, user.id)?.size ?: 0) +
-                            IndependentStore.listInstances(this, user.id).size
+                        val primaryCount = CloneSpaceCore.get()
+                            .getInstalledApplications(0, user.id)
+                            ?.count { !com.silospace.engine.core.GmsCore.isGoogleAppOrService(it.packageName) }
+                            ?: 0
+                        val subSlotCount = VirtualCloneStore.listSlots(this, user.id).size
+                        primaryCount + subSlotCount + IndependentStore.listInstances(this, user.id).size
                     } catch (e: Exception) {
                         0
                     }
@@ -347,6 +353,8 @@ class MainActivity : LoadingActivity() {
     private fun initViewPager() {
         try {
             val userList = CloneSpaceCore.get().users
+                .filter { !VirtualCloneStore.isSlotUserId(it.id) }
+                .sortedBy { it.id }
             existingUserIds = userList.map { it.id }.toSet()
             userList.forEach { fragmentList.add(AppsFragment.newInstance(it.id)) }
 
@@ -483,6 +491,8 @@ class MainActivity : LoadingActivity() {
     fun scanUser() {
         try {
             val userList = CloneSpaceCore.get().users
+                .filter { !VirtualCloneStore.isSlotUserId(it.id) }
+                .sortedBy { it.id }
             existingUserIds = userList.map { it.id }.toSet()
 
             // Keep exactly one trailing empty page after the real spaces.
@@ -543,22 +553,15 @@ class MainActivity : LoadingActivity() {
                                 val mode = data.getStringExtra(ListActivity.EXTRA_MODE)
                                 val desiredName =
                                     data.getStringExtra(ListActivity.EXTRA_NAME)
+                                val cloneCount = data.getIntExtra(ListActivity.EXTRA_COUNT, 1)
+                                    .coerceIn(1, ListActivity.MAX_CLONE_COUNT)
                                 if (source != null) {
-                                    // One mode per app per space: adding the
-                                    // other mode while one exists would leave
-                                    // same-named cards fighting over
-                                    // open/uninstall, so block that. Adding
-                                    // another independent copy while copies
-                                    // exist is allowed: each add allocates a
-                                    // new instance (own package/uid/data).
                                     val hasIndependent = try {
                                         com.silospace.app.util.independent
                                             .IndependentStore.isIndependent(this, userId, source)
                                     } catch (e: Exception) { false }
                                     val hasVirtual = try {
-                                        CloneSpaceCore.get()
-                                            .getInstalledApplications(0, userId)
-                                            .any { it.packageName == source }
+                                        VirtualCloneStore.countVirtualClones(this, userId, source) > 0
                                     } catch (e: Exception) { false }
                                     when {
                                         mode == ListActivity.MODE_INDEPENDENT && hasVirtual ->
@@ -566,27 +569,27 @@ class MainActivity : LoadingActivity() {
                                         mode != ListActivity.MODE_INDEPENDENT && hasIndependent ->
                                             toast(R.string.clone_mode_conflict_independent)
                                         else -> {
-                                            val cloneName = CloneNaming.uniqueName(
-                                                this, userId, desiredName,
-                                                excludePackage =
-                                                    if (mode == ListActivity
-                                                            .MODE_INDEPENDENT
-                                                    ) null else source
-                                            )
-                                            if (cloneName != null &&
-                                                cloneName != desiredName?.trim()
-                                            ) {
-                                                toast(getString(
-                                                    R.string.clone_name_adjusted,
-                                                    cloneName
-                                                ))
-                                            }
                                             if (mode == ListActivity.MODE_INDEPENDENT) {
+                                                val cloneName = CloneNaming.uniqueName(
+                                                    this, userId, desiredName,
+                                                    excludePackage = null
+                                                )
+                                                if (cloneName != null &&
+                                                    cloneName != desiredName?.trim()
+                                                ) {
+                                                    toast(getString(
+                                                        R.string.clone_name_adjusted,
+                                                        cloneName
+                                                    ))
+                                                }
                                                 installIndependent(
                                                     userId, source, target, cloneName
                                                 )
                                             } else {
-                                                target?.installApk(source, cloneName)
+                                                // Virtual mode allows unlimited clones of the same
+                                                // app in one space; AppsRepository auto-numbers
+                                                // each new clone cleanly via CloneNaming.
+                                                target?.installApk(source, desiredName, cloneCount)
                                             }
                                         }
                                     }

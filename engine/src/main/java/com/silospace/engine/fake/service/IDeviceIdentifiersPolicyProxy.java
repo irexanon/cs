@@ -34,11 +34,31 @@ public class IDeviceIdentifiersPolicyProxy extends BinderInvocationStub {
     }
 
     @ProxyMethod("getSerialForPackage")
-    public static class x extends MethodHook {
+    public static class GetSerialForPackage extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                String serial = com.silospace.engine.core.device.DeviceProfileManager.current().serial;
+                if (serial != null && !serial.isEmpty()) {
+                    return serial;
+                }
+            } catch (Throwable ignored) {
+            }
+            return Md5Utils.md5(CloneSpaceCore.getHostPkg());
+        }
+    }
 
-
+    @ProxyMethod("getSerial")
+    public static class GetSerial extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                String serial = com.silospace.engine.core.device.DeviceProfileManager.current().serial;
+                if (serial != null && !serial.isEmpty()) {
+                    return serial;
+                }
+            } catch (Throwable ignored) {
+            }
             return Md5Utils.md5(CloneSpaceCore.getHostPkg());
         }
     }

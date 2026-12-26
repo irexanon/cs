@@ -264,13 +264,13 @@ class AppsAdapter(
         }
 
         /** Identity of one home entry for running-state tracking:
-         *  a virtual clone by package, a shell by package + instance
-         *  (one space may hold several shells of the same app). */
+         *  a virtual clone by package + targetUserId (one space may hold
+         *  unlimited virtual clones of the same app), a shell by package + instance. */
         fun runningKey(item: AppInfo): String =
             if (item.isIndependentInstall) {
                 "shell:${item.packageName}:${item.independentInstance}"
             } else {
-                "virtual:${item.packageName}"
+                "virtual:${item.packageName}:${item.targetUserId}"
             }
     }
 

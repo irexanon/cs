@@ -49,11 +49,11 @@ class ListAdapter(
                         androidx.core.content.ContextCompat.getColor(itemView.context, R.color.white)
                     )
                 }
-                item.isInstall -> {
-                    binding.addState.setText(R.string.added)
-                    binding.addState.setBackgroundResource(R.drawable.bg_chip_added)
+                item.cloneCount > 0 -> {
+                    binding.addState.text = itemView.context.getString(R.string.clone_count_add_more, item.cloneCount)
+                    binding.addState.setBackgroundResource(R.drawable.bg_chip_add)
                     binding.addState.setTextColor(
-                        androidx.core.content.ContextCompat.getColor(itemView.context, R.color.secondary_text)
+                        androidx.core.content.ContextCompat.getColor(itemView.context, R.color.white)
                     )
                 }
                 else -> {

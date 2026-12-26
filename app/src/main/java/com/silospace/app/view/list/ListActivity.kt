@@ -21,6 +21,7 @@ import com.silospace.app.util.InjectionUtil
 import com.silospace.app.util.inflate
 import com.silospace.app.util.showContent
 import com.silospace.engine.CloneSpaceCore
+import com.silospace.app.util.VirtualCloneStore
 import com.silospace.app.util.independent.IndependentInstaller
 import com.silospace.app.util.independent.IndependentStore
 import com.silospace.app.util.showEmpty
@@ -203,6 +204,7 @@ class ListActivity : BaseActivity() {
         nameInput.setSelection(nameInput.text.length)
 
         var mode = MODE_VIRTUAL
+        var cloneCount = 1
         val virtualCard = content.findViewById<android.view.View>(R.id.modeVirtualCard)
         val independentCard =
             content.findViewById<android.view.View>(R.id.modeIndependentCard)
@@ -210,6 +212,29 @@ class ListActivity : BaseActivity() {
             content.findViewById<android.view.View>(R.id.modeVirtualCheck)
         val independentCheck =
             content.findViewById<android.view.View>(R.id.modeIndependentCheck)
+        val countRow = content.findViewById<android.view.View>(R.id.cloneCountRow)
+        val btnMinus = content.findViewById<android.view.View>(R.id.btnCountMinus)
+        val btnPlus = content.findViewById<android.view.View>(R.id.btnCountPlus)
+        val countText = content.findViewById<android.widget.TextView>(R.id.cloneCountValue)
+
+        fun renderCount() {
+            countText.text = cloneCount.toString()
+            btnMinus.alpha = if (cloneCount > 1) 1f else 0.4f
+            btnPlus.alpha = if (cloneCount < MAX_CLONE_COUNT) 1f else 0.4f
+        }
+        btnMinus.setOnClickListener {
+            if (cloneCount > 1) {
+                cloneCount--
+                renderCount()
+            }
+        }
+        btnPlus.setOnClickListener {
+            if (cloneCount < MAX_CLONE_COUNT) {
+                cloneCount++
+                renderCount()
+            }
+        }
+
         fun renderMode() {
             val virtual = mode == MODE_VIRTUAL
             virtualCard.setBackgroundResource(
@@ -224,6 +249,12 @@ class ListActivity : BaseActivity() {
                 if (virtual) android.view.View.VISIBLE else android.view.View.INVISIBLE
             independentCheck.visibility =
                 if (virtual) android.view.View.INVISIBLE else android.view.View.VISIBLE
+            countRow.visibility =
+                if (virtual) android.view.View.VISIBLE else android.view.View.GONE
+            if (!virtual) {
+                cloneCount = 1
+                renderCount()
+            }
         }
         virtualCard.setOnClickListener { mode = MODE_VIRTUAL; renderMode() }
         if (allowIndependent) {
@@ -239,6 +270,7 @@ class ListActivity : BaseActivity() {
                 R.id.modeIndependentDesc
             ).setText(R.string.clone_mode_independent_apk_unavailable)
         }
+        renderCount()
         renderMode()
 
         content.findViewById<android.view.View>(R.id.createCancel)
@@ -259,8 +291,9 @@ class ListActivity : BaseActivity() {
                 }
                 val name = nameInput.text.toString().trim()
                     .ifEmpty { defaultName }
+                val finalCount = if (mode == MODE_VIRTUAL) cloneCount else 1
                 sheet.dismiss()
-                finishWithResult(source, mode, name)
+                finishWithResult(source, mode, name, finalCount)
             }
         sheet.setContentView(content)
         sheet.setOnShowListener {
@@ -285,9 +318,7 @@ class ListActivity : BaseActivity() {
             IndependentStore.isIndependent(this, userId, source)
         } catch (e: Exception) { false }
         val hasVirtual = try {
-            CloneSpaceCore.get()
-                .getInstalledApplications(0, userId)
-                .any { it.packageName == source }
+            VirtualCloneStore.countVirtualClones(this, userId, source) > 0
         } catch (e: Exception) { false }
         return when {
             mode == MODE_INDEPENDENT && hasVirtual -> {
@@ -300,10 +331,11 @@ class ListActivity : BaseActivity() {
         }
     }
 
-    private fun finishWithResult(source: String, mode: String, cloneName: String) {
+    private fun finishWithResult(source: String, mode: String, cloneName: String, count: Int = 1) {
         intent.putExtra("source", source)
         intent.putExtra(EXTRA_MODE, mode)
         intent.putExtra(EXTRA_NAME, cloneName)
+        intent.putExtra(EXTRA_COUNT, count)
         setResult(Activity.RESULT_OK, intent)
         hideKeyboard()
         finish()
@@ -358,6 +390,9 @@ class ListActivity : BaseActivity() {
         const val EXTRA_MODE = "mode"
         /** Result extra: user-chosen clone name (may be blank for APK files). */
         const val EXTRA_NAME = "cloneName"
+        /** Result extra: how many virtual clones to create (1..20). */
+        const val EXTRA_COUNT = "cloneCount"
+        const val MAX_CLONE_COUNT = 20
         const val MODE_VIRTUAL = "virtual"
         const val MODE_INDEPENDENT = "independent"
 

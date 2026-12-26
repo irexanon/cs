@@ -6,6 +6,7 @@ import java.security.SecureRandom;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Properties;
+import java.util.UUID;
 
 /**
  * A stable fake device identity for one clone space.
@@ -48,6 +49,16 @@ public class DeviceProfile {
     public String serial;
     public String operatorNumeric;
     public String operatorName;
+
+    // Extended OAID / Ad ID / wireless / telephony spoofing fields
+    public String oaid;
+    public String gaid;
+    public String bluetoothMac;
+    public String bluetoothName;
+    public String wifiSsid;
+    public String wifiBssid;
+    public String phoneNumber;
+    public String simCountryIso;
 
     private static class CatalogEntry {
         final String brand, manufacturer, model, device, product, board, hardware;
@@ -174,6 +185,14 @@ public class DeviceProfile {
         profile.simSerial = profile.iccid;
         profile.macAddress = makeMac(random);
         profile.serial = randomAlphanumeric(random, 12);
+        profile.oaid = makeUuid(random);
+        profile.gaid = makeUuid(random);
+        profile.bluetoothMac = makeMac(random);
+        profile.bluetoothName = profile.displayModel();
+        profile.wifiSsid = makeWifiSsid(random);
+        profile.wifiBssid = deriveBssid(profile.macAddress);
+        profile.phoneNumber = "";
+        profile.simCountryIso = deriveCountryIso(profile.operatorNumeric);
         return profile;
     }
 
@@ -279,6 +298,46 @@ public class DeviceProfile {
         return sb.toString();
     }
 
+    private static final String[] WIFI_SSID_PREFIXES = {
+            "TP-LINK_", "NETGEAR_", "ASUS_", "Xiaomi_", "HUAWEI-", "HomeWiFi_", "DIRECT-"
+    };
+
+    public static String makeUuid(SecureRandom random) {
+        byte[] bytes = new byte[16];
+        random.nextBytes(bytes);
+        bytes[6] = (byte) ((bytes[6] & 0x0f) | 0x40);
+        bytes[8] = (byte) ((bytes[8] & 0x3f) | 0x80);
+        long msb = 0;
+        long lsb = 0;
+        for (int i = 0; i < 8; i++) msb = (msb << 8) | (bytes[i] & 0xffL);
+        for (int i = 8; i < 16; i++) lsb = (lsb << 8) | (bytes[i] & 0xffL);
+        return new UUID(msb, lsb).toString();
+    }
+
+    public static String makeWifiSsid(SecureRandom random) {
+        String prefix = WIFI_SSID_PREFIXES[random.nextInt(WIFI_SSID_PREFIXES.length)];
+        return prefix + randomAlphanumeric(random, 4);
+    }
+
+    public static String deriveCountryIso(String opNumeric) {
+        if (opNumeric != null && opNumeric.startsWith("460")) {
+            return "cn";
+        }
+        return "us";
+    }
+
+    private static String deriveBssid(String mac) {
+        if (mac == null || mac.length() < 2) {
+            return mac;
+        }
+        try {
+            int first = Integer.parseInt(mac.substring(0, 2), 16);
+            return String.format("%02x", first ^ 0x02) + mac.substring(2);
+        } catch (NumberFormatException e) {
+            return mac;
+        }
+    }
+
     /** Randomize hardware/SIM/network identifiers while preserving the device model fields. */
     public void randomizeIdentifiers() {
         SecureRandom random = new SecureRandom();
@@ -294,6 +353,15 @@ public class DeviceProfile {
         simSerial = iccid;
         macAddress = makeMac(random);
         serial = randomAlphanumeric(random, 12);
+        oaid = makeUuid(random);
+        gaid = makeUuid(random);
+        bluetoothMac = makeMac(random);
+        if (bluetoothName == null || bluetoothName.isEmpty()) {
+            bluetoothName = displayModel();
+        }
+        wifiSsid = makeWifiSsid(random);
+        wifiBssid = deriveBssid(macAddress);
+        simCountryIso = deriveCountryIso(operatorNumeric);
     }
 
     public DeviceProfile copy() {
@@ -324,20 +392,72 @@ public class DeviceProfile {
         copy.serial = serial;
         copy.operatorNumeric = operatorNumeric;
         copy.operatorName = operatorName;
+        copy.oaid = oaid;
+        copy.gaid = gaid;
+        copy.bluetoothMac = bluetoothMac;
+        copy.bluetoothName = bluetoothName;
+        copy.wifiSsid = wifiSsid;
+        copy.wifiBssid = wifiBssid;
+        copy.phoneNumber = phoneNumber;
+        copy.simCountryIso = simCountryIso;
         return copy;
     }
 
-    /** BSSID companion for the Wi-Fi MAC (same station, different radio). */
+    /** BSSID companion for the Wi-Fi MAC (custom value if set, else derived). */
     public String bssid() {
-        if (macAddress == null || macAddress.length() < 2) {
-            return macAddress;
+        if (wifiBssid != null && !wifiBssid.isEmpty()) {
+            return wifiBssid;
         }
-        try {
-            int first = Integer.parseInt(macAddress.substring(0, 2), 16);
-            return String.format("%02x", first ^ 0x02) + macAddress.substring(2);
-        } catch (NumberFormatException e) {
-            return macAddress;
+        return deriveBssid(macAddress);
+    }
+
+    public String effectiveOaid() {
+        if (oaid == null || oaid.isEmpty()) {
+            oaid = makeUuid(new SecureRandom());
         }
+        return oaid;
+    }
+
+    public String effectiveGaid() {
+        if (gaid == null || gaid.isEmpty()) {
+            gaid = makeUuid(new SecureRandom());
+        }
+        return gaid;
+    }
+
+    public String effectiveBluetoothMac() {
+        if (bluetoothMac != null && !bluetoothMac.isEmpty()) {
+            return bluetoothMac;
+        }
+        return macAddress != null && !macAddress.isEmpty() ? macAddress : "02:00:00:00:00:00";
+    }
+
+    public String effectiveBluetoothName() {
+        if (bluetoothName != null && !bluetoothName.isEmpty()) {
+            return bluetoothName;
+        }
+        return displayModel();
+    }
+
+    public String effectiveWifiSsid() {
+        if (wifiSsid != null && !wifiSsid.isEmpty()) {
+            return wifiSsid;
+        }
+        return "HomeWiFi_5G";
+    }
+
+    public String effectiveWifiBssid() {
+        if (wifiBssid != null && !wifiBssid.isEmpty()) {
+            return wifiBssid;
+        }
+        return deriveBssid(macAddress);
+    }
+
+    public String effectiveSimCountryIso() {
+        if (simCountryIso != null && !simCountryIso.isEmpty()) {
+            return simCountryIso;
+        }
+        return deriveCountryIso(operatorNumeric);
     }
 
     public String displayModel() {
@@ -412,6 +532,14 @@ public class DeviceProfile {
         p.setProperty("serial", nonNull(serial));
         p.setProperty("operatorNumeric", nonNull(operatorNumeric));
         p.setProperty("operatorName", nonNull(operatorName));
+        p.setProperty("oaid", nonNull(oaid));
+        p.setProperty("gaid", nonNull(gaid));
+        p.setProperty("bluetoothMac", nonNull(bluetoothMac));
+        p.setProperty("bluetoothName", nonNull(bluetoothName));
+        p.setProperty("wifiSsid", nonNull(wifiSsid));
+        p.setProperty("wifiBssid", nonNull(wifiBssid));
+        p.setProperty("phoneNumber", nonNull(phoneNumber));
+        p.setProperty("simCountryIso", nonNull(simCountryIso));
         return p;
     }
 
@@ -460,6 +588,41 @@ public class DeviceProfile {
         profile.serial = p.getProperty("serial", "");
         profile.operatorNumeric = p.getProperty("operatorNumeric", "46000");
         profile.operatorName = p.getProperty("operatorName", "");
+
+        // Deterministic backfill for profiles saved before OAID/GAID/wireless fields existed
+        // so IDs remain stable across launches even before re-saving.
+        profile.oaid = p.getProperty("oaid", "");
+        if (profile.oaid.isEmpty()) {
+            profile.oaid = UUID.nameUUIDFromBytes(("oaid:" + profile.androidId + ":" + profile.imei).getBytes()).toString();
+        }
+        profile.gaid = p.getProperty("gaid", "");
+        if (profile.gaid.isEmpty()) {
+            profile.gaid = UUID.nameUUIDFromBytes(("gaid:" + profile.androidId + ":" + profile.imsi).getBytes()).toString();
+        }
+        profile.bluetoothMac = p.getProperty("bluetoothMac", "");
+        if (profile.bluetoothMac.isEmpty()) {
+            profile.bluetoothMac = deriveBssid(profile.macAddress);
+        }
+        profile.bluetoothName = p.getProperty("bluetoothName", "");
+        if (profile.bluetoothName.isEmpty()) {
+            profile.bluetoothName = profile.displayModel();
+        }
+        profile.wifiSsid = p.getProperty("wifiSsid", "");
+        if (profile.wifiSsid.isEmpty()) {
+            String suffix = profile.androidId.length() >= 4
+                    ? profile.androidId.substring(0, 4).toUpperCase(java.util.Locale.ROOT)
+                    : "5G01";
+            profile.wifiSsid = "TP-LINK_" + suffix;
+        }
+        profile.wifiBssid = p.getProperty("wifiBssid", "");
+        if (profile.wifiBssid.isEmpty()) {
+            profile.wifiBssid = deriveBssid(profile.macAddress);
+        }
+        profile.phoneNumber = p.getProperty("phoneNumber", "");
+        profile.simCountryIso = p.getProperty("simCountryIso", "");
+        if (profile.simCountryIso.isEmpty()) {
+            profile.simCountryIso = deriveCountryIso(profile.operatorNumeric);
+        }
         return profile;
     }
 }

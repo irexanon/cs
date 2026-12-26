@@ -21,6 +21,7 @@ import black.android.providers.BRSettingsSecure;
 import black.android.providers.BRSettingsSystem;
 import com.silospace.engine.CloneSpaceCore;
 import com.silospace.engine.fake.service.context.providers.ContentProviderStub;
+import com.silospace.engine.fake.service.context.providers.DownloadProviderStub;
 import com.silospace.engine.fake.service.context.providers.SystemProviderStub;
 import com.silospace.engine.utils.compat.BuildCompat;
 
@@ -45,6 +46,9 @@ public class ContentProviderDelegate {
             case "telephony":
             case "settings":
                 bContentProvider = new SystemProviderStub().wrapper(iInterface, CloneSpaceCore.getHostPkg());
+                break;
+            case "downloads":
+                bContentProvider = new DownloadProviderStub().wrapper(iInterface, CloneSpaceCore.getHostPkg());
                 break;
             default:
                 bContentProvider = new ContentProviderStub().wrapper(iInterface, CloneSpaceCore.getHostPkg());

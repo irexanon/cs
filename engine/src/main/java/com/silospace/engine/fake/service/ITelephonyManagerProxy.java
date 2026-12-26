@@ -128,7 +128,8 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class getLine1NumberForDisplay extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return null;
+            String phone = DeviceProfileManager.current().phoneNumber;
+            return (phone != null && !phone.isEmpty()) ? phone : null;
         }
     }
 
@@ -169,6 +170,22 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             return DeviceProfileManager.current().operatorName;
+        }
+    }
+
+    @ProxyMethod("getSimCountryIsoForPhone")
+    public static class GetSimCountryIsoForPhone extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().effectiveSimCountryIso();
+        }
+    }
+
+    @ProxyMethod("getNetworkCountryIsoForPhone")
+    public static class GetNetworkCountryIsoForPhone extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().effectiveSimCountryIso();
         }
     }
 

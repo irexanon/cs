@@ -66,6 +66,9 @@ object CloneNaming {
         // names reserved by a creation still in flight.
         try {
             names.addAll(CloneDisplayName.namesInSpace(ctx, userId))
+            for (slot in VirtualCloneStore.listSlots(ctx, userId)) {
+                names.addAll(CloneDisplayName.namesInSpace(ctx, slot.slotUserId))
+            }
         } catch (e: Exception) {
             Log.w(TAG, "namesInSpace failed: ${e.message}")
         }
@@ -80,20 +83,27 @@ object CloneNaming {
                 Log.w(TAG, "exclude name lookup failed: ${e.message}")
             }
         }
-        // Virtual clones without a custom name show their original label.
+        // Virtual clones without a custom name show their original label
+        // (both primary space clones and multi-clone sub-slots).
         try {
             val core = CloneSpaceCore.get()
-            for (info in core.getInstalledApplications(0, userId)) {
-                if (GmsCore.isGoogleAppOrService(info.packageName)) continue
-                if (info.packageName == excludePackage && excludeInstance == 0) continue
-                val shown = CloneDisplayName.get(ctx, userId, info.packageName)
-                    ?: try {
-                        CloneSpaceCore.getPackageManager()
-                            .getApplicationLabel(info).toString()
-                    } catch (e: Exception) {
-                        info.packageName
-                    }
-                if (shown.isNotBlank()) names.add(shown.trim())
+            val virtualUserIds = mutableListOf(userId)
+            for (slot in VirtualCloneStore.listSlots(ctx, userId)) {
+                virtualUserIds.add(slot.slotUserId)
+            }
+            for (uid in virtualUserIds) {
+                for (info in core.getInstalledApplications(0, uid)) {
+                    if (GmsCore.isGoogleAppOrService(info.packageName)) continue
+                    if (uid == userId && info.packageName == excludePackage && excludeInstance == 0) continue
+                    val shown = CloneDisplayName.get(ctx, uid, info.packageName)
+                        ?: try {
+                            CloneSpaceCore.getPackageManager()
+                                .getApplicationLabel(info).toString()
+                        } catch (e: Exception) {
+                            info.packageName
+                        }
+                    if (shown.isNotBlank()) names.add(shown.trim())
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "virtual name scan failed: ${e.message}")

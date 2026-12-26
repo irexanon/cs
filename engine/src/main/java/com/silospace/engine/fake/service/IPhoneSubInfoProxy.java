@@ -48,7 +48,8 @@ public class IPhoneSubInfoProxy extends ClassInvocationStub {
     public static class getLine1NumberForSubscriber extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return null;
+            String phone = DeviceProfileManager.current().phoneNumber;
+            return (phone != null && !phone.isEmpty()) ? phone : null;
         }
     }
 

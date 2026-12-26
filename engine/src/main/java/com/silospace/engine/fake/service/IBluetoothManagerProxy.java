@@ -65,15 +65,26 @@ public class IBluetoothManagerProxy extends BinderInvocationStub {
         String name = method.getName();
         if ("getAddress".equals(name)) {
             try {
-                return DeviceProfileManager.current().macAddress;
+                return DeviceProfileManager.current().effectiveBluetoothMac();
             } catch (Throwable ignored) {
                 return "02:00:00:00:00:00";
+            }
+        }
+        if ("getName".equals(name)) {
+            try {
+                return DeviceProfileManager.current().effectiveBluetoothName();
+            } catch (Throwable ignored) {
+                return "Android";
             }
         }
         MethodParameterUtils.replaceGuestPkg(args);
         MethodParameterUtils.fixAttributionSources(args);
         try {
-            return super.invoke(proxy, method, args);
+            Object result = super.invoke(proxy, method, args);
+            if ("registerAdapter".equals(name) && result != null) {
+                return wrapBluetoothAdapter(result);
+            }
+            return result;
         } catch (InvocationTargetException e) {
             Throwable cause = e.getTargetException();
             if (cause instanceof SecurityException) {
@@ -84,6 +95,59 @@ public class IBluetoothManagerProxy extends BinderInvocationStub {
         } catch (SecurityException e) {
             Slog.w(TAG, "Suppressed SecurityException on bluetooth_manager." + name);
             return defaultValue(method.getReturnType());
+        }
+    }
+
+    /**
+     * Wraps the returned android.bluetooth.IBluetooth proxy (matching c.apk's
+     * IBluetoothProxy) so direct adapter calls like getAddress/getName return
+     * this clone's DeviceProfile values and AttributionSource parameters align
+     * with the host UID.
+     */
+    private static Object wrapBluetoothAdapter(final Object adapter) {
+        try {
+            Class<?> iface = Class.forName("android.bluetooth.IBluetooth");
+            if (!iface.isInstance(adapter) || java.lang.reflect.Proxy.isProxyClass(adapter.getClass())) {
+                return adapter;
+            }
+            return java.lang.reflect.Proxy.newProxyInstance(
+                    iface.getClassLoader(),
+                    new Class<?>[]{iface},
+                    (p, m, mArgs) -> {
+                        String mName = m.getName();
+                        if ("getAddress".equals(mName) || "getAddressWithAttribution".equals(mName)) {
+                            try {
+                                return DeviceProfileManager.current().effectiveBluetoothMac();
+                            } catch (Throwable ignored) {
+                                return "02:00:00:00:00:00";
+                            }
+                        }
+                        if ("getName".equals(mName)) {
+                            try {
+                                return DeviceProfileManager.current().effectiveBluetoothName();
+                            } catch (Throwable ignored) {
+                                return "Android";
+                            }
+                        }
+                        MethodParameterUtils.replaceGuestPkg(mArgs);
+                        MethodParameterUtils.fixAttributionSources(mArgs);
+                        try {
+                            return m.invoke(adapter, mArgs);
+                        } catch (InvocationTargetException e) {
+                            Throwable cause = e.getTargetException();
+                            if (cause instanceof SecurityException) {
+                                Slog.w(TAG, "Suppressed SecurityException on IBluetooth." + mName);
+                                return defaultValue(m.getReturnType());
+                            }
+                            throw cause != null ? cause : e;
+                        } catch (SecurityException e) {
+                            Slog.w(TAG, "Suppressed SecurityException on IBluetooth." + mName);
+                            return defaultValue(m.getReturnType());
+                        }
+                    });
+        } catch (Throwable t) {
+            Slog.w(TAG, "Failed to wrap IBluetooth adapter", t);
+            return adapter;
         }
     }
 

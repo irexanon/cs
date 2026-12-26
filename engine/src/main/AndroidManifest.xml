@@ -498,6 +498,11 @@
             android:process="@string/clone_space_service_name"
             android:foregroundServiceType="specialUse" />
 
+        <service
+            android:name="com.silospace.engine.proxy.OaidStubService"
+            android:exported="false"
+            android:process="@string/clone_space_service_name" />
+
         <activity
             android:name=".app.LauncherActivity"
             android:excludeFromRecents="true"

@@ -99,6 +99,9 @@
     <string name="clone_name_message">Shown on the home card, desktop and recents. A name already used in this space gets a number added automatically.</string>
     <string name="clone_name_adjusted">Name already used in this space, renamed to %s</string>
     <string name="create_clone_action">Create clone</string>
+    <string name="clone_count_title">Clone count</string>
+    <string name="clone_count_desc">Create multiple isolated clones at once</string>
+    <string name="clone_count_add_more">x%d · +</string>
     <string name="independent_install_done">Independent clone installed</string>
     <string name="independent_install_failed">Independent install failed</string>
     <string name="independent_badge_update">Update</string>
@@ -324,6 +327,14 @@
     <string name="device_field_serial">Serial number</string>
     <string name="device_field_operator_numeric">MCC+MNC</string>
     <string name="device_field_operator_name">Carrier name</string>
+    <string name="device_field_oaid">OAID</string>
+    <string name="device_field_gaid">Advertising ID (GAID)</string>
+    <string name="device_field_bt_mac">Bluetooth MAC</string>
+    <string name="device_field_bt_name">Bluetooth name</string>
+    <string name="device_field_wifi_ssid">Wi-Fi SSID</string>
+    <string name="device_field_wifi_bssid">Wi-Fi BSSID</string>
+    <string name="device_field_phone_number">Phone number (optional)</string>
+    <string name="device_field_sim_country_iso">SIM country ISO</string>
     <string name="device_editor_save">Save</string>
     <string name="device_editor_save_and_stop">Save &amp; stop</string>
     <string name="device_editor_randomized">Generated new identifiers</string>

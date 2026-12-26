@@ -429,6 +429,32 @@ public class IActivityManagerProxy extends ClassInvocationStub {
 
             int userId = intent.getIntExtra("_B_|_UserId", -1);
             userId = userId == -1 ? BActivityThread.getUserId() : userId;
+
+            // Intercept the 7 OEM OAID / GMS AdvertisingId services and route
+            // them to our local OaidStubService returning this clone's DeviceProfile IDs.
+            if (CloneSpaceCore.get().isBlackProcess()) {
+                try {
+                    Intent oaidStubIntent = com.silospace.engine.proxy.OaidStubService
+                            .createOaidServiceStubIntent(intent, userId, BActivityThread.getAppPackageName());
+                    if (oaidStubIntent != null) {
+                        int flagsIndex = getFlagsIndex(args);
+                        if (flagsIndex >= 0) {
+                            int flags = MethodParameterUtils.toInt(args[flagsIndex]);
+                            flags &= ~Context.BIND_EXTERNAL_SERVICE;
+                            args[flagsIndex] = flags;
+                        }
+                        if (callingPackageIndex >= 0 && callingPackageIndex < args.length
+                                && args[callingPackageIndex] instanceof String) {
+                            args[callingPackageIndex] = CloneSpaceCore.getHostPkg();
+                        }
+                        args[2] = oaidStubIntent;
+                        return method.invoke(who, args);
+                    }
+                } catch (Throwable t) {
+                    Slog.w(TAG, "OaidStubService redirect failed, falling back", t);
+                }
+            }
+
             ResolveInfo resolveInfo = CloneSpaceCore.getBPackageManager().resolveService(intent, 0, resolvedType, userId);
             if (resolveInfo != null || AppSystemEnv.isOpenPackage(intent.getComponent())) {
                 Intent proxyIntent = CloneSpaceCore.getBActivityManager().bindService(intent,

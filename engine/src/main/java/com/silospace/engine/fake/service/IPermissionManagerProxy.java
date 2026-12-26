@@ -50,6 +50,10 @@ public class IPermissionManagerProxy extends BinderInvocationStub {
         addMethodHook(new ValueMethodProxy("addOnPermissionsChangeListener", 0));
         addMethodHook(new ValueMethodProxy("removeOnPermissionsChangeListener", 0));
         addMethodHook(new ValueMethodProxy("checkDeviceIdentifierAccess", false));
+        addMethodHook(new ValueMethodProxy("isPermissionRevokedByPolicy", false));
+        addMethodHook(new ValueMethodProxy("removePermission", null));
+        addMethodHook(new ValueMethodProxy("updatePermissionFlags", null));
+        addMethodHook(new ValueMethodProxy("updatePermissionFlagsForAllApps", null));
         addMethodHook(new PkgMethodProxy("shouldShowRequestPermissionRationale"));
         if (BuildCompat.isOreo()) {
             addMethodHook(new ValueMethodProxy("notifyDexLoad", 0));
@@ -63,15 +67,22 @@ public class IPermissionManagerProxy extends BinderInvocationStub {
     public static class CheckPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            String permission = (String) args[0];
-            String packageName = (String) args[1];
-            if (packageName != null && packageName.equals(CloneSpaceCore.getHostPkg())) {
+            if (args != null && args.length >= 2 && args[0] instanceof String && args[1] instanceof String) {
+                String permission = (String) args[0];
+                String packageName = (String) args[1];
                 String guest = CloneSpaceCore.getAppPackageName();
-                if (guest != null) packageName = guest;
-            }
-            Integer virtual = VirtualPermissionCheck.checkByPackage(permission, packageName);
-            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
-                return virtual;
+                String host = CloneSpaceCore.getHostPkg();
+                String lookupPkg = packageName;
+                if (host != null && host.equals(packageName) && guest != null) {
+                    lookupPkg = guest;
+                }
+                Integer virtual = VirtualPermissionCheck.checkByPackage(permission, lookupPkg);
+                if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                    return virtual;
+                }
+                if (guest != null && host != null && guest.equals(packageName)) {
+                    args[1] = host;
+                }
             }
             return method.invoke(who, args);
         }

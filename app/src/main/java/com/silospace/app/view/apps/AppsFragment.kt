@@ -271,6 +271,8 @@ class AppsFragment : Fragment() {
     private var lastLaunchKey: String? = null
     private var lastLaunchTimeMs: Long = 0L
 
+    private fun effectiveUserId(data: AppInfo): Int = data.effectiveUserId(userID)
+
     private fun openCloneCard(data: AppInfo) {
         try {
             if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
@@ -278,8 +280,9 @@ class AppsFragment : Fragment() {
                     .start(requireContext(), spaceId)
                 return
             }
+            val targetUid = effectiveUserId(data)
             val now = android.os.SystemClock.elapsedRealtime()
-            val key = "${data.packageName}:${data.isIndependentInstall}:${data.independentInstance}:$userID"
+            val key = "${data.packageName}:${data.isIndependentInstall}:${data.independentInstance}:$targetUid"
             if (key == lastLaunchKey && (now - lastLaunchTimeMs) < 1000L) {
                 return
             }
@@ -292,7 +295,7 @@ class AppsFragment : Fragment() {
             // No loading dialog: it flashed for a frame before the
             // clone task came forward, adding to the jump. The clone
             // window itself is the feedback, like other clone apps.
-            viewModel.launchApk(data.packageName, userID)
+            viewModel.launchApk(data.packageName, targetUid)
         } catch (e: Exception) {
             Log.e(TAG, "Error launching app: ${e.message}")
             hideLoading()
@@ -600,7 +603,7 @@ class AppsFragment : Fragment() {
                             )
                     } else {
                         com.silospace.engine.core.log.CloneLog
-                            .getLivePids(space, item.packageName)
+                            .getLivePids(item.effectiveUserId(space), item.packageName)
                             .any { isGuestSlotPid(it) }
                     }
                 } catch (e: Exception) {
@@ -808,13 +811,14 @@ class AppsFragment : Fragment() {
             showCustomizeDialog(data)
         }
 
+        val targetUid = effectiveUserId(data)
         val hasCustomProfile = try {
-            CloneSpaceCore.get().hasAppDeviceProfile(userID, data.packageName)
+            CloneSpaceCore.get().hasAppDeviceProfile(targetUid, data.packageName)
         } catch (_: Throwable) {
             false
         }
         val activeModel = try {
-            val p = CloneSpaceCore.get().getDeviceProfile(userID, data.packageName)
+            val p = CloneSpaceCore.get().getDeviceProfile(targetUid, data.packageName)
             listOfNotNull(p?.brand?.takeIf { it.isNotBlank() }, p?.model?.takeIf { it.isNotBlank() })
                 .joinToString(" ")
         } catch (_: Throwable) {
@@ -828,18 +832,18 @@ class AppsFragment : Fragment() {
             if (activeModel.isNotBlank()) "$baseProfileBadge · $activeModel" else baseProfileBadge
         content.findViewById<View>(R.id.actionDeviceProfile).setOnClickListener {
             sheet.dismiss()
-            DeviceProfileEditorActivity.startForApp(ctx, userID, data.packageName, data.name)
+            DeviceProfileEditorActivity.startForApp(ctx, targetUid, data.packageName, data.name)
         }
 
         content.findViewById<View>(R.id.actionLocation).setOnClickListener {
             sheet.dismiss()
             com.silospace.app.view.fake.FakeManagerActivity.start(
-                ctx, userID, data.packageName, data.name
+                ctx, targetUid, data.packageName, data.name
             )
         }
         content.findViewById<View>(R.id.actionShortcut).setOnClickListener {
             sheet.dismiss()
-            ShortcutUtil.createShortcut(ctx, userID, data)
+            ShortcutUtil.createShortcut(ctx, targetUid, data)
         }
         content.findViewById<View>(R.id.actionRepair).setOnClickListener {
             sheet.dismiss()
@@ -860,20 +864,20 @@ class AppsFragment : Fragment() {
         content.findViewById<View>(R.id.actionLog).setOnClickListener {
             sheet.dismiss()
             com.silospace.app.view.log.LogSessionsActivity.start(
-                ctx, userID, data.packageName, data.name,
+                ctx, targetUid, data.packageName, data.name,
                 if (isShell) independentPackageName(data) else ""
             )
         }
 
         // Per-app policy switches (#11 Notification Mute, #21 Virtual SD & Background Run)
         val switchMute = content.findViewById<SwitchCompat>(R.id.switchMuteNotif)
-        switchMute.isChecked = AppPolicyManager.isNotificationMuted(userID, data.packageName)
+        switchMute.isChecked = AppPolicyManager.isNotificationMuted(targetUid, data.packageName)
         switchMute.setOnCheckedChangeListener { _, isChecked ->
-            AppPolicyManager.setNotificationMuted(userID, data.packageName, isChecked)
+            AppPolicyManager.setNotificationMuted(targetUid, data.packageName, isChecked)
             if (isChecked) {
                 thread {
                     try {
-                        CloneSpaceCore.get().cancelPackageNotifications(data.packageName, userID)
+                        CloneSpaceCore.get().cancelPackageNotifications(data.packageName, targetUid)
                     } catch (_: Throwable) {
                     }
                 }
@@ -891,9 +895,9 @@ class AppsFragment : Fragment() {
         }
 
         val switchVirtualSd = content.findViewById<SwitchCompat>(R.id.switchVirtualSd)
-        switchVirtualSd.isChecked = AppPolicyManager.isVirtualSdcardEnabled(userID, data.packageName)
+        switchVirtualSd.isChecked = AppPolicyManager.isVirtualSdcardEnabled(targetUid, data.packageName)
         switchVirtualSd.setOnCheckedChangeListener { _, isChecked ->
-            AppPolicyManager.setVirtualSdcardEnabled(userID, data.packageName, isChecked)
+            AppPolicyManager.setVirtualSdcardEnabled(targetUid, data.packageName, isChecked)
             toast(R.string.restart_module)
         }
         content.findViewById<View>(R.id.rowVirtualSd).setOnClickListener {
@@ -901,9 +905,9 @@ class AppsFragment : Fragment() {
         }
 
         val switchBgRun = content.findViewById<SwitchCompat>(R.id.switchBgRun)
-        switchBgRun.isChecked = AppPolicyManager.isBackgroundRunAllowed(userID, data.packageName)
+        switchBgRun.isChecked = AppPolicyManager.isBackgroundRunAllowed(targetUid, data.packageName)
         switchBgRun.setOnCheckedChangeListener { _, isChecked ->
-            AppPolicyManager.setBackgroundRunAllowed(userID, data.packageName, isChecked)
+            AppPolicyManager.setBackgroundRunAllowed(targetUid, data.packageName, isChecked)
             toast(
                 getString(
                     if (isChecked) R.string.policy_bg_run_on
@@ -917,9 +921,9 @@ class AppsFragment : Fragment() {
         }
 
         val switchHideVpn = content.findViewById<SwitchCompat>(R.id.switchHideVpn)
-        switchHideVpn.isChecked = AppPolicyManager.isHideVpnEnabled(userID, data.packageName)
+        switchHideVpn.isChecked = AppPolicyManager.isHideVpnEnabled(targetUid, data.packageName)
         switchHideVpn.setOnCheckedChangeListener { _, isChecked ->
-            AppPolicyManager.setHideVpnEnabled(userID, data.packageName, isChecked)
+            AppPolicyManager.setHideVpnEnabled(targetUid, data.packageName, isChecked)
             toast(
                 getString(
                     if (isChecked) R.string.policy_hide_vpn_on
@@ -949,11 +953,11 @@ class AppsFragment : Fragment() {
         sheet.show()
     }
 
-    private fun loadOriginalAppIcon(packageName: String, fallback: Drawable?): Drawable? {
+    private fun loadOriginalAppIcon(targetUid: Int, packageName: String, fallback: Drawable?): Drawable? {
         return try {
             val pm = CloneSpaceCore.getPackageManager()
             val appInfo = CloneSpaceCore.get()
-                .getInstalledApplications(0, userID)
+                .getInstalledApplications(0, targetUid)
                 ?.firstOrNull { it.packageName == packageName }
             if (appInfo != null) {
                 pm.getApplicationIcon(appInfo)
@@ -967,6 +971,7 @@ class AppsFragment : Fragment() {
 
     private fun showCustomizeDialog(data: AppInfo) {
         val ctx = requireContext()
+        val targetUid = effectiveUserId(data)
         val dialogView = layoutInflater.inflate(R.layout.dialog_customize_clone, null)
         val previewIcon = dialogView.findViewById<ImageView>(R.id.previewIcon)
         val btnPickIcon = dialogView.findViewById<View>(R.id.btnPickIcon)
@@ -975,18 +980,18 @@ class AppsFragment : Fragment() {
         val inputBadge = dialogView.findViewById<EditText>(R.id.inputBadgeText)
         val colorRow = dialogView.findViewById<LinearLayout>(R.id.badgeColorRow)
 
-        val originalIcon = loadOriginalAppIcon(data.packageName, data.icon)
+        val originalIcon = loadOriginalAppIcon(targetUid, data.packageName, data.icon)
         var pendingImageUri: Uri? = null
         var resetIconRequested = false
-        var selectedColor = CloneCustomization.getBadgeColor(ctx, userID, data.packageName)
+        var selectedColor = CloneCustomization.getBadgeColor(ctx, targetUid, data.packageName)
 
-        inputName.setText(CloneDisplayName.get(ctx, userID, data.packageName) ?: data.name)
-        inputBadge.setText(CloneCustomization.getBadgeText(ctx, userID, data.packageName))
+        inputName.setText(CloneDisplayName.get(ctx, targetUid, data.packageName) ?: data.name)
+        inputBadge.setText(CloneCustomization.getBadgeText(ctx, targetUid, data.packageName))
 
         fun updatePreview() {
             val composed = CloneCustomization.previewIcon(
                 ctx,
-                userID,
+                targetUid,
                 data.packageName,
                 originalIcon,
                 pendingImageUri,
@@ -1072,24 +1077,24 @@ class AppsFragment : Fragment() {
             .setPositiveButton(R.string.done) { _, _ ->
                 val newName = inputName.text?.toString()?.trim().orEmpty()
                 if (newName.isEmpty()) {
-                    CloneDisplayName.clear(ctx, userID, data.packageName)
+                    CloneDisplayName.clear(ctx, targetUid, data.packageName)
                 } else {
-                    CloneDisplayName.set(ctx, userID, data.packageName, newName)
+                    CloneDisplayName.set(ctx, targetUid, data.packageName, newName)
                 }
 
                 var iconError = false
                 if (pendingImageUri != null) {
                     val saved = CloneCustomization.saveCustomIcon(
-                        ctx, userID, data.packageName, pendingImageUri!!
+                        ctx, targetUid, data.packageName, pendingImageUri!!
                     )
                     if (!saved) iconError = true
                 } else if (resetIconRequested) {
-                    CloneCustomization.clearCustomIcon(ctx, userID, data.packageName)
+                    CloneCustomization.clearCustomIcon(ctx, targetUid, data.packageName)
                 }
 
                 CloneCustomization.setBadge(
                     ctx,
-                    userID,
+                    targetUid,
                     data.packageName,
                     inputBadge.text?.toString(),
                     selectedColor
@@ -1106,13 +1111,14 @@ class AppsFragment : Fragment() {
 
     private fun repairApk(info: AppInfo) {
         try {
+            val targetUid = effectiveUserId(info)
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.action_repair)
                 .setMessage(getString(R.string.one_key_repair_app_confirm, info.name))
                 .setPositiveButton(R.string.done) { _, _ ->
                     showLoading()
                     thread {
-                        val report = CloneSpaceCore.get().repairApp(info.packageName, userID)
+                        val report = CloneSpaceCore.get().repairApp(info.packageName, targetUid)
                         activity?.runOnUiThread {
                             if (!isAdded) return@runOnUiThread
                             hideLoading()
@@ -1266,6 +1272,7 @@ class AppsFragment : Fragment() {
 
     private fun unInstallApk(info: AppInfo) {
         try {
+            val targetUid = effectiveUserId(info)
             MaterialDialog(requireContext()).show {
                 title(R.string.uninstall_app)
                 message(text = getString(R.string.uninstall_app_hint, info.name))
@@ -1275,7 +1282,7 @@ class AppsFragment : Fragment() {
                             uninstallIndependent(info)
                         } else {
                             showLoading()
-                            viewModel.unInstall(info.packageName, userID)
+                            viewModel.unInstall(info.packageName, targetUid, spaceId)
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Error uninstalling app: ${e.message}")
@@ -1289,15 +1296,15 @@ class AppsFragment : Fragment() {
         }
     }
 
-    
     private fun stopApk(info: AppInfo) {
         try {
+            val targetUid = effectiveUserId(info)
             MaterialDialog(requireContext()).show {
                 title(R.string.app_stop)
                 message(text = getString(R.string.app_stop_hint,info.name))
                 positiveButton(R.string.done) {
                     try {
-                        CloneSpaceCore.get().stopPackage(info.packageName, userID)
+                        CloneSpaceCore.get().stopPackage(info.packageName, targetUid)
                         toast(getString(R.string.is_stop,info.name))
                         refreshRunningDots()
                         viewModel.getInstalledApps(userID)
@@ -1313,9 +1320,10 @@ class AppsFragment : Fragment() {
     }
 
     private fun restartApk(info: AppInfo) {
+        val targetUid = effectiveUserId(info)
         thread {
             try {
-                CloneSpaceCore.get().stopPackage(info.packageName, userID)
+                CloneSpaceCore.get().stopPackage(info.packageName, targetUid)
                 Thread.sleep(180L)
             } catch (e: Exception) {
                 Log.e(TAG, "Error restarting app (stop phase): ${e.message}")
@@ -1328,16 +1336,16 @@ class AppsFragment : Fragment() {
         }
     }
 
-    
     private fun clearApk(info: AppInfo) {
         try {
+            val targetUid = effectiveUserId(info)
             MaterialDialog(requireContext()).show {
                 title(R.string.app_clear)
                 message(text = getString(R.string.app_clear_hint,info.name))
                 positiveButton(R.string.done) {
                     try {
                         showLoading()
-                        viewModel.clearApkData(info.packageName, userID)
+                        viewModel.clearApkData(info.packageName, targetUid)
                     } catch (e: Exception) {
                         Log.e(TAG, "Error clearing app data: ${e.message}")
                         hideLoading()
@@ -1350,7 +1358,7 @@ class AppsFragment : Fragment() {
         }
     }
 
-    fun installApk(source: String, cloneName: String? = null) {
+    fun installApk(source: String, cloneName: String? = null, count: Int = 1) {
         try {
             if (!this::viewModel.isInitialized) {
                 viewModel = ViewModelProvider(
@@ -1359,7 +1367,7 @@ class AppsFragment : Fragment() {
                 userID = spaceId
             }
             showLoading()
-            viewModel.install(source, spaceId, cloneName)
+            viewModel.install(source, spaceId, cloneName, count)
         } catch (e: Exception) {
             Log.e(TAG, "Error installing APK: ${e.message}")
             hideLoading()

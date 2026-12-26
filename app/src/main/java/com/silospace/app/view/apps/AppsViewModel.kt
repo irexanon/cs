@@ -87,9 +87,9 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
         attemptLoad()
     }
 
-    fun install(source: String, userID: Int, cloneName: String? = null) {
+    fun install(source: String, userID: Int, cloneName: String? = null, count: Int = 1) {
         launchOnUI {
-            repo.installApk(source, userID, resultLiveData, cloneName)
+            repo.installApk(source, userID, resultLiveData, cloneName, count, installProgressLiveData)
         }
     }
 
@@ -99,9 +99,9 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
         }
     }
 
-    fun unInstall(packageName: String, userID: Int) {
+    fun unInstall(packageName: String, targetUserID: Int, spaceID: Int = targetUserID) {
         launchOnUI {
-            repo.unInstall(packageName, userID, resultLiveData)
+            repo.unInstall(packageName, targetUserID, resultLiveData, spaceID)
         }
     }
 
