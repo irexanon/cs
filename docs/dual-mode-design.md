@@ -1,6 +1,6 @@
 # CloneSpace 双模式方案评估：虚拟化分身 + 独立包安装
 
-状态：P1 已实现（base-only 重打包+系统安装，包名实际采用 `com.aiyakuaile.clonespace.ind.s<userId>.<原包名>`，与 §2 草案不同）；P2 已实现待真机验证：split 全量同改包名同签名一次 session 提交、原应用更新检测（角标+更多菜单重新打包覆盖装保留数据）、签名密钥备份导出/导入。孤儿清理未做。用户已确认保留两种模式。
+状态：P1 已实现（base-only 重打包+系统安装，包名实际采用 `com.silospace.app.ind.s<userId>.<原包名>`，与 §2 草案不同）；P2 已实现待真机验证：split 全量同改包名同签名一次 session 提交、原应用更新检测（角标+更多菜单重新打包覆盖装保留数据）、签名密钥备份导出/导入。孤儿清理未做。用户已确认保留两种模式。
 
 ## 1. 背景与定位
 
@@ -144,7 +144,7 @@ AXML 改写需要引入二进制 XML 库（如 apk-parser 类）或自写解析�
 
 - 壳 = 小体积真安装应用（内含引擎运行时 dex+native+stub 组件），
   每个（空间， 原应用）生成一个壳包：包名沿用
-  `com.aiyakuaile.clonespace.ind.s<userId>.<原包名>`，桌面名称/图标
+  `com.silospace.app.ind.s<userId>.<原包名>`，桌面名称/图标
   用原应用的（名称加「分身」后缀由生成时写入），系统里是独立
   uid/权限/任务卡。打开壳后在壳内用现有虚拟化引擎安装并运行
   原应用（虚拟 userId 固定 0，空间隔离由壳包本身承担）。
@@ -163,7 +163,7 @@ AXML 改写需要引入二进制 XML 库（如 apk-parser 类）或自写解析�
 
 1. 新增 `:shell` 应用模块：极简 Application（同宿主顺序引导引擎）
    + 启动 Activity（读配置、必要时虚拟安装原应用、launchApk）。
-   模板包名 `com.aiyakuaile.clonespace.shell`，版本与宿主同步。
+   模板包名 `com.silospace.shell`，版本与宿主同步。
 2. 宿主构建时把 shell release APK 作为 asset
    `shell_template.apk` 内嵌（Gradle copy 任务，preBuild 依赖）。
 3. 生成：解出模板 → 复用 AxmlRewriter 改包名/authorities/权限/

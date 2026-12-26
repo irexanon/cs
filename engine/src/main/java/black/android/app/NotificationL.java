@@ -3,8 +3,8 @@ package black.android.app;
 import android.app.Notification;
 import android.content.Context;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("android.app.Notification")
 public interface NotificationL {

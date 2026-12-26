@@ -3,9 +3,9 @@ package black.android.content.res;
 import android.content.res.Configuration;
 import android.util.DisplayMetrics;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BMethod;
 
 @BClassName("android.content.res.AssetManager")
 public interface AssetManager {

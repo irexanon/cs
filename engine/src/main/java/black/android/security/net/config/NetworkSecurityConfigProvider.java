@@ -2,8 +2,8 @@ package black.android.security.net.config;
 
 import android.content.Context;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("android.security.net.config.NetworkSecurityConfigProvider")
 public interface NetworkSecurityConfigProvider {

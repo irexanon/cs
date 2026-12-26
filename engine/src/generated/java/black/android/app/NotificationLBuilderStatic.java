@@ -2,8 +2,8 @@ package black.android.app;
 
 import android.app.Notification;
 import android.content.Context;
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethodCheckNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BMethodCheckNotProcess;
 import java.lang.reflect.Method;
 
 @BClassNameNotProcess("android.app.Notification$Builder")

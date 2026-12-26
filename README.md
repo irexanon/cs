@@ -23,7 +23,7 @@
 
 ## 下载
 
-到 [Releases](https://github.com/aiyakuaile/CloneSpace/releases) 下载最新版 APK 安装即可。
+到 [Releases](https://github.com/aiyakuaile/SiloSpace/releases) 下载最新版 APK 安装即可。
 
 要求：Android 13 或更高版本，64 位处理器（arm64）。不需要 Root。
 

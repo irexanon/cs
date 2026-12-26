@@ -55,9 +55,9 @@ const char *const kXposedAndVirtualPaths[] = {
 };
 
 const char *const kMapsHiddenTokens[] = {
-    "libclonespace.so",
+    "libsilospace.so",
     "libdobby",
-    "/clonespace/",
+    "/silospace/",
     "XposedBridge",
     "lspd",
     "magisk",
@@ -98,7 +98,7 @@ bool AntiDetection::shouldBlockPath(const char *path) {
     // Never block internal virtualized paths or socket/net files.
     if (strstr(path, "/proc/net/") != nullptr ||
         strstr(path, "/dev/socket/") != nullptr ||
-        strstr(path, "/clonespace/") != nullptr) {
+        strstr(path, "/silospace/") != nullptr) {
         return false;
     }
     if (g_hide_root.load(std::memory_order_acquire) && matchesAny(path, kRootPaths)) {

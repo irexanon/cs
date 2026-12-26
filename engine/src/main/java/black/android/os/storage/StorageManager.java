@@ -2,8 +2,8 @@ package black.android.os.storage;
 
 import android.os.storage.StorageVolume;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("android.os.storage.StorageManager")
 public interface StorageManager {

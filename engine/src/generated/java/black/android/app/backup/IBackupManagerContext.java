@@ -1,6 +1,6 @@
 package black.android.app.backup;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("android.app.backup.IBackupManager")
 public interface IBackupManagerContext {

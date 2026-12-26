@@ -2,9 +2,9 @@ package black.android.content.res;
 
 import android.content.pm.ApplicationInfo;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BStaticField;
 
 @BClassName("android.content.res.CompatibilityInfo")
 public interface CompatibilityInfo {

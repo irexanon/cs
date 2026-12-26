@@ -2,8 +2,8 @@ package black.android.content;
 
 import android.accounts.Account;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
 
 @BClassName("android.content.SyncInfo")
 public interface SyncInfo {

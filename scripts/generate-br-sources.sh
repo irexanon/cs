@@ -45,7 +45,7 @@ FRAMEWORK_AIDL="$(dirname "$ANDROID_JAR")/framework.aidl"
 "$AIDL" -p"$FRAMEWORK_AIDL" -Iengine/src/main/aidl -o"$WORK/aidl-java" engine/src/main/aidl/android/content/IIntentReceiver.aidl
 find engine/src/main/java/black engine/src/main/java/android "$WORK/aidl-java" -name '*.java' > "$WORK/stub-sources.txt"
 "$JAVAC" -proc:only \
-    -processor com.aiyakuaile.clonespace.reflection.CloneReflectionProcessor \
+    -processor com.silospace.reflection.CloneReflectionProcessor \
     -processorpath "$WORK/processor-classes:$JAVAPOET_JAR" \
     -cp "$WORK/processor-classes:$ANDROID_JAR" \
     -s "$WORK/generated" \

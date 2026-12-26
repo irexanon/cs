@@ -20,25 +20,25 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
--keep class com.aiyakuaile.clonespace.engine.** {*; }
--keep class com.aiyakuaile.clonespace.engine.jnihook.** {*; }
+-keep class com.silospace.engine.** {*; }
+-keep class com.silospace.engine.jnihook.** {*; }
 -keep class mirror.** {*; }
 -keep class android.** {*; }
 -keep class com.android.** {*; }
 
--keep class com.aiyakuaile.clonespace.reflection.** {*; }
--keep @com.aiyakuaile.clonespace.reflection.annotation.BClass class * {*;}
--keep @com.aiyakuaile.clonespace.reflection.annotation.BClassName class * {*;}
--keep @com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess class * {*;}
+-keep class com.silospace.reflection.** {*; }
+-keep @com.silospace.reflection.annotation.BClass class * {*;}
+-keep @com.silospace.reflection.annotation.BClassName class * {*;}
+-keep @com.silospace.reflection.annotation.BClassNameNotProcess class * {*;}
 -keepclasseswithmembernames class * {
-    @com.aiyakuaile.clonespace.reflection.annotation.BField.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BFieldNotProcess.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BFieldSetNotProcess.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BFieldCheckNotProcess.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BMethod.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BStaticField.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BMethodCheckNotProcess.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BConstructor.* <methods>;
-    @com.aiyakuaile.clonespace.reflection.annotation.BConstructorNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BField.* <methods>;
+    @com.silospace.reflection.annotation.BFieldNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BFieldSetNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BFieldCheckNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BMethod.* <methods>;
+    @com.silospace.reflection.annotation.BStaticField.* <methods>;
+    @com.silospace.reflection.annotation.BStaticMethod.* <methods>;
+    @com.silospace.reflection.annotation.BMethodCheckNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BConstructor.* <methods>;
+    @com.silospace.reflection.annotation.BConstructorNotProcess.* <methods>;
 }

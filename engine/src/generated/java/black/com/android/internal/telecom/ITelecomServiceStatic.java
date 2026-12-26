@@ -1,6 +1,6 @@
 package black.com.android.internal.telecom;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("com.android.internal.telecom.ITelecomService")
 public interface ITelecomServiceStatic {

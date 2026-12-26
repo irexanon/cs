@@ -7,7 +7,7 @@
 
 #include <jni.h>
 
-#define VMCORE_CLASS "com/aiyakuaile/clonespace/engine/core/NativeCore"
+#define VMCORE_CLASS "com/silospace/engine/core/NativeCore"
 
 class EngineCore {
 public:

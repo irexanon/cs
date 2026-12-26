@@ -1,9 +1,9 @@
 package black.android.content.pm;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BStaticField;
 
 @BClassName("android.content.pm.UserInfo")
 public interface UserInfo {

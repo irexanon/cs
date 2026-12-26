@@ -1,6 +1,6 @@
 package black.android.app.backup;
 
-import com.aiyakuaile.clonespace.reflection.CloneReflection;
+import com.silospace.reflection.CloneReflection;
 import java.lang.Class;
 import java.lang.Object;
 
@@ -22,6 +22,6 @@ public class BRIBackupManager {
   }
 
   public static Class getRealClass() {
-    return com.aiyakuaile.clonespace.reflection.utils.ClassUtil.classReady(IBackupManagerContext.class);
+    return com.silospace.reflection.utils.ClassUtil.classReady(IBackupManagerContext.class);
   }
 }

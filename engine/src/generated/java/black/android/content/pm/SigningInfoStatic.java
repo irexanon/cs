@@ -2,8 +2,8 @@ package black.android.content.pm;
 
 import android.content.pm.PackageParser;
 import android.content.pm.SigningInfo;
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructorNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BConstructorNotProcess;
 
 @BClassNameNotProcess("android.content.pm.SigningInfo")
 public interface SigningInfoStatic {

@@ -1,6 +1,6 @@
 package black.android.app;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("android.app.PendingIntent")
 public interface PendingIntentOContext {

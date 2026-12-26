@@ -1,6 +1,6 @@
 package black.android.location;
 
-import com.aiyakuaile.clonespace.reflection.CloneReflection;
+import com.silospace.reflection.CloneReflection;
 import java.lang.Class;
 import java.lang.Object;
 
@@ -24,6 +24,6 @@ public class BRLocationManagerGpsStatusListenerTransportOPPO_R815T {
   }
 
   public static Class getRealClass() {
-    return com.aiyakuaile.clonespace.reflection.utils.ClassUtil.classReady(LocationManagerGpsStatusListenerTransportOPPO_R815TContext.class);
+    return com.silospace.reflection.utils.ClassUtil.classReady(LocationManagerGpsStatusListenerTransportOPPO_R815TContext.class);
   }
 }

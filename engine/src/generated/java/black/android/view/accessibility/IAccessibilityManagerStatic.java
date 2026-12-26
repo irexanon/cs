@@ -1,6 +1,6 @@
 package black.android.view.accessibility;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("android.view.accessibility.IAccessibilityManager")
 public interface IAccessibilityManagerStatic {

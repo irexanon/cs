@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CloneSpace</string>
+    <string name="app_name">SiloSpace</string>
     <string name="choose">Choose APK file</string>
     <string name="choose_app">Choose app</string>
     <string name="installed_app">Installed apps</string>
@@ -37,7 +37,7 @@
     <string name="app_shortcut">Create shortcut</string>
     <string name="shortcut_name">Shortcut name</string>
     <string name="try_add_shortcut">Shortcut requested</string>
-    <string name="add_shortcut_fail_msg">If no shortcut appeared on your home screen, go to system Settings → Apps → CloneSpace → Permissions and allow \"Create desktop shortcut\", then try again.</string>
+    <string name="add_shortcut_fail_msg">If no shortcut appeared on your home screen, go to system Settings → Apps → SiloSpace → Permissions and allow \"Create desktop shortcut\", then try again.</string>
     <string name="install_success">Installed</string>
     <string name="install_fail">Install failed: %s</string>
     <string name="install_fail_no_msg">Install failed</string>
@@ -105,7 +105,7 @@
     <string name="independent_update_action">Update independent clone</string>
     <string name="independent_update_action_versions">Update independent clone (%1$s → %2$s)</string>
     <string name="independent_update_title">Update independent clone</string>
-    <string name="independent_update_message">CloneSpace engine is now %3$s; this shell clone is still %2$s. Regenerate and install over it? The clone keeps its data; the system installer will ask you to confirm.</string>
+    <string name="independent_update_message">SiloSpace engine is now %3$s; this shell clone is still %2$s. Regenerate and install over it? The clone keeps its data; the system installer will ask you to confirm.</string>
     <string name="independent_update_done">Independent clone updated</string>
     <string name="independent_update_none">This independent clone is already up to date</string>
     <string name="setting_group_independent">Independent install</string>
@@ -138,7 +138,7 @@
     <string name="running">Running</string>
     <string name="unknown_app">Unknown app</string>
     <string name="storage_permission_title">Storage permission required</string>
-    <string name="storage_permission_message">CloneSpace needs \"All files access\" to run cloned apps properly. Without it, some apps may not work.\n\nPlease grant it on the next screen.</string>
+    <string name="storage_permission_message">SiloSpace needs \"All files access\" to run cloned apps properly. Without it, some apps may not work.\n\nPlease grant it on the next screen.</string>
     <string name="grant_permission">Grant permission</string>
     <string name="later">Later</string>
     <string name="error">Error</string>
@@ -159,7 +159,7 @@
     <string name="app_lock_biometric_unavailable">No biometric credential enrolled on this device</string>
     <string name="app_lock_change">Change PIN</string>
     <string name="app_lock_change_summary">Set a new PIN for the app lock</string>
-    <string name="app_lock_unlock_title">CloneSpace is locked</string>
+    <string name="app_lock_unlock_title">SiloSpace is locked</string>
     <string name="app_lock_verify_title">Verify PIN</string>
     <string name="app_lock_enter_pin">Enter your PIN</string>
     <string name="app_lock_set_title">Set a PIN</string>
@@ -171,8 +171,8 @@
     <string name="app_lock_wrong_pin">Wrong PIN, try again</string>
     <string name="app_lock_pin_mismatch">PINs do not match, start again</string>
     <string name="app_lock_lockout">Too many attempts, try again in %d seconds</string>
-    <string name="app_lock_forgot">Forgot your PIN? There is no way to recover it. Clearing CloneSpace app data resets the lock, but all clone spaces and their data will be deleted.</string>
-    <string name="app_lock_biometric_title">Unlock CloneSpace</string>
+    <string name="app_lock_forgot">Forgot your PIN? There is no way to recover it. Clearing SiloSpace app data resets the lock, but all clone spaces and their data will be deleted.</string>
+    <string name="app_lock_biometric_title">Unlock SiloSpace</string>
     <string name="app_lock_biometric_subtitle">Verify your identity</string>
     <string name="app_lock_use_pin">Use PIN</string>
     <string name="about">About</string>
@@ -180,7 +180,7 @@
     <string name="check_update">Check for updates</string>
     <string name="check_update_summary">Get notified when a new version is available</string>
     <string name="update_available">New version %s available</string>
-    <string name="update_no_notes">A newer version of CloneSpace is available.</string>
+    <string name="update_no_notes">A newer version of SiloSpace is available.</string>
     <string name="update_now">Update now</string>
     <string name="update_later">Later</string>
     <string name="update_ignore">Ignore this version</string>
@@ -189,7 +189,7 @@
     <string name="update_downloading">Downloading version %s</string>
     <string name="update_download_failed">Download failed, please try again later</string>
     <string name="update_install_permission_title">Install permission needed</string>
-    <string name="update_install_permission_message">Allow CloneSpace to install apps so it can install the update, then check for updates again.</string>
+    <string name="update_install_permission_message">Allow SiloSpace to install apps so it can install the update, then check for updates again.</string>
     <string name="update_go_settings">Go to settings</string>
     <string name="setting_group_current_space">Current space</string>
     <string name="setting_group_security">Security</string>

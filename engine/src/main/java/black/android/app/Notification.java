@@ -3,8 +3,8 @@ package black.android.app;
 import android.app.PendingIntent;
 import android.content.Context;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BMethod;
 
 @BClassName("android.app.Notification")
 public interface Notification {

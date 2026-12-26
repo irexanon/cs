@@ -16,13 +16,13 @@ import android.view.Window;
 import java.util.List;
 import java.util.Map;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
-import com.aiyakuaile.clonespace.reflection.annotation.BParamClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticField;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BParamClassName;
+import com.silospace.reflection.annotation.BStaticField;
+import com.silospace.reflection.annotation.BStaticMethod;
 
 @BClassName("android.app.ActivityThread")
 public interface ActivityThread {

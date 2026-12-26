@@ -2,8 +2,8 @@ package black.android.content.res;
 
 import android.content.res.Configuration;
 import android.util.DisplayMetrics;
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethodCheckNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BMethodCheckNotProcess;
 import java.lang.Integer;
 import java.lang.String;
 import java.lang.reflect.Method;

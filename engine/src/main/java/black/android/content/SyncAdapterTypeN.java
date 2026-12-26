@@ -1,8 +1,8 @@
 package black.android.content;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
 
 @BClassName("android.content.SyncAdapterType")
 public interface SyncAdapterTypeN {

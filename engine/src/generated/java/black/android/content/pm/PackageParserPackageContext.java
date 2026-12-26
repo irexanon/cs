@@ -2,10 +2,10 @@ package black.android.content.pm;
 
 import android.content.pm.Signature;
 import android.os.Bundle;
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldCheckNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BFieldSetNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BFieldCheckNotProcess;
+import com.silospace.reflection.annotation.BFieldNotProcess;
+import com.silospace.reflection.annotation.BFieldSetNotProcess;
 import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;

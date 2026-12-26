@@ -6,10 +6,10 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IInterface;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
-import com.aiyakuaile.clonespace.reflection.annotation.BParamClassName;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BParamClassName;
 
 @BClassName("android.app.IActivityManager")
 public interface IActivityManager {

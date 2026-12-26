@@ -17,6 +17,7 @@
 *.logcat
 .vscode
 /build
+**/build/
 /captures
 .externalNativeBuild
 .cxx

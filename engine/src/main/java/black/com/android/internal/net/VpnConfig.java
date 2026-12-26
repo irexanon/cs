@@ -2,8 +2,8 @@ package black.com.android.internal.net;
 
 import java.util.List;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BField;
 
 
 @BClassName("com.android.internal.net.VpnConfig")

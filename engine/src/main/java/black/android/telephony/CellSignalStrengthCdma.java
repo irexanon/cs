@@ -1,9 +1,9 @@
 package black.android.telephony;
 
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BField;
 
 @BClassName("android.telephony.CellSignalStrengthCdma")
 public interface CellSignalStrengthCdma {

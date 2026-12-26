@@ -1,6 +1,6 @@
 package black.dalvik.system;
 
-import com.aiyakuaile.clonespace.reflection.CloneReflection;
+import com.silospace.reflection.CloneReflection;
 import java.lang.Class;
 import java.lang.Object;
 
@@ -22,6 +22,6 @@ public class BRVMRuntime {
   }
 
   public static Class getRealClass() {
-    return com.aiyakuaile.clonespace.reflection.utils.ClassUtil.classReady(VMRuntimeContext.class);
+    return com.silospace.reflection.utils.ClassUtil.classReady(VMRuntimeContext.class);
   }
 }

@@ -1,6 +1,6 @@
 package black.android.providers;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("android.provider.Settings$System")
 public interface SettingsSystemContext {

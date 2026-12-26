@@ -23,7 +23,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CloneSpace"
+rootProject.name = "SiloSpace"
 
 include ':app'
 include(":reflection")

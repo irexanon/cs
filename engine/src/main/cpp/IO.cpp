@@ -73,7 +73,7 @@ bool IO::redirectPath(const char *origPath, char *outBuf, size_t bufSize, bool *
     }
 
     // Never double-redirect paths already inside CloneSpace's virtual directory.
-    if (strstr(origPath, "/clonespace/") != nullptr || strstr(origPath, "/virtual/") != nullptr) {
+    if (strstr(origPath, "/silospace/") != nullptr || strstr(origPath, "/virtual/") != nullptr) {
         return false;
     }
 

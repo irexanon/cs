@@ -2,8 +2,8 @@ package black.android.service.persistentdata;
 
 import android.os.IBinder;
 import android.os.IInterface;
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethodCheckNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BMethodCheckNotProcess;
 import java.lang.reflect.Method;
 
 @BClassNameNotProcess("android.service.persistentdata.IPersistentDataBlockService$Stub")

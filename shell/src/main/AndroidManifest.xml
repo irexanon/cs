@@ -18,7 +18,7 @@
         android:name=".ShellApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="CloneSpace Shell"
+        android:label="SiloSpace Shell"
         android:supportsRtl="true"
         android:theme="@style/ShellTheme"
         android:enableOnBackInvokedCallback="true"
@@ -27,7 +27,7 @@
             android:name=".ShellActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:label="CloneSpace Shell"
+            android:label="SiloSpace Shell"
             android:resizeableActivity="true"
             android:documentLaunchMode="never">
             <intent-filter>
@@ -39,7 +39,7 @@
              authority migrates to the generated shell package. -->
         <provider
             android:name=".ShellLogProvider"
-            android:authorities="${applicationId}.clonespace.logs"
+            android:authorities="${applicationId}.silospace.logs"
             android:exported="true" />
     </application>
 

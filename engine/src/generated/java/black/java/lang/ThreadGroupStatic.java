@@ -1,6 +1,6 @@
 package black.java.lang;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
 
 @BClassNameNotProcess("java.lang.ThreadGroup")
 public interface ThreadGroupStatic {

@@ -1,7 +1,7 @@
 package black.android.net;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructorNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BConstructorNotProcess;
 import java.lang.String;
 
 @BClassNameNotProcess("android.net.NetworkInfo")

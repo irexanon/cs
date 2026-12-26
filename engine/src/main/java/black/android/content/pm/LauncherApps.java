@@ -4,8 +4,8 @@ import android.content.pm.PackageManager;
 import android.os.IInterface;
 import android.os.UserManager;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BField;
 
 @BClassName("android.content.pm.LauncherApps")
 public interface LauncherApps {

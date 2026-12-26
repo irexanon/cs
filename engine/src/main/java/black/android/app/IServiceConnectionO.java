@@ -3,8 +3,8 @@ package black.android.app;
 import android.content.ComponentName;
 import android.os.IBinder;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BMethod;
 
 @BClassName("android.app.IServiceConnection")
 public interface IServiceConnectionO {

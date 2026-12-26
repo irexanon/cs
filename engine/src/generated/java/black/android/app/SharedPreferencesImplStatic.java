@@ -1,7 +1,7 @@
 package black.android.app;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructorNotProcess;
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+import com.silospace.reflection.annotation.BConstructorNotProcess;
 import java.io.File;
 
 @BClassNameNotProcess("android.app.SharedPreferencesImpl")

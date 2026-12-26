@@ -5,10 +5,10 @@ import android.os.Parcelable.Creator;
 
 import java.util.List;
 
-import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
-import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
-import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
-import com.aiyakuaile.clonespace.reflection.annotation.BStaticField;
+import com.silospace.reflection.annotation.BClassName;
+import com.silospace.reflection.annotation.BConstructor;
+import com.silospace.reflection.annotation.BMethod;
+import com.silospace.reflection.annotation.BStaticField;
 
 @BClassName("android.content.pm.ParceledListSlice")
 public interface ParceledListSlice {

@@ -249,7 +249,7 @@ __attribute__((section (".mytext"))) JNICALL void set_field_accessible(
 }
 
 static void registerNative(JNIEnv *env) {
-    jclass clazz = env->FindClass("com/aiyakuaile/clonespace/engine/jnihook/jni/JniHook");
+    jclass clazz = env->FindClass("com/silospace/engine/jnihook/jni/JniHook");
     if (clazz == nullptr) {
         env->ExceptionClear();
         ALOGE("JniHook class not found");
@@ -278,7 +278,7 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
     registerNative(env);
     HookEnv.api_level = api_level;
 
-    jclass clazz = env->FindClass("com/aiyakuaile/clonespace/engine/jnihook/jni/JniHook");
+    jclass clazz = env->FindClass("com/silospace/engine/jnihook/jni/JniHook");
     if (clazz == nullptr) {
         env->ExceptionClear();
         ALOGE("InitJniHook: JniHook class missing");
@@ -398,7 +398,7 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
     }
 
     // 4. Store MethodUtils as a GlobalRef (previous code stored a dangling LocalRef!).
-    jclass localMethodUtils = env->FindClass("com/aiyakuaile/clonespace/engine/jnihook/MethodUtils");
+    jclass localMethodUtils = env->FindClass("com/silospace/engine/jnihook/MethodUtils");
     if (localMethodUtils == nullptr) {
         env->ExceptionClear();
         ALOGE("InitJniHook: MethodUtils class missing");
