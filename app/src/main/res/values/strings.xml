@@ -469,7 +469,7 @@
     <string name="backup_import_title">Import Backup (JSON)</string>
     <string name="backup_import_summary">Restore a previously exported SwiftSpace JSON backup</string>
     <string name="backup_import_action">Import Backup File</string>
-    <string name="backup_import_success">Restored %1$d favorites, %2$d GPS configs, %3$d styles</string>
+    <string name="backup_import_success">Restored %1$d favorites, %2$d badges, %3$d labels</string>
     <string name="backup_import_failed">Invalid or unreadable backup file</string>
 
     <!-- Diagnostics, Self-Check & Log Viewer -->

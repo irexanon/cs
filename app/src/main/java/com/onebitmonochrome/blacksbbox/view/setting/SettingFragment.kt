@@ -46,20 +46,24 @@ import java.util.Locale
 
 class SettingFragment : PreferenceFragmentCompat() {
 
+    private val verifyDisableLockLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val ctx = context ?: return@registerForActivityResult
+            AppLockManager.disable(ctx)
+            toast(R.string.app_lock_disabled_toast)
+            refreshSecuritySummary()
+        }
+    }
+
     private val exportBackupLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri == null) return@registerForActivityResult
         val ctx = context ?: return@registerForActivityResult
-        runCatching {
-            val json = SwiftSpaceBackup.exportJson(ctx)
-            ctx.contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(json.toByteArray(StandardCharsets.UTF_8))
-            }
-            toast(R.string.backup_export_success)
-        }.onFailure {
-            toast(R.string.backup_export_failed)
-        }
+        val ok = SwiftSpaceBackup.exportToUri(ctx, uri)
+        toast(if (ok) R.string.backup_export_success else R.string.backup_export_failed)
     }
 
     private val importBackupLauncher = registerForActivityResult(
@@ -67,20 +71,18 @@ class SettingFragment : PreferenceFragmentCompat() {
     ) { uri ->
         if (uri == null) return@registerForActivityResult
         val ctx = context ?: return@registerForActivityResult
-        runCatching {
-            val json = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                .orEmpty()
-            val stats = SwiftSpaceBackup.importJson(ctx, json)
+        val stats = SwiftSpaceBackup.importFromUri(ctx, uri)
+        if (stats != null) {
             toast(
                 getString(
                     R.string.backup_import_success,
                     stats.favoritesAdded,
-                    stats.motionsRestored,
-                    stats.badgesRestored + stats.labelsRestored
+                    stats.badgesRestored,
+                    stats.labelsRestored
                 )
             )
             refreshFavoritesSummary()
-        }.onFailure {
+        } else {
             toast(R.string.backup_import_failed)
         }
     }
@@ -137,8 +139,8 @@ class SettingFragment : PreferenceFragmentCompat() {
     private fun initSecurityPreferences() {
         findPreference<Preference>("app_lock_manage")?.setOnPreferenceClickListener {
             val ctx = requireContext()
-            if (!AppLockManager.isEnabled(ctx)) {
-                LockActivity.startSetup(ctx)
+            if (!AppLockManager.hasPin(ctx)) {
+                startActivity(LockActivity.setupIntent(ctx))
             } else {
                 val options = arrayOf(
                     getString(R.string.app_lock_change_pin),
@@ -148,8 +150,8 @@ class SettingFragment : PreferenceFragmentCompat() {
                     .setTitle(R.string.app_lock_title)
                     .setItems(options) { _, which ->
                         when (which) {
-                            0 -> LockActivity.startChange(ctx)
-                            1 -> LockActivity.startDisable(ctx)
+                            0 -> startActivity(LockActivity.changeIntent(ctx))
+                            1 -> verifyDisableLockLauncher.launch(LockActivity.verifyIntent(ctx))
                         }
                     }
                     .setNegativeButton(R.string.cancel, null)
@@ -160,14 +162,14 @@ class SettingFragment : PreferenceFragmentCompat() {
 
         val bioPref = findPreference<SwitchPreferenceCompat>("app_lock_biometric")
         if (bioPref != null) {
-            val supported = AppLockManager.canUseBiometrics(requireContext())
+            val supported = AppLockManager.isBiometricAvailable(requireContext())
             bioPref.isVisible = supported
             bioPref.isChecked = AppLockManager.isBiometricEnabled(requireContext())
             bioPref.setOnPreferenceChangeListener { _, newValue ->
                 val enabled = newValue == true
-                if (enabled && !AppLockManager.isEnabled(requireContext())) {
+                if (enabled && !AppLockManager.hasPin(requireContext())) {
                     toast(R.string.app_lock_setup_pin_first)
-                    LockActivity.startSetup(requireContext())
+                    startActivity(LockActivity.setupIntent(requireContext()))
                     false
                 } else {
                     AppLockManager.setBiometricEnabled(requireContext(), enabled)
@@ -181,7 +183,7 @@ class SettingFragment : PreferenceFragmentCompat() {
     private fun refreshSecuritySummary() {
         val ctx = context ?: return
         findPreference<Preference>("app_lock_manage")?.let { pref ->
-            if (AppLockManager.isEnabled(ctx)) {
+            if (AppLockManager.hasPin(ctx)) {
                 val lockedCount = AppLockManager.lockedCloneCount(ctx)
                 pref.summary = if (lockedCount > 0) {
                     getString(R.string.app_lock_on_clones_summary, lockedCount)
@@ -211,7 +213,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         findPreference<SwitchPreferenceCompat>("global_joystick_default")?.let { pref ->
             pref.isChecked = LocationMotionPrefs.getGlobalJoystickDefault(requireContext())
             pref.setOnPreferenceChangeListener { _, newValue ->
-                LocationMotionPrefs.setGlobalJoystickDefault(requireContext(), newValue == true)
+                LocationMotionPrefs.setGlobalJoystickDefault(newValue == true, requireContext())
                 true
             }
         }
@@ -251,7 +253,8 @@ class SettingFragment : PreferenceFragmentCompat() {
 
     private fun initBackupAndDiagnostics() {
         findPreference<Preference>("backup_export_json")?.setOnPreferenceClickListener {
-            exportBackupLauncher.launch(SwiftSpaceBackup.suggestedFileName())
+            val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+            exportBackupLauncher.launch("swiftspace_backup_$stamp.json")
             true
         }
         findPreference<Preference>("backup_import_json")?.setOnPreferenceClickListener {
