@@ -1,0 +1,169 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.jetbrains.kotlin.android)
+}
+
+// Release signing is read from a properties file kept outside the repository (storeFile,
+// storePassword, keyAlias, keyPassword). Point the Gradle property mikan.keystore at it, e.g. in
+// ~/.gradle/gradle.properties. Without it, release builds fall back to the debug key.
+def keystorePropsFile = file(findProperty("mikan.keystore") ?: rootProject.file("keystore.properties"))
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+
+    namespace 'com.onebitmonochrome.blacksbbox'
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion = "29.0.13846066"
+    defaultConfig {
+        applicationId "com.swiftspace.app"
+        minSdk rootProject.ext.minSdk
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode rootProject.ext.versionCode
+        versionName rootProject.ext.versionName
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        splits {
+            abi {
+                enable true
+                reset()
+                
+                include 'armeabi-v7a', "arm64-v8a"
+                universalApk true
+            }
+        }
+    }
+
+    signingConfigs {
+        if (keystoreProps.getProperty("storeFile")) {
+            release {
+                storeFile file(keystoreProps.getProperty("storeFile"))
+                storePassword keystoreProps.getProperty("storePassword")
+                keyAlias keystoreProps.getProperty("keyAlias")
+                keyPassword keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // A separate package name lets a debug build sit next to an installed release one
+            // instead of forcing an uninstall, which would take the clone data with it. Every
+            // authority in the manifest uses ${applicationId} and every runtime path is built from
+            // BlackBoxCore.getHostPkg(), so nothing else has to change.
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            signingConfig keystoreProps.getProperty("storeFile") ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    buildFeatures {
+        viewBinding true
+    }
+    sourceSets {
+        main {
+            assets.srcDir(layout.buildDirectory.dir("generated/blackboxGalleryAssets"))
+        }
+    }
+    kotlinOptions {
+        jvmTarget = '21'
+    }
+
+    applicationVariants.configureEach { variant ->
+        variant.outputs.configureEach { output ->
+            output.outputFileName = "SwiftSpace_${variant.versionName}_${output.baseName}.apk"
+        }
+    }
+}
+
+apply from: rootProject.file('Bcore/xray/android.gradle')
+
+def blackBoxGalleryAssetsDir = layout.buildDirectory.dir("generated/blackboxGalleryAssets")
+
+tasks.register("copyBlackBoxGuestGalleryApk", Copy) {
+    dependsOn(":blackbox-gallery-stub:assembleDebug")
+    from("$rootDir/blackbox-gallery-stub/build/outputs/apk/debug") {
+        include("*.apk")
+        rename { "blackbox-gallery-stub.apk" }
+    }
+    into(blackBoxGalleryAssetsDir)
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("copyBlackBoxGuestGalleryApk")
+}
+
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])
+    implementation project(':Bcore')
+
+    implementation libs.appcompat
+    implementation libs.material
+    implementation libs.constraintlayout
+    implementation libs.core.ktx
+    implementation "androidx.dynamicanimation:dynamicanimation:1.0.0"
+    testImplementation libs.junit
+    androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.espresso.core
+    androidTestImplementation "androidx.test:core:1.6.1"
+
+    implementation "androidx.preference:preference-ktx:1.1.1"
+    
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.3.1"
+    implementation "androidx.lifecycle:lifecycle-livedata-ktx:2.3.1"
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.3.1"
+
+    
+    implementation 'androidx.recyclerview:recyclerview:1.2.1'
+    implementation 'com.gitee.cbfg5210:RVAdapter:0.3.7'
+
+    
+    implementation 'com.github.Othershe:CornerLabelView:1.0.0'
+    
+    implementation 'com.github.nukc.stateview:kotlin:2.2.0'
+    
+    implementation 'com.github.Ferfalk:SimpleSearchView:0.2.0'
+    implementation 'com.tbuonomo:dotsindicator:4.2'
+    
+    implementation 'org.osmdroid:osmdroid-android:6.1.11'
+    
+    implementation 'com.afollestad.material-dialogs:core:3.3.0'
+    implementation 'com.afollestad.material-dialogs:input:3.3.0'
+
+
+
+
+
+    
+    implementation 'androidx.work:work-runtime:2.7.1'
+
+}
+
+// The component must have its own Android UID and use the same signing key as the host.
+['debug', 'release'].each { kind ->
+    def cap = kind.capitalize()
+    def assets = layout.buildDirectory.dir("generated/networkGuard/" + kind)
+    def stage = tasks.register("stageNetworkGuard" + cap, Sync) {
+        dependsOn(":network-guard:assemble" + cap)
+        from(project(":network-guard").layout.buildDirectory.dir("outputs/apk/" + kind)) {
+            include "*.apk"
+            rename { "mikan-network-guard.apk" }
+        }
+        into(assets)
+    }
+    android.sourceSets.getByName(kind).assets.srcDir(assets)
+    tasks.matching {
+        it.name == "pre" + cap + "Build" || it.name == "merge" + cap + "Assets" ||
+                (it.name.contains(cap) && it.name.toLowerCase(Locale.ROOT).contains("lint"))
+    }.configureEach { dependsOn(stage) }
+}

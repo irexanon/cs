@@ -1,0 +1,38 @@
+plugins { alias(libs.plugins.android.application) }
+
+def props = new Properties()
+def propsFile = file(findProperty("mikan.keystore") ?: rootProject.file("keystore.properties"))
+if (propsFile.exists()) propsFile.withInputStream { props.load(it) }
+def hostId = providers.gradleProperty('mikan.guardHost').orElse('com.swiftspace.app').get()
+android {
+    namespace 'uk.lqstudio.guard'
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId hostId
+        minSdk rootProject.ext.minSdk
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName '1'
+    }
+    buildFeatures { aidl true }
+    signingConfigs {
+        if (props.getProperty('storeFile')) release {
+            storeFile file(props.getProperty('storeFile'))
+            storePassword props.getProperty('storePassword')
+            keyAlias props.getProperty('keyAlias')
+            keyPassword props.getProperty('keyPassword')
+        }
+    }
+    buildTypes {
+        // Build types cannot set applicationId. Suffixes keep the package ending in
+        // .networkguard, so stripping that suffix yields the host id, including .debug.
+        debug { applicationIdSuffix '.debug.networkguard' }
+        release {
+            applicationIdSuffix '.networkguard'
+            signingConfig props.getProperty('storeFile') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_21; targetCompatibility JavaVersion.VERSION_21 }
+}
+
+apply from: rootProject.file('gradle/aidl-comments.gradle')

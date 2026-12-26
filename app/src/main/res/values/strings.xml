@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SwiftSpace</string>
+    <string name="choose">Choose</string>
+    <string name="choose_app">Choose App</string>
+    <string name="installed_app">Installed App</string>
+    <string name="installed_module">Installed Module</string>
+    <string name="empty_empty">Empty</string>
+    <string name="filter">Filter</string>
+    <string name="open_source_path">Open Source</string>
+    <string name="xp_setting">Xposed Setting</string>
+    <string name="tg_group">Telegram Group</string>
+    <string name="fake_location">Fake Location(Preview)</string>
+    <string name="fake_location_pick">Pick fake location</string>
+    <string name="device_spoofing">Device Spoofing</string>
+    <string name="clone_proxy">Choose proxy node</string>
+    <string name="clone_proxy_saved">Saved. Open this clone to use the new selection.</string>
+    <string name="proxy_import_title">Set up proxy subscriptions</string>
+    <string name="proxy_import_hint">Paste a subscription URL or a node link. After importing, long-press a clone to choose its TCP proxy.</string>
+    <string name="proxy_url_hint">Subscription URL or node link</string>
+    <string name="proxy_import_button">Import</string>
+    <string name="proxy_import_busy">Downloading and checking nodes…</string>
+    <string name="proxy_import_success">Imported %1$d nodes, skipped %2$d.</string>
+    <string name="proxy_import_failed">Import failed. Check the link, network and node format. Your saved nodes are still available.</string>
+    <string name="proxy_mine">My proxy subscriptions</string>
+    <string name="proxy_new">New proxy subscription</string>
+    <string name="proxy_edit">Edit proxy subscription</string>
+    <string name="proxy_delete">Delete proxy subscription</string>
+    <string name="proxy_catalog_count">%1$d subscriptions · %2$d nodes</string>
+    <string name="proxy_node_count">%1$d nodes</string>
+    <string name="proxy_name_hint">Name (e.g. Cat Cloud)</string>
+    <string name="proxy_replace_hint">New subscription or node link (leave blank to rename)</string>
+    <string name="proxy_nodes">Proxy nodes</string>
+    <string name="proxy_delete_target">Delete “%1$s”?</string>
+    <string name="proxy_delete_action">Delete</string>
+    <string name="proxy_delete_hint">Clones using a removed node will stop and use a direct connection on next launch. Their data is kept.</string>
+    <string name="proxy_numbered_node">Proxy %1$d – %2$s</string>
+    <string name="proxy_manage">Manage subscriptions</string>
+    <string name="proxy_used_group">Used by another clone of this app</string>
+    <string name="proxy_used_confirm">Another clone of this app uses this proxy. Use it anyway?</string>
+    <string name="proxy_use_anyway">Use anyway</string>
+    <string name="proxy_direct">Direct connection</string>
+    <string name="proxy_legacy">Previously configured proxy</string>
+    <string name="proxy_removed_blocked">The selected node was removed. This clone is offline.</string>
+    <string name="proxy_no_nodes">Import a subscription in Settings first, then choose a node for this clone.</string>
+    <string name="proxy_save_failed">Could not read or save the selection. Reopen the node list and try again.</string>
+    <string name="blackbox_gallery_title">SwiftSpace Gallery</string>
+    <string name="blackbox_gallery_menu">SwiftSpace Gallery</string>
+    <string name="blackbox_gallery_choose_user">Choose SwiftSpace user</string>
+    <string name="blackbox_gallery_refresh">Refresh</string>
+    <string name="blackbox_gallery_open_guest">Open Guest App</string>
+    <string name="blackbox_gallery_delete">Delete</string>
+    <string name="blackbox_gallery_empty">No imported media yet.</string>
+    <string name="blackbox_gallery_importing">Importing into SwiftSpace Gallery…</string>
+    <string name="blackbox_gallery_import_empty">No media was shared to SwiftSpace</string>
+    <string name="blackbox_gallery_import_failed">Import failed</string>
+    <string name="blackbox_gallery_imported_count">Imported %1$d item(s) into SwiftSpace Gallery</string>
+    <string name="blackbox_gallery_open_guest_failed">Could not open the guest gallery app</string>
+    <string name="blackbox_gallery_item_missing">This media item is no longer available</string>
+    <string name="blackbox_gallery_delete_failed">Could not delete this media item</string>
+    <string name="blackbox_gallery_share_to_app">Share to app</string>
+    <string name="blackbox_gallery_share_no_targets">No app inside SwiftSpace can receive this media</string>
+    <string name="blackbox_gallery_share_failed">Could not share this media</string>
+    <string name="blackbox_gallery_share_label">Send to SwiftSpace Gallery</string>
+    <string name="blackbox_gallery_video_badge">VIDEO</string>
+    <string name="device_spoofing_summary">Device identity apps in this clone see. Every clone gets a different phone automatically; change it here if you want. Restart the clone to apply.</string>
+    <string name="device_spoofing_manufacturer">Device Manufacturer</string>
+    <string name="device_spoofing_model">Device Model</string>
+    <string name="device_spoofing_android_id">Android ID</string>
+    <string name="device_spoofing_oaid">OAID (advertising ID)</string>
+    <string name="device_spoofing_invalid_oaid">OAID must be 32 hexadecimal characters, or a 36 character UUID</string>
+    <string name="device_spoofing_accept_change">Accept Change</string>
+    <string name="device_spoofing_reset_to_default">Restore automatic device</string>
+    <string name="device_spoofing_saved">Saved. Restart the clone to apply.</string>
+    <string name="device_spoofing_reset">Restored the automatically assigned device</string>
+    <string name="device_spoofing_invalid_android_id">Android ID must be 16 hexadecimal characters</string>
+    <string name="device_spoofing_fill_required">Device Manufacturer and Device Model are required</string>
+    <string name="device_spoofing_preset">Phone model</string>
+    <string name="device_spoofing_market_name">Device name</string>
+    <string name="device_spoofing_random">Random device</string>
+    <string name="device_spoofing_random_loaded">Random device filled in. Tap Accept Change to save it.</string>
+    <string name="real_location">Real Location</string>
+    <string name="set_location">Set Fake Location Successfully:%1$s-%2$s</string>
+    <string name="close_fake_location">Disable FakeLocation</string>
+    <string name="close_app_fake_location">Disable FakeLocation for %s</string>
+    <string name="close_fake_location_success">Disable FakeLocation for %s Successfully</string>
+    <string name="setting">Setting</string>
+    <string name="jump_module">Go to Module Manager</string>
+    <string name="module_setting">Module Manager</string>
+    <string name="enable_xposed">Enable Xposed Framework</string>
+    <string name="hider">Hide</string>
+    <string name="hide_root">Hide Root</string>
+    <string name="hide_xposed">Hide Xposed</string>
+    <string name="userRemark">User Remark</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+    <string name="permission_setting">Setting</string>
+    <string name="no_reminders">No Reminders</string>
+    <string name="app_stop">Stop Running</string>
+    <string name="app_stop_hint">Do you want to stop %s forcibly?</string>
+    <string name="is_stop">%s is Stopped</string>
+    <string name="app_freeze_options">Freeze Options</string>
+    <string name="app_freeze_options_hint">Should %s stay out of automatic freezing when you leave SwiftSpace?</string>
+    <string name="app_freeze_now">Freeze Now</string>
+    <string name="app_exclude_from_auto_freeze">Exclude this app from auto-freeze</string>
+    <string name="app_excluded_from_auto_freeze_enabled">This app will stay out of auto-freeze</string>
+    <string name="app_excluded_from_auto_freeze_disabled">This app will freeze normally again</string>
+    <string name="app_is_frozen">%s was frozen</string>
+    <string name="app_clear">Clear Data</string>
+
+    <string name="shealth_login_fallback_enable">Enable Samsung login fallback</string>
+    <string name="shealth_login_fallback_disable">Disable Samsung login fallback</string>
+    <string name="shealth_login_fallback_dialog_title">Samsung Health login fallback</string>
+    <string name="shealth_login_fallback_dialog_message">Enable a fallback sign-in path that opens the phone Samsung Account app (outside SwiftSpace). Default behavior stays in SwiftSpace and should use a browser-based flow.</string>
+    <string name="shealth_login_fallback_enabled">Samsung login fallback enabled for this app</string>
+    <string name="shealth_login_fallback_disabled">Samsung login fallback disabled for this app</string>
+    <string name="app_clear_hint">Clear Data for %s?</string>
+    <string name="app_remove">Uninstall App</string>
+    <string name="app_shortcut">Create Shortcut</string>
+    <string name="shortcut_name">Shortcut Name</string>
+    <string name="try_add_shortcut">Try Added To Desktop</string>
+    <string name="add_shortcut_fail_msg">If the addition fails, please go to system settings and open the permission of "create desktop shortcut" for SwiftSpace</string>
+    <string name="install_success">Installed Successfully</string>
+    <string name="install_fail">Installed Failed: %s</string>
+    <string name="install_fail_no_msg">Installed Failed</string>
+    <string name="apk_install_share_label">Install into SwiftSpace</string>
+    <string name="apk_install_importing">Installing APK into SwiftSpace…</string>
+    <string name="apk_install_import_empty">No APK was shared to SwiftSpace</string>
+    <string name="apk_install_import_failed">APK install failed</string>
+    <string name="apk_install_imported_count">Installed %1$d APK(s)</string>
+    <string name="uninstall_success">Uninstalled Successfully</string>
+    <string name="uninstall_fail">Uninstalled Failed</string>
+    <string name="uninstall_app">Uninstall App</string>
+    <string name="uninstall_app_hint">Uninstall %s, and relevant data will be cleared after uninstallation?</string>
+    <string name="uninstall_module">Uninstall Module</string>
+    <string name="uninstall_module_hint">Do you want to uninstall this module? It will no longer work after uninstallation?</string>
+    <string name="remove_success">Removed Successfully</string>
+    <string name="clear_success">Cleared Successfully</string>
+    <string name="start_fail">Launched Failed</string>
+    <string name="start_in_outside">Start module in outside</string>
+    <string name="restart_module">Restart app to apply change</string>
+    <string name="cannot_create_shortcut">This desktop does not support creating shortcuts</string>
+    <string name="uninstall_module_toast">Please uninstall the xposed module in the Module Manager</string>
+    <string name="other">Others</string>
+    <string name="daemon_enable">Daemon</string>
+    <string name="vpn_not_supported_android14">VPN mode is not supported on Android 14+</string>
+    <string name="disable_flag_secure">Disable Flag Secure</string>
+    <string name="disable_flag_secure_summary">Allow screenshots and screen recording in apps</string>
+    <string name="dark_mode">Dark mode</string>
+    <string name="dark_mode_summary">Use a dark theme for the host UI</string>
+    <string name="freeze_app_instantly_title">Freeze App instantly</string>
+    <string name="freeze_app_instantly_summary">Adds a small freeze button to running apps.</string>
+    <string name="freeze_app_instantly_dialog_title">Freeze App instantly</string>
+    <string name="freeze_app_instantly_dialog_message">This adds a dedicated freeze button to apps while they are running, so you can stop and freeze them instantly whenever you want. Think of it as an Instagram Kill Button. End the doomscrolling.</string>
+
+    <string name="auto_freeze_toggle_button">Toggle auto-freeze</string>
+    <string name="auto_freeze_toggle_title">Activate auto-freeze?</string>
+    <string name="auto_freeze_toggle_message">This button allows SwiftSpace to freeze any app and any activity when you leave SwiftSpace. Activate it?</string>
+    <string name="auto_freeze_toggle_on">Auto-freeze is active</string>
+    <string name="auto_freeze_toggle_off">Auto-freeze is inactive</string>
+    <string name="auto_freeze_master_enabled">Apps will be frozen automatically when you leave SwiftSpace</string>
+    <string name="auto_freeze_master_disabled">Automatic freezing is turned off</string>
+
+    <string name="host_signing_fallback_title">Fallback for Some Apps</string>
+    <string name="host_signing_fallback_summary">Allows the host to communicate with SwiftSpace</string>
+    <string name="host_signing_fallback_dialog_title">Fallback for Some Apps</string>
+    <string name="host_signing_fallback_dialog_message">Enabling this may attach real host signing/certificate data for certain package checks to improve compatibility on newer Android versions. This can reduce sandbox privacy by exposing host signature information to apps requesting it. Enable only if an app fails to start or shows Google/Meta certificate errors.</string>
+    <string name="enable">Enable</string>
+    <string name="gms_manager">GMS Manager</string>
+    <string name="jump_gms">Go to Gms Manager</string>
+    <string name="enable_gms">Enable Service</string>
+    <string name="enable_gms_hint">Opening Google services can make youtube and other software that strongly rely on Google play services run normally.</string>
+    <string name="enable_gms_warning">Warning! Activating this function may also break apps that worked before! Disabling afterwards will not help! Be cautious, rather use a different profile for Play Store apps and services!</string>
+    <string name="disable_gms">Disable Service</string>
+    <string name="disable_gms_hint">Clear the current Google service environment? Google service data will be cleared.</string>
+    <string name="wipe_gms">Wipe GMS</string>
+    <string name="wipe_gms_hint">This will wipe Google Play and all installed additions to it completely.</string>
+    <string name="no_gms">Currently, there is no Google service environment on mobile phones.</string>
+
+    <string name="send_logs_title">Send Logs</string>
+    <string name="send_logs_summary">Create a debug log and share it with any app</string>
+
+    <string name="about_title">About</string>
+    <string name="about_owner_title">Black00Z - Black\'s BlackBox</string>
+    <string name="about_owner_summary">Author and maintainer</string>
+    <string name="about_link_summary">Tap to open source</string>
+
+    <string name="about_main_base_title">Main Project / Current Base</string>
+    <string name="about_main_base_summary">Fork lineage and active base</string>
+    <string name="about_newblackbox_title">ALEX5402 - NewBlackbox</string>
+    <string name="about_newblackbox_summary">@string/about_link_summary</string>
+
+    <string name="about_framework_base_title">Framework Base / Core Architecture</string>
+    <string name="about_framework_base_summary">Core virtualization architecture roots</string>
+    <string name="about_virtualapp_title">asLody - VirtualApp</string>
+    <string name="about_virtualapp_summary">@string/about_link_summary</string>
+    <string name="about_virtualapk_title">didi - VirtualAPK</string>
+    <string name="about_virtualapk_summary">@string/about_link_summary</string>
+
+    <string name="about_native_hooking_title">Native Hooking / Loader</string>
+    <string name="about_native_hooking_summary">Native patching and loader internals</string>
+    <string name="about_dobby_title">jmpews - Dobby</string>
+    <string name="about_dobby_summary">@string/about_link_summary</string>
+    <string name="about_xdl_title">hexhacking - xDL</string>
+    <string name="about_xdl_summary">@string/about_link_summary</string>
+
+    <string name="about_reflection_title">Reflection / Access Helpers</string>
+    <string name="about_reflection_summary">Reflection and hidden API access helpers</string>
+    <string name="about_blackreflection_title">CodingGay - BlackReflection</string>
+    <string name="about_blackreflection_summary">@string/about_link_summary</string>
+    <string name="about_freereflection_title">tiann - FreeReflection</string>
+    <string name="about_freereflection_summary">@string/about_link_summary</string>
+
+    <string name="about_ai_note_title">Build Note</string>
+    <string name="about_ai_note_summary">Made with Legacy Code and AI.</string>
+
+    <string name="share_logs_chooser_title">Share debug logs</string>
+    <string name="share_logs_preparing">Preparing logs...</string>
+    <string name="share_logs_failed">Failed to prepare logs</string>
+    <string name="unknown_app">Unknown App</string>
+    <string name="fake_location_missing_target">Fake location failed: missing target package</string>
+    <string name="default_group_name">Default</string>
+    <string name="group_count">%d clones</string>
+    <string name="home_empty_hint">No clones here yet.\nTap + to add one.</string>
+    <string name="group_new">New user</string>
+    <string name="group_rename">Rename this user</string>
+    <string name="group_delete">Delete this user</string>
+    <string name="group_name_hint">User name</string>
+    <string name="group_delete_not_empty">Move or delete this user\'s clones first</string>
+    <string name="group_delete_last">At least one user must remain</string>
+    <string name="group_pick">Move to user</string>
+    <string name="no_other_group">There is no other user yet. Create one first.</string>
+    <string name="clone_rename">Rename</string>
+    <string name="clone_rename_hint">Name shown here (the app itself is not changed)</string>
+    <string name="clone_device">Device identity</string>
+    <string name="clone_move_to_folder">Move to folder</string>
+    <string name="clone_move_out">Move out of folder</string>
+    <string name="clone_move_to_group">Move to another user</string>
+    <string name="clone_delete">Delete clone</string>
+    <string name="clone_delete_hint">Delete %s? Its data, login and device identity will be removed.</string>
+    <string name="folder_create_hint">To make a folder, drag one clone onto another.</string>
+    <string name="folder_default_name">Folder</string>
+    <string name="folder_open">Open</string>
+    <string name="folder_rename">Rename folder</string>
+    <string name="folder_dissolve">Ungroup</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="folder_pick">Move to folder</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="about_authors_title">Authors of this version</string>
+    <string name="about_authors_summary">Claude Code (Opus 5.5), Codex (GPT-6 Astra), LinLan</string>
+    <string name="about_upstream_title">Original authors and source</string>
+    <string name="about_upstream_summary">Credits kept · tap to view</string>
+    <string name="about_upstream_sheet_hint">This app is built on the projects below. Tap one to open its source.</string>
+    <string name="check_update">Check for updates</string>
+    <string name="check_update_summary">Current version %s</string>
+    <string name="footer_contact">Copyright and bug reports: support@lqstudio.uk</string>
+    <string-array name="theme_entries">
+        <item>@string/theme_system</item>
+        <item>@string/theme_light</item>
+        <item>@string/theme_dark</item>
+    </string-array>
+    <string-array name="theme_values" translatable="false">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
+    <string name="language">Language</string>
+    <string name="language_system">Follow system</string>
+    <string name="language_chinese" translatable="false">简体中文</string>
+    <string name="language_english" translatable="false">English</string>
+    <string-array name="language_entries">
+        <item>@string/language_system</item>
+        <item>@string/language_chinese</item>
+        <item>@string/language_english</item>
+    </string-array>
+    <string-array name="language_values" translatable="false">
+        <item>system</item>
+        <item>zh</item>
+        <item>en</item>
+    </string-array>
+    <string name="check_update_checking">Checking for updates…</string>
+    <string name="check_update_latest">You have the latest version (%s).</string>
+    <string name="check_update_new_title">New version %s</string>
+    <string name="check_update_no_notes">A new version is available.</string>
+    <string name="check_update_download">Download</string>
+    <string name="check_update_later">Later</string>
+    <string name="check_update_failed">Could not reach GitHub. Check your network and try again, or open the release page in a browser.</string>
+    <string name="check_update_open_page">Open release page</string>
+    <string name="about_this_project_title">This project</string>
+    <string name="about_source_title">SwiftSpace source code</string>
+    <string name="about_source_summary">Open source under the Apache License 2.0 · GitHub</string>
+    <string name="about_licenses_title">Open source licenses</string>
+    <string name="about_licenses_summary">Licenses of the third-party code in this app</string>
+    <string name="about_licenses_header">SwiftSpace is licensed under the Apache License 2.0. It also contains:</string>
+    <string name="proxy_latency">Test latency</string>
+    <string name="proxy_testing">Testing…</string>
+    <string name="proxy_timeout">Timeout</string>
+    <string name="proxy_unreachable">Unreachable</string>
+    <string name="proxy_ms">%1$d ms</string>
+    <string name="system_gallery_title">Access all system photos</string>
+    <string name="system_gallery_summary">When enabled, all clones can see the device’s photos and videos. When off, each user sees only their own imported media and allowed photos.</string>
+    <string name="system_gallery_warning">This grants access to the entire gallery. Enable with caution.</string>
+    <string name="system_gallery_denied">Gallery permission was not granted. System gallery access is off.</string>
+    <string name="group_gallery_not_empty">This user still has imported media. Remove it from SwiftSpace Gallery before deleting the user.</string>
+    <string name="gallery_preserve_failed">Could not preserve this user’s gallery. The clone was kept.</string>
+    <string name="album_management">Album management</string>
+    <string name="album_management_summary">Manage system photo access or choose pictures for a user.</string>
+    <string name="album_grant_selected">Allow selected photos for a user</string>
+    <string name="album_grant_summary">Choose pictures in the system picker. Copies are saved only to the selected user’s album and can be removed here.</string>
+    <string name="album_partial_mode">Per-user photo access</string>
+    <string name="album_switch_partial_hint">Switch off full system access for all clones? Each user will see only their own imported media and allowed photos.</string>
+    <string name="album_switch_partial">Switch and choose user</string>
+    <string name="album_granted_images">Allowed photos</string>
+    <string name="album_select_images">Choose photos</string>
+    <string name="album_grants_empty">No photos allowed yet. Tap Choose photos to add some.</string>
+    <string name="album_picker_unavailable">System photo picker unavailable</string>
+    <string name="album_revoke">Revoke access</string>
+    <string name="album_grant_result">Allowed %1$d of %2$d selected photos</string>
+    <string name="gms_members_status">GMS is enabled in %1$d of %2$d clones</string>
+    <string name="gms_empty_policy">New or moved clones will use this setting</string>
+    <string name="gms_apply_failed">Some clones could not apply the Google services setting. Retry in GMS Manager.</string>
+    <string name="gms_shared_profile">Legacy clones share an installation across users. Move them under the same user before changing GMS.</string>
+    <string name="gms_scope_hint">This setting applies to all clones under this user, including new and moved clones. Moving a clone to a user with GMS turned off removes its Google services data.</string>
+    <string name="fab_add_app">Add App</string>
+    <string name="empty_space_title">Your Space is Ready</string>
+    <string name="empty_space_subtitle">Clone any app in a tap — each gets its own private identity, gallery, and storage.</string>
+    <string name="empty_space_cta">Add First App</string>
+    <string name="space_switcher_title">Spaces</string>
+    <string name="space_switcher_subtitle">Switch spaces or manage your profiles</string>
+    <string name="space_actions_title">Space Controls</string>
+    <string name="folder_actions_title">Folder options</string>
+    <string name="section_customize">Identity &amp; Network</string>
+    <string name="section_organize">Organize</string>
+    <string name="section_controls">App Controls</string>
+</resources>
