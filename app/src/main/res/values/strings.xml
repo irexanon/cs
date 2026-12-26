@@ -336,4 +336,163 @@
     <string name="section_customize">Identity &amp; Network</string>
     <string name="section_organize">Organize</string>
     <string name="section_controls">App Controls</string>
+
+    <!-- Quick Tools Strip & Status -->
+    <string name="tool_ram_boost">RAM Boost</string>
+    <string name="tool_fake_gps">Fake GPS</string>
+    <string name="tool_app_lock">App Lock</string>
+    <string name="tool_app_lock_on">Locked</string>
+    <string name="tool_app_lock_clones">Lock (%1$d)</string>
+    <string name="tool_diagnostics">Diagnostics</string>
+    <string name="tool_backup">Backup</string>
+    <string name="ram_boost_done">Boosted! Stopped %1$d clone(s) and freed %2$d KB cache</string>
+    <string name="status_on">ON</string>
+    <string name="status_off">OFF</string>
+    <string name="status_locked">Locked</string>
+
+    <!-- Batch Cloning -->
+    <string name="batch_select_app">Select app</string>
+    <string name="batch_clone_cta">Clone Selected</string>
+    <string name="batch_clone_count">Clone Selected (%1$d)</string>
+    <string name="batch_clone_progress">Cloning %1$d apps…</string>
+    <string name="batch_clone_done">Cloned %1$d of %2$d apps</string>
+
+    <!-- Clone Icon & Badge Customization -->
+    <string name="clone_customize_icon">Customize icon &amp; badge</string>
+    <string name="customize_pick_icon">Choose icon</string>
+    <string name="customize_reset_icon">Reset icon</string>
+    <string name="customize_badge_hint">Corner badge text (e.g. WORK, #2)</string>
+    <string name="customize_badge_color">Badge color</string>
+    <string name="customize_saved">Clone style saved</string>
+
+    <!-- App Lock & Per-Clone Lock -->
+    <string name="app_lock_title">App Lock</string>
+    <string name="app_lock_sheet_subtitle_active">PIN protection is active for SwiftSpace and locked clones</string>
+    <string name="app_lock_sheet_subtitle_off">Protect SwiftSpace or individual clones with a PIN &amp; biometrics</string>
+    <string name="app_lock_off_summary">Not configured · tap to set up a 4–6 digit PIN</string>
+    <string name="app_lock_on_summary">PIN active · tap to change or disable</string>
+    <string name="app_lock_on_clones_summary">PIN active · %1$d locked clone(s)</string>
+    <string name="app_lock_set_title">Create PIN</string>
+    <string name="app_lock_set_subtitle">Enter a 4–6 digit PIN to lock SwiftSpace or individual clones</string>
+    <string name="app_lock_confirm_title">Confirm PIN</string>
+    <string name="app_lock_confirm_subtitle">Re-enter your PIN to confirm</string>
+    <string name="app_lock_unlock_title">Unlock SwiftSpace</string>
+    <string name="app_lock_verify_title">Verify Current PIN</string>
+    <string name="app_lock_enter_pin">Enter your PIN</string>
+    <string name="app_lock_clone_unlock_subtitle">Enter PIN to open %1$s</string>
+    <string name="app_lock_next">Next</string>
+    <string name="app_lock_delete">Delete</string>
+    <string name="app_lock_wrong_pin">Incorrect PIN, try again</string>
+    <string name="app_lock_mismatch">PINs do not match, start over</string>
+    <string name="app_lock_lockout">Too many attempts. Try again in %1$ds</string>
+    <string name="app_lock_forgot">Forgot PIN? Clear app data in system settings to reset.</string>
+    <string name="app_lock_enabled_toast">App Lock PIN set</string>
+    <string name="app_lock_pin_changed">PIN updated</string>
+    <string name="app_lock_disabled_toast">App Lock disabled</string>
+    <string name="app_lock_change_pin">Change PIN</string>
+    <string name="app_lock_disable_pin">Disable PIN</string>
+    <string name="app_lock_remove_all">Remove PIN &amp; unlock all</string>
+    <string name="app_lock_enable_host">Set up PIN</string>
+    <string name="app_lock_host_enable">Lock SwiftSpace on launch</string>
+    <string name="app_lock_host_disable">Unlock SwiftSpace on launch</string>
+    <string name="app_lock_host_disabled_toast">Host launch lock disabled (per-clone locks remain)</string>
+    <string name="app_lock_biometric">Fingerprint / Biometrics</string>
+    <string name="app_lock_biometric_title">Unlock with biometrics</string>
+    <string name="app_lock_biometric_summary">Use fingerprint or face unlock when available</string>
+    <string name="app_lock_biometric_subtitle">Verify your identity to unlock</string>
+    <string name="app_lock_use_pin">Use PIN</string>
+    <string name="app_lock_bio_enabled">Biometric unlock enabled</string>
+    <string name="app_lock_bio_disabled">Biometric unlock disabled</string>
+    <string name="app_lock_setup_pin_first">Set up a PIN first to enable biometric unlock</string>
+    <string name="clone_lock_action">Lock clone with PIN</string>
+    <string name="clone_unlock_action">Remove clone lock</string>
+    <string name="clone_locked_toast">%1$s is now locked with PIN</string>
+    <string name="clone_unlocked_toast">Lock removed from %1$s</string>
+
+    <!-- Fake Location System (SiloSpace + KongyeSpace) -->
+    <string name="fake_location_title">Fake Location</string>
+    <string name="fake_location_manager_title">Fake Location Manager</string>
+    <string name="fake_location_manager_summary">Set virtual GPS, favorites, motion, and joystick per clone</string>
+    <string name="fake_location_app_title">%1$s</string>
+    <string name="fake_location_app_hint">Tap the map or search to pick a virtual GPS location</string>
+    <string name="fake_location_active_place">Active · %1$s</string>
+    <string name="fake_location_active_coords">Active · %1$.4f, %2$.4f</string>
+    <string name="fake_location_enabled">Fake location enabled for %1$s</string>
+    <string name="fake_location_disabled">Fake location disabled for %1$s</string>
+    <string name="fake_location_search_hint">Search city, address, or “lat, lon”</string>
+    <string name="fake_location_searching">Searching…</string>
+    <string name="fake_location_search_failed">Search failed. Check your internet connection.</string>
+    <string name="fake_location_search_no_result">No matching places found</string>
+    <string name="fake_location_map_style">Switch map style</string>
+    <string name="fake_location_style_standard">Standard map</string>
+    <string name="fake_location_style_topo">Topographic map</string>
+    <string name="fake_location_style_clean">Clean Voyager map</string>
+    <string name="fake_location_save_fav">Save Fav</string>
+    <string name="fake_location_save_fav_title">Save Favorite Location</string>
+    <string name="fake_location_fav_name_hint">Label (e.g. Tokyo, Office)</string>
+    <string name="fake_location_fav_saved">Saved to favorites</string>
+    <string name="fake_location_favorites">Favorites</string>
+    <string name="fake_location_favorites_summary">No saved locations yet</string>
+    <string name="fake_location_favorites_count">%1$d saved location(s)</string>
+    <string name="fake_location_fav_empty">No saved favorites yet. Tap Save Fav on the map.</string>
+    <string name="fake_location_fav_applied">Moved pin to %1$s</string>
+    <string name="fake_location_fav_manage">Delete…</string>
+    <string name="fake_location_fav_delete_title">Tap a favorite to delete</string>
+    <string name="fake_location_radius_title">GPS Radius Jitter</string>
+    <string name="fake_location_radius_off">Radius: Exact</string>
+    <string name="fake_location_radius_exact">Exact coordinates (0 m)</string>
+    <string name="fake_location_radius_fmt">Radius: ±%1$dm</string>
+    <string name="fake_location_mode_title">Movement Simulation</string>
+    <string name="fake_location_mode_static">Static</string>
+    <string name="fake_location_mode_walk">Walk</string>
+    <string name="fake_location_mode_drive">Drive</string>
+    <string name="fake_location_mode_static_desc">Static (stay on pin)</string>
+    <string name="fake_location_mode_walk_desc">Walk (~1.4 m/s natural drift)</string>
+    <string name="fake_location_mode_drive_desc">Drive (~11 m/s smooth motion)</string>
+    <string name="fake_location_joystick_on">Joystick: ON</string>
+    <string name="fake_location_joystick_off">Joystick: OFF</string>
+    <string name="fake_location_joystick_on_hint">Floating GPS Joystick will appear inside this clone</string>
+    <string name="fake_location_joystick_off_hint">Floating GPS Joystick disabled for this clone</string>
+    <string name="fake_location_clear">Clear</string>
+    <string name="fake_location_save">Apply Location</string>
+    <string name="fake_location_saved">Fake location applied</string>
+    <string name="fake_location_cleared">Fake location cleared</string>
+
+    <!-- Local JSON Backup & Restore -->
+    <string name="backup_sheet_title">Local Backup &amp; Restore</string>
+    <string name="backup_sheet_subtitle">Save or restore favorites, GPS presets, clone badges, and names as JSON</string>
+    <string name="backup_export_title">Export Backup (JSON)</string>
+    <string name="backup_export_summary">Save favorites, location presets, badges &amp; labels to a file</string>
+    <string name="backup_export_action">Export Backup File</string>
+    <string name="backup_export_success">Backup saved successfully</string>
+    <string name="backup_export_failed">Failed to save backup file</string>
+    <string name="backup_import_title">Import Backup (JSON)</string>
+    <string name="backup_import_summary">Restore a previously exported SwiftSpace JSON backup</string>
+    <string name="backup_import_action">Import Backup File</string>
+    <string name="backup_import_success">Restored %1$d favorites, %2$d GPS configs, %3$d styles</string>
+    <string name="backup_import_failed">Invalid or unreadable backup file</string>
+
+    <!-- Diagnostics, Self-Check & Log Viewer -->
+    <string name="diagnostics_sheet_subtitle">Inspect environment health and live engine logs</string>
+    <string name="self_check_title">Self-Check Diagnostics</string>
+    <string name="self_check_summary">Inspect device ABIs, memory, spaces, GMS, and recent engine errors</string>
+    <string name="self_check_running">Running diagnostics…</string>
+    <string name="self_check_copy">Copy</string>
+    <string name="self_check_share">Share</string>
+    <string name="self_check_copied">Report copied to clipboard</string>
+    <string name="log_viewer_title">Live Log Viewer</string>
+    <string name="log_viewer_summary">Browse and filter engine logs with automatic issue summary</string>
+    <string name="log_viewer_open">Open Log Viewer</string>
+    <string name="log_analyzer_title">Auto Findings</string>
+    <string name="log_filter_hint">Filter logs by keyword or package…</string>
+    <string name="log_empty">No engine logs captured yet.</string>
+    <string name="log_filter_no_match">No log lines match your filter.</string>
+    <string name="log_refresh">Refresh logs</string>
+
+    <!-- Settings Categories & Extra Prefs -->
+    <string name="settings_cat_security">Security &amp; Privacy</string>
+    <string name="settings_cat_location">Location &amp; Tools</string>
+    <string name="settings_cat_backup_diag">Backup &amp; Diagnostics</string>
+    <string name="settings_joystick_default_title">Default Floating GPS Joystick</string>
+    <string name="settings_joystick_default_summary">Enable the in-clone GPS joystick by default for Fake Location</string>
 </resources>

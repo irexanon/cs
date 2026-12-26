@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/package_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginStart="4dp"
@@ -22,7 +23,7 @@
         android:orientation="horizontal"
         android:paddingStart="14dp"
         android:paddingTop="10dp"
-        android:paddingEnd="16dp"
+        android:paddingEnd="10dp"
         android:paddingBottom="10dp">
 
         <FrameLayout
@@ -76,6 +77,13 @@
                 android:textColor="@color/secondary_text"
                 android:textSize="12sp" />
         </LinearLayout>
+
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/select_checkbox"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/batch_select_app"
+            android:gravity="center" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

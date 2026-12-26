@@ -6,8 +6,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import cbfg.rvadapter.RVAdapter
@@ -15,6 +20,7 @@ import com.ferfalk.simplesearchview.SimpleSearchView
 import com.onebitmonochrome.blacksbbox.R
 import com.onebitmonochrome.blacksbbox.bean.InstalledAppBean
 import com.onebitmonochrome.blacksbbox.databinding.ActivityListBinding
+import com.onebitmonochrome.blacksbbox.util.ExpressiveMotion
 import com.onebitmonochrome.blacksbbox.util.InjectionUtil
 import com.onebitmonochrome.blacksbbox.util.inflate
 import com.onebitmonochrome.blacksbbox.view.base.BaseActivity
@@ -24,61 +30,99 @@ class ListActivity : BaseActivity() {
     private val viewBinding: ActivityListBinding by inflate()
 
     private lateinit var mAdapter: RVAdapter<InstalledAppBean>
-
     private lateinit var viewModel: ListViewModel
 
     private var appList: List<InstalledAppBean> = ArrayList()
+    private val selectedPackages = LinkedHashSet<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
 
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.installed_app, true)
+        applyBottomInsets()
 
-        mAdapter =
-                RVAdapter<InstalledAppBean>(this, ListAdapter())
-                        .bind(viewBinding.recyclerView)
-                        .setItemClickListener { _, item, _ -> finishWithResult(item.packageName) }
+        mAdapter = RVAdapter<InstalledAppBean>(
+            this,
+            ListAdapter(selectedPackages) { item -> toggleSelection(item.packageName) }
+        )
+            .bind(viewBinding.recyclerView)
+            .setItemClickListener { _, item, _ ->
+                if (selectedPackages.isNotEmpty()) {
+                    toggleSelection(item.packageName)
+                } else {
+                    finishWithResult(item.packageName)
+                }
+            }
+            .setItemLongClickListener { _, item, _ ->
+                toggleSelection(item.packageName)
+            }
 
         viewBinding.recyclerView.layoutManager = LinearLayoutManager(this)
+        viewBinding.batchCloneFab.setOnClickListener { fab ->
+            ExpressiveMotion.springPop(fab, downScale = 0.92f) {
+                finishWithBatch(ArrayList(selectedPackages))
+            }
+        }
 
         initSearchView()
         initViewModel()
     }
 
+    private fun applyBottomInsets() {
+        val baseBottom = (viewBinding.batchCloneFab.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+        ViewCompat.setOnApplyWindowInsetsListener(viewBinding.listRoot) { _, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            viewBinding.batchCloneFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = baseBottom + nav.bottom
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(viewBinding.listRoot)
+    }
+
+    private fun toggleSelection(packageName: String) {
+        if (!selectedPackages.add(packageName)) {
+            selectedPackages.remove(packageName)
+        }
+        mAdapter.notifyDataSetChanged()
+        updateBatchFab()
+    }
+
+    private fun updateBatchFab() {
+        val count = selectedPackages.size
+        if (count > 0) {
+            if (viewBinding.batchCloneFab.visibility != View.VISIBLE) {
+                viewBinding.batchCloneFab.visibility = View.VISIBLE
+                ExpressiveMotion.springPop(viewBinding.batchCloneFab, downScale = 0.85f)
+            }
+            viewBinding.batchCloneFab.text = getString(R.string.batch_clone_count, count)
+        } else {
+            viewBinding.batchCloneFab.visibility = View.GONE
+        }
+    }
+
     private fun initSearchView() {
-        viewBinding.searchView.setOnQueryTextListener(
-                object : SimpleSearchView.OnQueryTextListener {
-                    override fun onQueryTextChange(newText: String): Boolean {
-                        filterApp(newText)
-                        return true
-                    }
+        viewBinding.searchView.setOnQueryTextListener(object : SimpleSearchView.OnQueryTextListener {
+            override fun onQueryTextChange(newText: String): Boolean {
+                filterApp(newText)
+                return true
+            }
 
-                    override fun onQueryTextCleared(): Boolean {
-                        return true
-                    }
-
-                    override fun onQueryTextSubmit(query: String): Boolean {
-                        return true
-                    }
-                }
-        )
+            override fun onQueryTextCleared(): Boolean = true
+            override fun onQueryTextSubmit(query: String): Boolean = true
+        })
     }
 
     private fun initViewModel() {
-        viewModel =
-                ViewModelProvider(this, InjectionUtil.getListFactory())
-                        .get(ListViewModel::class.java)
+        viewModel = ViewModelProvider(this, InjectionUtil.getListFactory())
+            .get(ListViewModel::class.java)
         val userID = intent.getIntExtra("userID", 0)
         viewModel.getInstallAppList(userID)
         viewBinding.toolbarLayout.toolbar.setTitle(R.string.installed_app)
 
         viewModel.loadingLiveData.observe(this) {
-            if (it) {
-                viewBinding.stateView.showLoading()
-            } else {
-                viewBinding.stateView.showContent()
-            }
+            if (it) viewBinding.stateView.showLoading() else viewBinding.stateView.showContent()
         }
 
         viewModel.appsLiveData.observe(this) {
@@ -97,48 +141,60 @@ class ListActivity : BaseActivity() {
     }
 
     private fun filterApp(newText: String) {
-        val newList =
-                this.appList.filter {
-                    it.name.contains(newText, true) or it.packageName.contains(newText, true)
-                }
+        val newList = this.appList.filter {
+            it.name.contains(newText, true) || it.packageName.contains(newText, true)
+        }
         mAdapter.setItems(newList)
     }
 
     private val openDocumentedResult =
-            registerForActivityResult(ActivityResultContracts.GetContent()) {
-                it?.run {
-                    val raw = it.toString()
-                    val fixed =
-                            when {
-                                raw.startsWith("/content:/") -> "content://" + raw.removePrefix("/content:/")
-                                raw.startsWith("content:/") && !raw.startsWith("content://") -> "content://" + raw.removePrefix("content:/")
-                                raw.startsWith("/file:/") -> "file://" + raw.removePrefix("/file:/")
-                                raw.startsWith("file:/") && !raw.startsWith("file://") -> "file://" + raw.removePrefix("file:/")
-                                else -> raw
-                            }
-                    finishWithResult(fixed)
+        registerForActivityResult(ActivityResultContracts.GetContent()) {
+            it?.run {
+                val raw = it.toString()
+                val fixed = when {
+                    raw.startsWith("/content:/") -> "content://" + raw.removePrefix("/content:/")
+                    raw.startsWith("content:/") && !raw.startsWith("content://") -> "content://" + raw.removePrefix("content:/")
+                    raw.startsWith("/file:/") -> "file://" + raw.removePrefix("/file:/")
+                    raw.startsWith("file:/") && !raw.startsWith("file://") -> "file://" + raw.removePrefix("file:/")
+                    else -> raw
                 }
+                finishWithResult(fixed)
             }
+        }
 
     private fun finishWithResult(source: String) {
         intent.putExtra("source", source)
         setResult(Activity.RESULT_OK, intent)
-        val imm: InputMethodManager = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-        window.peekDecorView()?.run { imm.hideSoftInputFromWindow(windowToken, 0) }
+        hideKeyboard()
         finish()
     }
 
+    private fun finishWithBatch(sources: ArrayList<String>) {
+        intent.putStringArrayListExtra(EXTRA_SOURCES, sources)
+        setResult(Activity.RESULT_OK, intent)
+        hideKeyboard()
+        finish()
+    }
+
+    private fun hideKeyboard() {
+        val imm: InputMethodManager = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        window.peekDecorView()?.run { imm.hideSoftInputFromWindow(windowToken, 0) }
+    }
+
     override fun onBackPressed() {
-        if (viewBinding.searchView.isSearchOpen) {
-            viewBinding.searchView.closeSearch()
-        } else {
-            super.onBackPressed()
+        when {
+            viewBinding.searchView.isSearchOpen -> viewBinding.searchView.closeSearch()
+            selectedPackages.isNotEmpty() -> {
+                selectedPackages.clear()
+                mAdapter.notifyDataSetChanged()
+                updateBatchFab()
+            }
+            else -> super.onBackPressed()
         }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.list_choose) {
-            // Allow .apk and bundle-based installers (.apks) to be selectable. We validate at install time.
             openDocumentedResult.launch("*/*")
         }
         return true
@@ -148,7 +204,6 @@ class ListActivity : BaseActivity() {
         menuInflater.inflate(R.menu.menu_list, menu)
         val item = menu!!.findItem(R.id.list_search)
         viewBinding.searchView.setMenuItem(item)
-
         return true
     }
 
@@ -161,6 +216,8 @@ class ListActivity : BaseActivity() {
     }
 
     companion object {
+        const val EXTRA_SOURCES = "sources"
+
         fun start(context: Context) {
             val intent = Intent(context, ListActivity::class.java)
             context.startActivity(intent)

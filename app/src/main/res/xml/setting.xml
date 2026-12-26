@@ -24,6 +24,65 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="@string/settings_cat_security">
+
+        <Preference
+                app:key="app_lock_manage"
+                app:title="@string/app_lock_title"
+                app:summary="@string/app_lock_off_summary" />
+
+        <SwitchPreferenceCompat
+                app:key="app_lock_biometric"
+                app:title="@string/app_lock_biometric_title"
+                app:summary="@string/app_lock_biometric_summary"
+                app:defaultValue="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/settings_cat_location">
+
+        <Preference
+                app:key="fake_location_manager"
+                app:title="@string/fake_location_manager_title"
+                app:summary="@string/fake_location_manager_summary" />
+
+        <Preference
+                app:key="location_favorites_manage"
+                app:title="@string/fake_location_favorites"
+                app:summary="@string/fake_location_favorites_summary" />
+
+        <SwitchPreferenceCompat
+                app:key="global_joystick_default"
+                app:title="@string/settings_joystick_default_title"
+                app:summary="@string/settings_joystick_default_summary"
+                app:defaultValue="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/settings_cat_backup_diag">
+
+        <Preference
+                app:key="backup_export_json"
+                app:title="@string/backup_export_title"
+                app:summary="@string/backup_export_summary" />
+
+        <Preference
+                app:key="backup_import_json"
+                app:title="@string/backup_import_title"
+                app:summary="@string/backup_import_summary" />
+
+        <Preference
+                app:key="self_check_diagnostics"
+                app:title="@string/self_check_title"
+                app:summary="@string/self_check_summary" />
+
+        <Preference
+                app:key="log_viewer"
+                app:title="@string/log_viewer_title"
+                app:summary="@string/log_viewer_summary" />
+
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/other">
 
         <Preference

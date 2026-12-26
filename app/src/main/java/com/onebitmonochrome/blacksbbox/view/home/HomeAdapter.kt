@@ -18,14 +18,13 @@ import com.onebitmonochrome.blacksbbox.databinding.ItemFolderBinding
 import com.onebitmonochrome.blacksbbox.util.Resolution
 
 class HomeAdapter(
-        private val onClick: (HomeItem, View) -> Unit,
-        private val onLongClick: (HomeItem, View) -> Unit
+    private val onClick: (HomeItem, View) -> Unit,
+    private val onLongClick: (HomeItem, View) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     var items: MutableList<HomeItem> = mutableListOf()
         private set
 
-    /** Item being dragged; its slot stays in the grid but is drawn invisible. */
     var hiddenKey: String? = null
         set(value) {
             val old = field
@@ -42,20 +41,28 @@ class HomeAdapter(
             override fun getOldListSize() = old.size
             override fun getNewListSize() = newItems.size
             override fun areItemsTheSame(o: Int, n: Int) = old[o].key == newItems[n].key
-            override fun areContentsTheSame(o: Int, n: Int) = old[o] == newItems[n]
+            override fun areContentsTheSame(o: Int, n: Int): Boolean {
+                val a = old[o]
+                val b = newItems[n]
+                if (a is HomeItem.CloneItem && b is HomeItem.CloneItem) {
+                    return a.name == b.name &&
+                        a.locationBadge == b.locationBadge &&
+                        a.isLocked == b.isLocked &&
+                        a.icon === b.icon
+                }
+                return a == b
+            }
         })
         items = newItems.toMutableList()
         diff.dispatchUpdatesTo(this)
     }
 
-    /** Replaces everything at once, without item animations. */
     @SuppressLint("NotifyDataSetChanged")
     fun reset(newItems: List<HomeItem>) {
         items = newItems.toMutableList()
         notifyDataSetChanged()
     }
 
-    /** Moves an item while dragging; the grid animates the others into place. */
     fun move(from: Int, to: Int) {
         if (from == to || from !in items.indices || to !in items.indices) return
         items.add(to, items.removeAt(from))
@@ -83,7 +90,7 @@ class HomeAdapter(
     override fun getItemCount() = items.size
 
     override fun getItemViewType(position: Int) =
-            if (items[position] is HomeItem.FolderItem) TYPE_FOLDER else TYPE_CLONE
+        if (items[position] is HomeItem.FolderItem) TYPE_FOLDER else TYPE_CLONE
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
@@ -126,6 +133,13 @@ class HomeAdapter(
             setIcon(binding.icon, item)
             binding.name.text = item.name
             binding.cornerLabel.visibility = View.INVISIBLE
+            binding.lockBadge.visibility = if (item.isLocked) View.VISIBLE else View.GONE
+            if (!item.locationBadge.isNullOrBlank()) {
+                binding.locationPill.visibility = View.VISIBLE
+                binding.locationPill.text = item.locationBadge
+            } else {
+                binding.locationPill.visibility = View.GONE
+            }
         }
     }
 
@@ -147,12 +161,10 @@ class HomeAdapter(
 
         private fun setIcon(view: ImageView, item: HomeItem.CloneItem) {
             val icon = item.icon
-            // Each view gets its own drawable over the shared bitmap.
             if (icon is BitmapDrawable) view.setImageBitmap(icon.bitmap)
             else view.setImageDrawable(icon ?: ColorDrawable(Color.parseColor("#CCCCCC")))
         }
 
-        /** Outlines the item a dragged clone would be dropped into. */
         fun setDropTarget(itemView: View, active: Boolean) {
             val card = itemView as? MaterialCardView ?: return
             val context = card.context

@@ -1,45 +1,48 @@
 package com.onebitmonochrome.blacksbbox.view.home
 
-import android.content.Intent
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
-import android.view.Menu
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.drawToBitmap
 import androidx.fragment.app.Fragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import top.niunaijun.blackbox.media.BlackBoxMediaStore
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.input.input
-import top.niunaijun.blackbox.BlackBoxCore
-import top.niunaijun.blackbox.core.env.SamsungHealthCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.onebitmonochrome.blacksbbox.R
 import com.onebitmonochrome.blacksbbox.app.AppFreezeManager
 import com.onebitmonochrome.blacksbbox.bean.AppInfo
 import com.onebitmonochrome.blacksbbox.data.CloneStore
+import com.onebitmonochrome.blacksbbox.databinding.DialogCustomizeCloneBinding
 import com.onebitmonochrome.blacksbbox.databinding.FragmentHomeBinding
+import com.onebitmonochrome.blacksbbox.util.AppLockManager
+import com.onebitmonochrome.blacksbbox.util.CloneCustomization
 import com.onebitmonochrome.blacksbbox.util.ExpressiveMotion
 import com.onebitmonochrome.blacksbbox.util.ExpressiveSheet
 import com.onebitmonochrome.blacksbbox.util.InjectionUtil
@@ -48,46 +51,57 @@ import com.onebitmonochrome.blacksbbox.util.ShortcutUtil
 import com.onebitmonochrome.blacksbbox.util.inflate
 import com.onebitmonochrome.blacksbbox.util.toast
 import com.onebitmonochrome.blacksbbox.view.base.LoadingActivity
-import com.onebitmonochrome.blacksbbox.view.fake.FakeManagerActivity
+import com.onebitmonochrome.blacksbbox.view.fake.FollowMyLocationOverlay
 import com.onebitmonochrome.blacksbbox.view.gallery.BlackBoxGalleryActivity
+import com.onebitmonochrome.blacksbbox.view.lock.LockActivity
 import com.onebitmonochrome.blacksbbox.view.main.MainActivity
 import com.onebitmonochrome.blacksbbox.view.spoof.DeviceSpoofingActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.core.env.SamsungHealthCompat
+import top.niunaijun.blackbox.media.BlackBoxMediaStore
 import kotlin.math.abs
 import kotlin.math.hypot
 
-/**
- * Home screen: the clones and folders of the current user (group).
- *
- * Long press then release opens an item's menu. Long press and drag moves it: the other icons make
- * room as it passes, holding it over the middle of a clone or folder merges it in, and dragging a
- * clone out of an open folder closes the folder and carries the clone onto the home grid.
- */
 class HomeFragment : Fragment(), DragLayer.Listener {
 
     private val viewBinding: FragmentHomeBinding by inflate()
-
     private lateinit var viewModel: HomeViewModel
-
     private lateinit var adapter: HomeAdapter
-
     private lateinit var folderAdapter: HomeAdapter
 
     private var group: CloneStore.Group? = null
-
     private var openFolder: HomeItem.FolderItem? = null
-
     private var drag: DragState? = null
-
-    /** Layout published while a drag was running; applied when it ends. */
     private var pendingItems: List<HomeItem>? = null
-
     private var animateNextItems = true
 
     private val handler = Handler(Looper.getMainLooper())
-
     private var dwell: Runnable? = null
-
     private var autoScroll: Runnable? = null
+
+    // Per-clone lock verification state
+    private var pendingUnlockedAction: (() -> Unit)? = null
+
+    // Clone icon customization dialog callback
+    private var pendingIconPickedCallback: ((Uri) -> Unit)? = null
+
+    private val lockVerifyLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                pendingUnlockedAction?.invoke()
+            }
+            pendingUnlockedAction = null
+        }
+
+    private val photoPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+                pendingIconPickedCallback?.invoke(uri)
+            }
+        }
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -96,23 +110,21 @@ class HomeFragment : Fragment(), DragLayer.Listener {
     }
 
     private class DragState(
-            val item: HomeItem,
-            val floating: ImageView,
-            val offsetX: Float,
-            val offsetY: Float,
-            val startX: Float,
-            val startY: Float,
-            var inFolder: Boolean
+        val item: HomeItem,
+        val floating: ImageView,
+        val offsetX: Float,
+        val offsetY: Float,
+        val startX: Float,
+        val startY: Float,
+        var inFolder: Boolean
     ) {
         var moved = false
-        /** Finger lifted; the icon is animating into place and further touches are ignored. */
         var ending = false
         var lastX = startX
         var lastY = startY
         var mergeKey: String? = null
         var pendingPos = -1
         var pendingMerge = false
-        /** Folder the clone was dragged out of, whose contents must be saved too. */
         var leftFolderId: Long? = null
     }
 
@@ -123,12 +135,12 @@ class HomeFragment : Fragment(), DragLayer.Listener {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         adapter = HomeAdapter(
-                onClick = { item, view -> onItemClick(item, view) },
-                onLongClick = { item, view -> startDrag(item, view, inFolder = false) }
+            onClick = { item, view -> onItemClick(item, view) },
+            onLongClick = { item, view -> startDrag(item, view, inFolder = false) }
         )
         folderAdapter = HomeAdapter(
-                onClick = { item, view -> onItemClick(item, view) },
-                onLongClick = { item, view -> startDrag(item, view, inFolder = true) }
+            onClick = { item, view -> onItemClick(item, view) },
+            onLongClick = { item, view -> startDrag(item, view, inFolder = true) }
         )
         viewBinding.recyclerView.apply {
             layoutManager = GridLayoutManager(requireContext(), 4)
@@ -154,10 +166,6 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         return viewBinding.root
     }
 
-    /**
-     * Inflates the folder panel's icon views while the app is idle. Inflating them on the frame a
-     * folder opens delayed the first frame of its animation.
-     */
     private fun prewarmFolderViews(recycler: RecyclerView) {
         val pool = recycler.recycledViewPool
         pool.setMaxRecycledViews(HomeAdapter.TYPE_CLONE, PREWARMED_FOLDER_VIEWS)
@@ -221,15 +229,33 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         viewModel.refresh()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Refresh inline location pills & lock badges when returning from Fake Location or Settings
+        viewModel.refreshLayout()
+    }
+
     override fun onStop() {
         super.onStop()
         drag?.let { endDragNow(it) }
     }
 
-    /** Clones a host app or APK into a new engine user in the current group. */
+    fun refreshWorkspace() {
+        if (::viewModel.isInitialized) viewModel.refreshLayout()
+    }
+
     fun install(source: String) {
         showLoading()
         viewModel.install(source, CloneStore.currentGroup().id)
+    }
+
+    fun installBatch(sources: List<String>) {
+        if (sources.isEmpty()) return
+        showLoading()
+        if (sources.size > 1) {
+            toast(getString(R.string.batch_clone_progress, sources.size))
+        }
+        viewModel.installBatch(sources, CloneStore.currentGroup().id)
     }
 
     private fun showItems(items: List<HomeItem>) {
@@ -250,10 +276,22 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         when (item) {
             is HomeItem.CloneItem -> pressBounce(view) {
                 if (openFolder != null) closeFolder()
-                showLoading()
-                viewModel.launch(item.clone)
+                if (AppLockManager.isCloneLocked(requireContext(), item.clone.key)) {
+                    pendingUnlockedAction = {
+                        showLoading()
+                        viewModel.launch(item.clone)
+                    }
+                    lockVerifyLauncher.launch(
+                        LockActivity.verifyIntent(
+                            requireContext(),
+                            getString(R.string.app_lock_clone_unlock_subtitle, item.name)
+                        )
+                    )
+                } else {
+                    showLoading()
+                    viewModel.launch(item.clone)
+                }
             }
-            // Opens at once; waiting for the bounce first made the folder feel slow to respond.
             is HomeItem.FolderItem -> {
                 pressBounce(view) {}
                 openFolder(item, view)
@@ -316,13 +354,13 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         closeFolder(animate = false)
         val rv = viewBinding.recyclerView
         rv.animate().alpha(0f).translationX(-dp(24f)).setDuration(130)
-                .setInterpolator(AccelerateInterpolator())
-                .withEndAction {
-                    CloneStore.setCurrentGroup(groupId)
-                    animateNextItems = true
-                    viewModel.refreshLayout()
-                }
-                .start()
+            .setInterpolator(AccelerateInterpolator())
+            .withEndAction {
+                CloneStore.setCurrentGroup(groupId)
+                animateNextItems = true
+                viewModel.refreshLayout()
+            }
+            .start()
     }
 
     private fun deleteGroup(g: CloneStore.Group) {
@@ -347,7 +385,6 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         val panel = viewBinding.folderPanel
         val scrim = viewBinding.folderScrim
         viewBinding.folderTitle.text = item.folder.name
-        // Fill the panel before it shows, so no icons are created or animated in while it scales.
         folderAdapter.reset(item.clones)
         panel.animate().cancel()
         scrim.animate().cancel()
@@ -374,17 +411,16 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         }
         viewForKey(viewBinding.recyclerView, adapter, folder.key)?.let { setPivotToward(panel, it) }
         panel.animate().alpha(0f).scaleX(0.25f).scaleY(0.25f).setDuration(200)
-                .setInterpolator(AccelerateInterpolator()).withLayer()
-                .withEndAction {
-                    panel.visibility = View.GONE
-                    panel.scaleX = 1f
-                    panel.scaleY = 1f
-                }
-                .start()
+            .setInterpolator(AccelerateInterpolator()).withLayer()
+            .withEndAction {
+                panel.visibility = View.GONE
+                panel.scaleX = 1f
+                panel.scaleY = 1f
+            }
+            .start()
         scrim.animate().alpha(0f).setDuration(200).withEndAction { scrim.visibility = View.GONE }.start()
     }
 
-    // Keeps the open folder in step with edits made from inside it.
     private fun refreshOpenFolder(items: List<HomeItem>) {
         val current = openFolder ?: return
         val folder = items.firstOrNull { it is HomeItem.FolderItem && it.folder.id == current.folder.id } as? HomeItem.FolderItem
@@ -454,7 +490,7 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         floating.x = vx
         floating.y = vy
         floating.animate().scaleX(1.12f).scaleY(1.12f).setDuration(150)
-                .setInterpolator(DecelerateInterpolator()).start()
+            .setInterpolator(DecelerateInterpolator()).start()
         val (lx, ly) = toLayer(layer.lastRawX, layer.lastRawY)
         drag = DragState(item, floating, lx - vx, ly - vy, layer.lastRawX, layer.lastRawY, inFolder)
         adapterFor(inFolder).hiddenKey = item.key
@@ -510,11 +546,11 @@ class HomeFragment : Fragment(), DragLayer.Listener {
             } else {
                 val (tx, ty) = centreInLayer(target)
                 d.floating.animate()
-                        .x(tx - d.floating.width / 2f).y(ty - d.floating.height / 2f)
-                        .scaleX(0.35f).scaleY(0.35f).alpha(0f).setDuration(220)
-                        .setInterpolator(AccelerateInterpolator())
-                        .withEndAction(finish)
-                        .start()
+                    .x(tx - d.floating.width / 2f).y(ty - d.floating.height / 2f)
+                    .scaleX(0.35f).scaleY(0.35f).alpha(0f).setDuration(220)
+                    .setInterpolator(AccelerateInterpolator())
+                    .withEndAction(finish)
+                    .start()
             }
             return
         }
@@ -537,9 +573,8 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         if (child != null) {
             target = rv.getChildAdapterPosition(child)
             nearCentre = abs(rx - (child.left + child.translationX + child.width / 2f)) < child.width * 0.3f &&
-                    abs(ry - (child.top + child.translationY + child.height / 2f)) < child.height * 0.3f
+                abs(ry - (child.top + child.translationY + child.height / 2f)) < child.height * 0.3f
         } else if (rx in 0f..rv.width.toFloat() && ry in 0f..rv.height.toFloat()) {
-            // Past the last icon: move to the end.
             val last = rv.getChildAt(rv.childCount - 1)
             if (last != null && (ry > last.bottom || (ry > last.top && rx > last.right))) target = ad.itemCount - 1
         }
@@ -589,7 +624,6 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         } else if (remaining.isEmpty()) {
             adapter.replace(folderIndex, d.item)
         } else if (remaining.size == 1) {
-            // The folder dissolves; its last clone takes its place.
             adapter.replace(folderIndex, remaining[0])
             adapter.insert(folderIndex + 1, d.item)
         } else {
@@ -598,11 +632,10 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         }
     }
 
-    /** Animates the dragged icon back into its slot, then runs [end]. */
     private fun settle(d: DragState, end: () -> Unit) {
         val slot = viewForKey(recyclerFor(d.inFolder), adapterFor(d.inFolder), d.item.key)
         val animator = d.floating.animate().scaleX(1f).scaleY(1f).setDuration(200)
-                .setInterpolator(DecelerateInterpolator())
+            .setInterpolator(DecelerateInterpolator())
         if (slot != null) {
             val (sx, sy) = positionInLayer(slot)
             animator.x(sx).y(sy)
@@ -635,7 +668,6 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         }
     }
 
-    // Leaving the screen mid-drag: keep what the user arranged so far, without animation.
     private fun endDragNow(d: DragState) {
         cancelDwell()
         stopAutoScroll()
@@ -722,6 +754,7 @@ class HomeFragment : Fragment(), DragLayer.Listener {
     private fun showCloneMenu(item: HomeItem.CloneItem, anchor: View) {
         val clone = item.clone
         val inFolder = CloneStore.folderOf(clone.key) != null
+        val isLocked = AppLockManager.isCloneLocked(requireContext(), clone.key)
         val sheet = ExpressiveSheet(
             context = requireContext(),
             title = item.name,
@@ -733,14 +766,35 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         sheet.action(R.string.clone_rename, R.drawable.ic_edit_round) {
             onCloneMenuItem(R.id.clone_rename, item)
         }
+        sheet.action(R.string.clone_customize_icon, R.drawable.ic_palette_badge) {
+            showCustomizeDialog(item)
+        }
+        sheet.action(
+            label = getString(R.string.fake_location_title),
+            iconRes = R.drawable.ic_location_pin,
+            badge = item.locationBadge ?: getString(R.string.status_off),
+            selected = item.locationBadge != null
+        ) {
+            FollowMyLocationOverlay.startForClone(
+                requireContext(),
+                clone.userId,
+                clone.packageName,
+                item.name
+            )
+        }
+        sheet.action(
+            label = getString(if (isLocked) R.string.clone_unlock_action else R.string.clone_lock_action),
+            iconRes = if (isLocked) R.drawable.ic_lock_open else R.drawable.ic_lock_shield,
+            badge = getString(if (isLocked) R.string.status_locked else R.string.status_off),
+            selected = isLocked
+        ) {
+            toggleCloneLock(item, isLocked)
+        }
         sheet.action(R.string.clone_device, R.drawable.ic_phone_identity) {
             onCloneMenuItem(R.id.clone_device, item)
         }
         sheet.action(R.string.clone_proxy, R.drawable.ic_proxy_node) {
             onCloneMenuItem(R.id.clone_proxy, item)
-        }
-        sheet.action(R.string.fake_location, R.drawable.ic_location_pin) {
-            onCloneMenuItem(R.id.clone_location, item)
         }
         sheet.action(R.string.blackbox_gallery_menu, R.drawable.ic_gallery_photo) {
             onCloneMenuItem(R.id.clone_gallery, item)
@@ -790,6 +844,143 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         sheet.show()
     }
 
+    private fun toggleCloneLock(item: HomeItem.CloneItem, currentlyLocked: Boolean) {
+        val ctx = requireContext()
+        if (!AppLockManager.hasPin(ctx)) {
+            pendingUnlockedAction = {
+                AppLockManager.setCloneLocked(ctx, item.clone.key, true)
+                viewModel.refreshLayout()
+                toast(getString(R.string.clone_locked_toast, item.name))
+            }
+            lockVerifyLauncher.launch(LockActivity.setupIntent(ctx, enableHostLock = false))
+            return
+        }
+        if (currentlyLocked) {
+            pendingUnlockedAction = {
+                AppLockManager.setCloneLocked(ctx, item.clone.key, false)
+                viewModel.refreshLayout()
+                toast(getString(R.string.clone_unlocked_toast, item.name))
+            }
+            lockVerifyLauncher.launch(LockActivity.verifyIntent(ctx))
+        } else {
+            AppLockManager.setCloneLocked(ctx, item.clone.key, true)
+            viewModel.refreshLayout()
+            toast(getString(R.string.clone_locked_toast, item.name))
+        }
+    }
+
+    private fun showCustomizeDialog(item: HomeItem.CloneItem) {
+        val ctx = requireContext()
+        val clone = item.clone
+        val binding = DialogCustomizeCloneBinding.inflate(layoutInflater)
+        var pendingUri: Uri? = null
+        var resetIcon = false
+        var selectedColor = CloneCustomization.getBadgeColor(ctx, clone.userId, clone.packageName)
+
+        binding.badgeInput.setText(CloneCustomization.getBadgeText(ctx, clone.userId, clone.packageName))
+
+        fun refreshPreview() {
+            val preview = CloneCustomization.previewIcon(
+                ctx,
+                clone.userId,
+                clone.packageName,
+                item.baseIcon ?: item.icon,
+                pendingUri,
+                resetIcon,
+                binding.badgeInput.text?.toString(),
+                selectedColor
+            )
+            binding.previewIcon.setImageDrawable(preview)
+        }
+
+        // Build 8 circular expressive badge color swatches
+        val density = resources.displayMetrics.density
+        val swatchViews = mutableListOf<View>()
+        fun updateSwatchBorders() {
+            swatchViews.forEachIndexed { idx, view ->
+                val color = CloneCustomization.BADGE_COLORS[idx]
+                val isSelected = color == selectedColor
+                val bg = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                    if (isSelected) {
+                        setStroke((3 * density).toInt(), Color.WHITE)
+                    }
+                }
+                view.background = bg
+                view.scaleX = if (isSelected) 1.18f else 1.0f
+                view.scaleY = if (isSelected) 1.18f else 1.0f
+            }
+        }
+
+        CloneCustomization.BADGE_COLORS.forEach { color ->
+            val swatch = View(ctx).apply {
+                val size = (30 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = (8 * density).toInt()
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    selectedColor = color
+                    updateSwatchBorders()
+                    refreshPreview()
+                }
+            }
+            swatchViews.add(swatch)
+            binding.colorSwatches.addView(swatch)
+        }
+        updateSwatchBorders()
+        refreshPreview()
+
+        binding.badgeInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) { refreshPreview() }
+        })
+
+        binding.btnPickIcon.setOnClickListener {
+            pendingIconPickedCallback = { uri ->
+                pendingUri = uri
+                resetIcon = false
+                refreshPreview()
+            }
+            photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+
+        binding.btnResetIcon.setOnClickListener {
+            pendingUri = null
+            resetIcon = true
+            binding.badgeInput.setText("")
+            refreshPreview()
+        }
+
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.clone_customize_icon)
+            .setView(binding.root)
+            .setPositiveButton(R.string.done) { _, _ ->
+                if (resetIcon) {
+                    CloneCustomization.clearCustomIcon(ctx, clone.userId, clone.packageName)
+                } else if (pendingUri != null) {
+                    CloneCustomization.saveCustomIcon(ctx, clone.userId, clone.packageName, pendingUri!!)
+                }
+                CloneCustomization.setBadge(
+                    ctx,
+                    clone.userId,
+                    clone.packageName,
+                    binding.badgeInput.text?.toString(),
+                    selectedColor
+                )
+                pendingIconPickedCallback = null
+                viewModel.refreshLayout()
+                toast(R.string.customize_saved)
+            }
+            .setNegativeButton(R.string.cancel) { _, _ ->
+                pendingIconPickedCallback = null
+            }
+            .show()
+    }
+
     private fun onCloneMenuItem(itemId: Int, item: HomeItem.CloneItem) {
         val clone = item.clone
         when (itemId) {
@@ -799,8 +990,8 @@ class HomeFragment : Fragment(), DragLayer.Listener {
             }
             R.id.clone_device -> DeviceSpoofingActivity.start(requireContext(), clone.userId)
             R.id.clone_proxy -> showProxyPicker(clone)
-            R.id.clone_location -> startActivity(
-                    Intent(requireContext(), FakeManagerActivity::class.java).putExtra("userID", clone.userId)
+            R.id.clone_location -> FollowMyLocationOverlay.startForClone(
+                requireContext(), clone.userId, clone.packageName, item.name
             )
             R.id.clone_gallery -> group?.let { BlackBoxGalleryActivity.start(requireContext(), it.id, clone.userId) }
             R.id.clone_move_to_folder -> pickFolder(clone)
@@ -810,7 +1001,7 @@ class HomeFragment : Fragment(), DragLayer.Listener {
             }
             R.id.clone_move_to_group -> pickOtherGroup { viewModel.moveToGroup(clone.key, it) }
             R.id.app_shortcut -> ShortcutUtil.createShortcut(
-                    requireContext(), clone.userId, AppInfo(item.name, item.icon, clone.packageName, "", false)
+                requireContext(), clone.userId, AppInfo(item.name, item.icon, clone.packageName, "", false)
             )
             R.id.app_stop -> confirm(R.string.app_stop, getString(R.string.app_stop_hint, item.name)) {
                 BlackBoxCore.get().stopPackage(clone.packageName, clone.userId)
@@ -834,17 +1025,16 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         val g = group ?: return
         val folders = g.items.filter { CloneStore.isFolderKey(it) }.mapNotNull { CloneStore.folder(it.drop(2).toLong()) }
         if (folders.isEmpty()) {
-            // A folder needs two clones, so it is made by dropping one clone onto another.
             toast(R.string.folder_create_hint)
             return
         }
         MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.folder_pick)
-                .setItems(folders.map { it.name }.toTypedArray()) { _, which ->
-                    CloneStore.moveToFolder(clone.key, folders[which].id)
-                    viewModel.refreshLayout()
-                }
-                .show()
+            .setTitle(R.string.folder_pick)
+            .setItems(folders.map { it.name }.toTypedArray()) { _, which ->
+                CloneStore.moveToFolder(clone.key, folders[which].id)
+                viewModel.refreshLayout()
+            }
+            .show()
     }
 
     private fun pickOtherGroup(onPicked: (Long) -> Unit) {
@@ -854,32 +1044,32 @@ class HomeFragment : Fragment(), DragLayer.Listener {
             return
         }
         MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.group_pick)
-                .setItems(others.map { it.name }.toTypedArray()) { _, which ->
-                    closeFolder()
-                    onPicked(others[which].id)
-                }
-                .show()
+            .setTitle(R.string.group_pick)
+            .setItems(others.map { it.name }.toTypedArray()) { _, which ->
+                closeFolder()
+                onPicked(others[which].id)
+            }
+            .show()
     }
 
     private fun showFreezeOptions(item: HomeItem.CloneItem) {
         val clone = item.clone
         MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.app_freeze_options)
-                .setMessage(getString(R.string.app_freeze_options_hint, item.name))
-                .setPositiveButton(R.string.enable) { _, _ ->
-                    AppFreezeManager.setExcludedFromAutoFreeze(clone.packageName, clone.userId, true)
-                    toast(R.string.app_excluded_from_auto_freeze_enabled)
-                }
-                .setNegativeButton(R.string.cancel) { _, _ ->
-                    AppFreezeManager.setExcludedFromAutoFreeze(clone.packageName, clone.userId, false)
-                    toast(R.string.app_excluded_from_auto_freeze_disabled)
-                }
-                .setNeutralButton(R.string.app_freeze_now) { _, _ ->
-                    BlackBoxCore.get().stopPackage(clone.packageName, clone.userId)
-                    toast(getString(R.string.app_is_frozen, item.name))
-                }
-                .show()
+            .setTitle(R.string.app_freeze_options)
+            .setMessage(getString(R.string.app_freeze_options_hint, item.name))
+            .setPositiveButton(R.string.enable) { _, _ ->
+                AppFreezeManager.setExcludedFromAutoFreeze(clone.packageName, clone.userId, true)
+                toast(R.string.app_excluded_from_auto_freeze_enabled)
+            }
+            .setNegativeButton(R.string.cancel) { _, _ ->
+                AppFreezeManager.setExcludedFromAutoFreeze(clone.packageName, clone.userId, false)
+                toast(R.string.app_excluded_from_auto_freeze_disabled)
+            }
+            .setNeutralButton(R.string.app_freeze_now) { _, _ ->
+                BlackBoxCore.get().stopPackage(clone.packageName, clone.userId)
+                toast(getString(R.string.app_is_frozen, item.name))
+            }
+            .show()
     }
 
     private fun toggleSamsungHealthLoginFallback(clone: CloneStore.Clone) {
@@ -890,17 +1080,15 @@ class HomeFragment : Fragment(), DragLayer.Listener {
             return
         }
         MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.shealth_login_fallback_dialog_title)
-                .setMessage(R.string.shealth_login_fallback_dialog_message)
-                .setPositiveButton(R.string.enable) { _, _ ->
-                    SamsungHealthCompat.setHostSamsungAccountFallbackEnabled(clone.userId, clone.packageName, true)
-                    toast(R.string.shealth_login_fallback_enabled)
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            .setTitle(R.string.shealth_login_fallback_dialog_title)
+            .setMessage(R.string.shealth_login_fallback_dialog_message)
+            .setPositiveButton(R.string.enable) { _, _ ->
+                SamsungHealthCompat.setHostSamsungAccountFallbackEnabled(clone.userId, clone.packageName, true)
+                toast(R.string.shealth_login_fallback_enabled)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
-
-    // ---- helpers ----
 
     private fun promptName(titleRes: Int, hintRes: Int, prefill: String, onDone: (String) -> Unit) {
         MaterialDialog(requireContext()).show {
@@ -932,7 +1120,7 @@ class HomeFragment : Fragment(), DragLayer.Listener {
     private fun adapterFor(inFolder: Boolean) = if (inFolder) folderAdapter else adapter
 
     private fun recyclerFor(inFolder: Boolean): RecyclerView =
-            if (inFolder) viewBinding.folderRecycler else viewBinding.recyclerView
+        if (inFolder) viewBinding.folderRecycler else viewBinding.recyclerView
 
     private fun viewForKey(rv: RecyclerView, ad: HomeAdapter, key: String): View? {
         val index = ad.items.indexOfFirst { it.key == key }
@@ -952,13 +1140,11 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         return Pair(rawX - loc[0], rawY - loc[1])
     }
 
-    // Untransformed top-left of a view in drag layer coordinates.
     private fun positionInLayer(view: View): Pair<Float, Float> {
         val loc = IntArray(2)
         view.getLocationOnScreen(loc)
         val layer = IntArray(2)
         viewBinding.dragLayer.getLocationOnScreen(layer)
-        // getLocationOnScreen includes the view's own scale; undo it around the centre.
         val dx = view.width * (1 - view.scaleX) / 2f
         val dy = view.height * (1 - view.scaleY) / 2f
         return Pair(loc[0] - layer[0] - dx, loc[1] - layer[1] - dy)
@@ -974,7 +1160,7 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         val loc = IntArray(2)
         view.getLocationOnScreen(loc)
         return rawX >= loc[0] && rawX <= loc[0] + view.width * view.scaleX &&
-                rawY >= loc[1] && rawY <= loc[1] + view.height * view.scaleY
+            rawY >= loc[1] && rawY <= loc[1] + view.height * view.scaleY
     }
 
     private fun touchSlop() = ViewConfiguration.get(requireContext()).scaledTouchSlop * 1.5f

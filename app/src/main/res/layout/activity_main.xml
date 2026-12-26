@@ -15,6 +15,133 @@
         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Clone App Pro + KongyeSpace Quick Tools Pill Strip -->
+    <HorizontalScrollView
+        android:id="@+id/quick_tools_bar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:clipToPadding="false"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:scrollbars="none"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar_layout">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="4dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pill_ram_boost"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:fontFamily="@font/fredoka"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp"
+                android:text="@string/tool_ram_boost"
+                android:textAllCaps="false"
+                android:textColor="@color/on_tertiary_container"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/tertiary_container"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_boost_bolt"
+                app:iconPadding="6dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/on_tertiary_container" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pill_fake_gps"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:fontFamily="@font/fredoka"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp"
+                android:text="@string/tool_fake_gps"
+                android:textAllCaps="false"
+                android:textColor="@color/on_secondary_container"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/secondary_container"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_location_pin"
+                app:iconPadding="6dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/on_secondary_container" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pill_app_lock"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:fontFamily="@font/fredoka"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp"
+                android:text="@string/tool_app_lock"
+                android:textAllCaps="false"
+                android:textColor="@color/on_primary_container"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/primary_container"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_lock_shield"
+                app:iconPadding="6dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/on_primary_container" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pill_diagnostics"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:fontFamily="@font/fredoka"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp"
+                android:text="@string/tool_diagnostics"
+                android:textAllCaps="false"
+                android:textColor="@color/primary_text"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/surface_container_high"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_health_check"
+                app:iconPadding="6dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/primary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pill_backup"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:fontFamily="@font/fredoka"
+                android:paddingStart="14dp"
+                android:paddingEnd="16dp"
+                android:text="@string/tool_backup"
+                android:textAllCaps="false"
+                android:textColor="@color/primary_text"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/surface_container_high"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_backup_cloud"
+                app:iconPadding="6dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/primary" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/content_card"
         android:layout_width="0dp"
@@ -29,7 +156,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar_layout"
+        app:layout_constraintTop_toBottomOf="@id/quick_tools_bar"
         app:strokeColor="@color/outline_soft"
         app:strokeWidth="1dp">
 

@@ -3,130 +3,194 @@ package com.onebitmonochrome.blacksbbox.app.rocker
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.RelativeLayout
 import com.imuxuan.floatingview.FloatingMagnetView
 import com.imuxuan.floatingview.FloatingView
-import kotlin.math.cos
-import kotlin.math.sin
+import com.onebitmonochrome.blacksbbox.app.App
+import com.onebitmonochrome.blacksbbox.util.LocationMotionPrefs
+import com.onebitmonochrome.blacksbbox.widget.EnFloatView
+import top.niunaijun.blackbox.app.BActivityThread
 import top.niunaijun.blackbox.entity.location.BLocation
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager
-import com.onebitmonochrome.blacksbbox.app.App
-import com.onebitmonochrome.blacksbbox.widget.EnFloatView
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
 
-
-
+/**
+ * Manages the in-app Floating GPS Joystick AND simulated location motion
+ * (radius jitter, walk, drive) inside cloned apps purely in the app layer
+ * using Mikan's existing BLocationManager API.
+ */
 object RockerManager {
 
     private const val TAG = "RockerManager"
     private var isInitialized = false
 
-    
-    private const val Ea = 6378137.0 
-    private const val Eb = 6356725.0 
+    private const val Ea = 6378137.0
+    private const val Eb = 6356725.0
+    private const val MOTION_TICK_MS = 2500L
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var motionRunnable: Runnable? = null
+    private var currentHeadingDeg = Random.nextDouble(0.0, 360.0)
+    private var activeActivities = 0
+    private var anchorLat = Double.NaN
+    private var anchorLng = Double.NaN
 
     fun init(application: Application?, userId: Int) {
         try {
-            if (isInitialized) {
-                Log.d(TAG, "RockerManager already initialized, skipping...")
+            if (isInitialized) return
+            if (application == null) return
+
+            val pkg = BActivityThread.getAppPackageName()?.takeIf { it.isNotBlank() }
+                ?: application.packageName
+
+            if (BLocationManager.get().getPattern(userId, pkg) == BLocationManager.CLOSE_MODE) {
+                Log.d(TAG, "Fake location disabled for $pkg (user $userId), skipping RockerManager")
                 return
             }
 
-            if (application == null) {
-                Log.w(TAG, "Application is null, cannot initialize RockerManager")
+            val config = LocationMotionPrefs.getConfig(userId, pkg, application)
+            val needsJoystick = config.joystickEnabled
+            val needsMotion = config.radiusMeters > 0f || config.moveMode != LocationMotionPrefs.MOVE_STATIC
+
+            if (!needsJoystick && !needsMotion) {
+                Log.d(TAG, "Static fake location with joystick off for $pkg")
                 return
             }
 
-            
-            if (!checkPermissions(application)) {
-                Log.w(TAG, "Required permissions not granted, RockerManager cannot initialize")
-                Log.w(TAG, "Please grant: ${getRequiredPermissions().joinToString(", ")}")
-                return
+            // Record initial anchor coordinate for bounded radius jitter
+            BLocationManager.get().getLocation(userId, pkg)?.let { loc ->
+                anchorLat = loc.latitude
+                anchorLng = loc.longitude
             }
 
-            if (!BLocationManager.isFakeLocationEnable()) {
-                Log.d(TAG, "Fake location is not enabled, RockerManager will not initialize")
-                return
-            }
-
-            Log.d(TAG, "Initializing RockerManager for userId: $userId")
-
-            val enFloatView = initFloatView()
-            if (enFloatView is EnFloatView) {
-                enFloatView.setListener { angle: Float, distance: Float ->
-                    changeLocation(distance, angle, application.packageName, userId)
+            if (needsJoystick) {
+                val enFloatView = initFloatView()
+                if (enFloatView is EnFloatView) {
+                    enFloatView.setListener { angle: Float, distance: Float ->
+                        // Scale movement noticeably (~8-25m per joystick tick)
+                        val stepMeters = (distance * 15f).coerceAtLeast(1.5f)
+                        changeLocation(stepMeters, angle, pkg, userId, updateAnchor = true)
+                    }
+                    Log.d(TAG, "Floating GPS joystick initialized for $pkg")
                 }
-                Log.d(TAG, "Floating view initialized successfully")
-            } else {
-                Log.w(TAG, "Failed to initialize floating view")
-                return
             }
 
-            
             application.registerActivityLifecycleCallbacks(
-                    object : BaseActivityLifecycleCallback {
-                        override fun onActivityStarted(activity: Activity) {
-                            super.onActivityStarted(activity)
+                object : BaseActivityLifecycleCallback {
+                    override fun onActivityStarted(activity: Activity) {
+                        super.onActivityStarted(activity)
+                        activeActivities++
+                        if (needsJoystick) {
                             try {
                                 FloatingView.get().attach(activity)
-                                Log.d(
-                                        TAG,
-                                        "Floating view attached to activity: ${activity.javaClass.simpleName}"
-                                )
                             } catch (e: Exception) {
-                                Log.e(
-                                        TAG,
-                                        "Error attaching floating view to activity: ${e.message}"
-                                )
+                                Log.e(TAG, "Error attaching floating joystick: ${e.message}")
                             }
                         }
-
-                        override fun onActivityStopped(activity: Activity) {
-                            super.onActivityStopped(activity)
-                            try {
-                                FloatingView.get().detach(activity)
-                                Log.d(
-                                        TAG,
-                                        "Floating view detached from activity: ${activity.javaClass.simpleName}"
-                                )
-                            } catch (e: Exception) {
-                                Log.e(
-                                        TAG,
-                                        "Error detaching floating view from activity: ${e.message}"
-                                )
-                            }
+                        if (needsMotion && activeActivities == 1) {
+                            startMotionTicker(userId, pkg, config)
                         }
                     }
+
+                    override fun onActivityStopped(activity: Activity) {
+                        super.onActivityStopped(activity)
+                        activeActivities = (activeActivities - 1).coerceAtLeast(0)
+                        if (needsJoystick) {
+                            try {
+                                FloatingView.get().detach(activity)
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error detaching floating joystick: ${e.message}")
+                            }
+                        }
+                        if (activeActivities == 0) {
+                            stopMotionTicker()
+                        }
+                    }
+                }
             )
 
             isInitialized = true
-            Log.d(
-                    TAG,
-                    "RockerManager initialized successfully - Floating GPS joystick is now active!"
-            )
+            Log.d(TAG, "RockerManager active for $pkg (joystick=$needsJoystick, radius=${config.radiusMeters}, mode=${config.moveMode})")
         } catch (e: Exception) {
             Log.e(TAG, "Error initializing RockerManager: ${e.message}")
-            Log.e(TAG, "Stack trace: ", e)
         }
+    }
+
+    private fun startMotionTicker(
+        userId: Int,
+        pkg: String,
+        config: LocationMotionPrefs.CloneLocationConfig
+    ) {
+        stopMotionTicker()
+        val task = object : Runnable {
+            override fun run() {
+                try {
+                    if (BLocationManager.get().getPattern(userId, pkg) == BLocationManager.CLOSE_MODE) {
+                        stopMotionTicker()
+                        return
+                    }
+                    when (config.moveMode) {
+                        LocationMotionPrefs.MOVE_WALK -> {
+                            // ~1.4 m/s * 2.5s ≈ 3.5m per tick with smooth heading wander
+                            currentHeadingDeg = (currentHeadingDeg + Random.nextDouble(-22.0, 22.0) + 360.0) % 360.0
+                            changeLocation(3.5f, currentHeadingDeg.toFloat(), pkg, userId, updateAnchor = true)
+                        }
+                        LocationMotionPrefs.MOVE_DRIVE -> {
+                            // ~11 m/s * 2.5s ≈ 27.5m per tick with gentle road curves
+                            currentHeadingDeg = (currentHeadingDeg + Random.nextDouble(-12.0, 12.0) + 360.0) % 360.0
+                            changeLocation(27.5f, currentHeadingDeg.toFloat(), pkg, userId, updateAnchor = true)
+                        }
+                        else -> {
+                            if (config.radiusMeters > 0f && !anchorLat.isNaN() && !anchorLng.isNaN()) {
+                                applyBoundedJitter(anchorLat, anchorLng, config.radiusMeters, pkg, userId)
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Motion tick error: ${e.message}")
+                }
+                handler.postDelayed(this, MOTION_TICK_MS)
+            }
+        }
+        motionRunnable = task
+        handler.postDelayed(task, MOTION_TICK_MS)
+    }
+
+    private fun stopMotionTicker() {
+        motionRunnable?.let { handler.removeCallbacks(it) }
+        motionRunnable = null
+    }
+
+    private fun applyBoundedJitter(
+        baseLat: Double,
+        baseLng: Double,
+        radiusMeters: Float,
+        packageName: String,
+        userId: Int
+    ) {
+        val dist = Random.nextDouble(0.0, radiusMeters.toDouble())
+        val angle = Random.nextDouble(0.0, 360.0)
+        val (newLat, newLng) = offsetLatLng(baseLat, baseLng, dist, angle)
+        BLocationManager.get().setLocation(userId, packageName, BLocation(newLat, newLng))
     }
 
     private fun initFloatView(): FloatingMagnetView? {
         return try {
-            val params =
-                    FrameLayout.LayoutParams(
-                            RelativeLayout.LayoutParams.WRAP_CONTENT,
-                            RelativeLayout.LayoutParams.WRAP_CONTENT
-                    )
-
+            val params = FrameLayout.LayoutParams(
+                RelativeLayout.LayoutParams.WRAP_CONTENT,
+                RelativeLayout.LayoutParams.WRAP_CONTENT
+            )
             params.gravity = Gravity.START or Gravity.CENTER
             val view = EnFloatView(App.getContext())
             view.layoutParams = params
-
             FloatingView.get().customView(view)
-            Log.d(TAG, "Floating view created successfully")
-
             FloatingView.get().view
         } catch (e: Exception) {
             Log.e(TAG, "Error creating floating view: ${e.message}")
@@ -134,93 +198,52 @@ object RockerManager {
         }
     }
 
-    private fun changeLocation(distance: Float, angle: Float, packageName: String, userId: Int) {
+    private fun changeLocation(
+        distance: Float,
+        angle: Float,
+        packageName: String,
+        userId: Int,
+        updateAnchor: Boolean
+    ) {
         try {
-            val location = BLocationManager.get().getLocation(userId, packageName)
-            if (location == null) {
-                Log.w(TAG, "No current location found for package: $packageName, userId: $userId")
-                return
-            }
-
-            Log.d(
-                    TAG,
-                    "Changing location - Distance: ${distance}m, Angle: ${angle}°, Current: ${location.latitude}, ${location.longitude}"
+            val location = BLocationManager.get().getLocation(userId, packageName) ?: return
+            val (newLat, newLng) = offsetLatLng(
+                location.latitude,
+                location.longitude,
+                distance.toDouble(),
+                angle.toDouble()
             )
-
-            
-            val dx = distance * sin(angle * Math.PI / 180.0)
-            val dy = distance * cos(angle * Math.PI / 180.0)
-
-            
-            val ec = Eb + (Ea - Eb) * (90.0 - location.latitude) / 90.0
-            val ed = ec * cos(location.latitude * Math.PI / 180)
-
-            val newLng = (dx / ed + location.longitude * Math.PI / 180.0) * 180.0 / Math.PI
-            val newLat = (dy / ec + location.latitude * Math.PI / 180.0) * 180.0 / Math.PI
-
-            val newLocation = BLocation(newLat, newLng)
-
-            
-            BLocationManager.get().setLocation(userId, packageName, newLocation)
-
-            Log.d(TAG, "Location updated - New: ${newLat}, ${newLng}")
+            if (updateAnchor) {
+                anchorLat = newLat
+                anchorLng = newLng
+            }
+            BLocationManager.get().setLocation(userId, packageName, BLocation(newLat, newLng))
         } catch (e: Exception) {
             Log.e(TAG, "Error changing location: ${e.message}")
-            Log.e(TAG, "Stack trace: ", e)
         }
     }
 
-    
-    fun isActive(): Boolean {
-        return isInitialized
+    private fun offsetLatLng(
+        lat: Double,
+        lng: Double,
+        distanceMeters: Double,
+        angleDeg: Double
+    ): Pair<Double, Double> {
+        val dx = distanceMeters * sin(angleDeg * Math.PI / 180.0)
+        val dy = distanceMeters * cos(angleDeg * Math.PI / 180.0)
+        val ec = Eb + (Ea - Eb) * (90.0 - lat) / 90.0
+        val ed = ec * cos(lat * Math.PI / 180.0)
+        val newLng = (dx / ed + lng * Math.PI / 180.0) * 180.0 / Math.PI
+        val newLat = (dy / ec + lat * Math.PI / 180.0) * 180.0 / Math.PI
+        return newLat to newLng
     }
 
-    
-    fun checkPermissions(context: Context): Boolean {
-        return try {
-            
-            val hasOverlayPermission = android.provider.Settings.canDrawOverlays(context)
-            if (!hasOverlayPermission) {
-                Log.w(
-                        TAG,
-                        "Overlay permission not granted - RockerManager cannot show floating view"
-                )
-                return false
-            }
+    fun isActive(): Boolean = isInitialized
 
-            
-            val hasLocationPermission =
-                    context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
-                            android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (!hasLocationPermission) {
-                Log.w(TAG, "Location permission not granted - RockerManager cannot access location")
-                return false
-            }
+    fun checkPermissions(context: Context): Boolean = true
 
-            Log.d(TAG, "All required permissions are granted")
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error checking permissions: ${e.message}")
-            false
-        }
-    }
-
-    
-    fun getRequiredPermissions(): List<String> {
-        return listOf(
-                android.Manifest.permission.SYSTEM_ALERT_WINDOW,
-                android.Manifest.permission.ACCESS_FINE_LOCATION,
-                android.Manifest.permission.ACCESS_COARSE_LOCATION
-        )
-    }
-
-    
     fun cleanup() {
-        try {
-            isInitialized = false
-            Log.d(TAG, "RockerManager cleaned up")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error during cleanup: ${e.message}")
-        }
+        stopMotionTicker()
+        isInitialized = false
     }
 }

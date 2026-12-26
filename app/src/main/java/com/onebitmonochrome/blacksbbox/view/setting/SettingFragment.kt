@@ -29,6 +29,14 @@ import com.onebitmonochrome.blacksbbox.app.AppFreezeManager
 import com.onebitmonochrome.blacksbbox.app.AppManager
 import com.onebitmonochrome.blacksbbox.util.toast
 import com.onebitmonochrome.blacksbbox.view.gms.GmsManagerActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import com.onebitmonochrome.blacksbbox.util.AppLockManager
+import com.onebitmonochrome.blacksbbox.util.LocationFavoritesStore
+import com.onebitmonochrome.blacksbbox.util.LocationMotionPrefs
+import com.onebitmonochrome.blacksbbox.util.SwiftSpaceBackup
+import com.onebitmonochrome.blacksbbox.view.fake.FakeManagerActivity
+import com.onebitmonochrome.blacksbbox.view.lock.LockActivity
+import com.onebitmonochrome.blacksbbox.view.log.LogActivity
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
@@ -37,6 +45,45 @@ import java.util.Date
 import java.util.Locale
 
 class SettingFragment : PreferenceFragmentCompat() {
+
+    private val exportBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ctx = context ?: return@registerForActivityResult
+        runCatching {
+            val json = SwiftSpaceBackup.exportJson(ctx)
+            ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(json.toByteArray(StandardCharsets.UTF_8))
+            }
+            toast(R.string.backup_export_success)
+        }.onFailure {
+            toast(R.string.backup_export_failed)
+        }
+    }
+
+    private val importBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ctx = context ?: return@registerForActivityResult
+        runCatching {
+            val json = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                .orEmpty()
+            val stats = SwiftSpaceBackup.importJson(ctx, json)
+            toast(
+                getString(
+                    R.string.backup_import_success,
+                    stats.favoritesAdded,
+                    stats.motionsRestored,
+                    stats.badgesRestored + stats.labelsRestored
+                )
+            )
+            refreshFavoritesSummary()
+        }.onFailure {
+            toast(R.string.backup_import_failed)
+        }
+    }
 
     companion object {
         private const val CONTACT_EMAIL = "support@lqstudio.uk"
@@ -55,6 +102,9 @@ class SettingFragment : PreferenceFragmentCompat() {
 
         initTheme()
         initLanguage()
+        initSecurityPreferences()
+        initLocationPreferences()
+        initBackupAndDiagnostics()
 
         initHostSigningFallback()
         initInstantFreezeButton()
@@ -82,6 +132,140 @@ class SettingFragment : PreferenceFragmentCompat() {
 
         initSendLogs()
         initAbout()
+    }
+
+    private fun initSecurityPreferences() {
+        findPreference<Preference>("app_lock_manage")?.setOnPreferenceClickListener {
+            val ctx = requireContext()
+            if (!AppLockManager.isEnabled(ctx)) {
+                LockActivity.startSetup(ctx)
+            } else {
+                val options = arrayOf(
+                    getString(R.string.app_lock_change_pin),
+                    getString(R.string.app_lock_disable_pin)
+                )
+                MaterialAlertDialogBuilder(ctx)
+                    .setTitle(R.string.app_lock_title)
+                    .setItems(options) { _, which ->
+                        when (which) {
+                            0 -> LockActivity.startChange(ctx)
+                            1 -> LockActivity.startDisable(ctx)
+                        }
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+            true
+        }
+
+        val bioPref = findPreference<SwitchPreferenceCompat>("app_lock_biometric")
+        if (bioPref != null) {
+            val supported = AppLockManager.canUseBiometrics(requireContext())
+            bioPref.isVisible = supported
+            bioPref.isChecked = AppLockManager.isBiometricEnabled(requireContext())
+            bioPref.setOnPreferenceChangeListener { _, newValue ->
+                val enabled = newValue == true
+                if (enabled && !AppLockManager.isEnabled(requireContext())) {
+                    toast(R.string.app_lock_setup_pin_first)
+                    LockActivity.startSetup(requireContext())
+                    false
+                } else {
+                    AppLockManager.setBiometricEnabled(requireContext(), enabled)
+                    true
+                }
+            }
+        }
+        refreshSecuritySummary()
+    }
+
+    private fun refreshSecuritySummary() {
+        val ctx = context ?: return
+        findPreference<Preference>("app_lock_manage")?.let { pref ->
+            if (AppLockManager.isEnabled(ctx)) {
+                val lockedCount = AppLockManager.lockedCloneCount(ctx)
+                pref.summary = if (lockedCount > 0) {
+                    getString(R.string.app_lock_on_clones_summary, lockedCount)
+                } else {
+                    getString(R.string.app_lock_on_summary)
+                }
+            } else {
+                pref.setSummary(R.string.app_lock_off_summary)
+            }
+        }
+        findPreference<SwitchPreferenceCompat>("app_lock_biometric")?.let { bioPref ->
+            bioPref.isChecked = AppLockManager.isBiometricEnabled(ctx)
+        }
+    }
+
+    private fun initLocationPreferences() {
+        findPreference<Preference>("fake_location_manager")?.setOnPreferenceClickListener {
+            FakeManagerActivity.start(requireContext(), -1)
+            true
+        }
+
+        findPreference<Preference>("location_favorites_manage")?.setOnPreferenceClickListener {
+            showSavedFavoritesDialog()
+            true
+        }
+
+        findPreference<SwitchPreferenceCompat>("global_joystick_default")?.let { pref ->
+            pref.isChecked = LocationMotionPrefs.getGlobalJoystickDefault(requireContext())
+            pref.setOnPreferenceChangeListener { _, newValue ->
+                LocationMotionPrefs.setGlobalJoystickDefault(requireContext(), newValue == true)
+                true
+            }
+        }
+        refreshFavoritesSummary()
+    }
+
+    private fun refreshFavoritesSummary() {
+        val ctx = context ?: return
+        val count = LocationFavoritesStore.getAll(ctx).size
+        findPreference<Preference>("location_favorites_manage")?.summary = if (count == 0) {
+            getString(R.string.fake_location_favorites_summary)
+        } else {
+            getString(R.string.fake_location_favorites_count, count)
+        }
+    }
+
+    private fun showSavedFavoritesDialog() {
+        val ctx = requireContext()
+        val favorites = LocationFavoritesStore.getAll(ctx)
+        if (favorites.isEmpty()) {
+            toast(R.string.fake_location_fav_empty)
+            return
+        }
+        val items = favorites.map { fav ->
+            "${fav.name} (${String.format(Locale.US, "%.4f, %.4f", fav.lat, fav.lon)})"
+        }.toTypedArray()
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.fake_location_fav_delete_title)
+            .setItems(items) { _, which ->
+                LocationFavoritesStore.remove(ctx, favorites[which].id)
+                toast(R.string.remove_success)
+                refreshFavoritesSummary()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun initBackupAndDiagnostics() {
+        findPreference<Preference>("backup_export_json")?.setOnPreferenceClickListener {
+            exportBackupLauncher.launch(SwiftSpaceBackup.suggestedFileName())
+            true
+        }
+        findPreference<Preference>("backup_import_json")?.setOnPreferenceClickListener {
+            importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+            true
+        }
+        findPreference<Preference>("self_check_diagnostics")?.setOnPreferenceClickListener {
+            SelfCheckActivity.start(requireContext())
+            true
+        }
+        findPreference<Preference>("log_viewer")?.setOnPreferenceClickListener {
+            LogActivity.start(requireContext())
+            true
+        }
     }
 
     private fun initHostSigningFallback() {
@@ -420,6 +604,8 @@ class SettingFragment : PreferenceFragmentCompat() {
     override fun onResume() {
         super.onResume()
         refreshProxyEntry()
+        refreshSecuritySummary()
+        refreshFavoritesSummary()
     }
 
     private fun refreshProxyEntry() {

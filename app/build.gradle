@@ -111,6 +111,7 @@ dependencies {
     implementation libs.material
     implementation libs.constraintlayout
     implementation libs.core.ktx
+    implementation "androidx.activity:activity-ktx:1.9.3"
     implementation "androidx.dynamicanimation:dynamicanimation:1.0.0"
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit

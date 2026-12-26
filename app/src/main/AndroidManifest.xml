@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="com.samsung.android.samsungaccount.permission.ACCOUNT_MANAGER" />
 
 
@@ -116,6 +118,15 @@
         </activity>
         <activity android:name=".view.list.ListActivity" />
         <activity android:name=".view.fake.FakeManagerActivity" />
+        <activity
+            android:name=".view.lock.LockActivity"
+            android:exported="false" />
+        <activity
+            android:name=".view.setting.SelfCheckActivity"
+            android:exported="false" />
+        <activity
+            android:name=".view.log.LogActivity"
+            android:exported="false" />
 
         <activity
             android:name=".view.main.ShortcutActivity"

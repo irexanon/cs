@@ -6,19 +6,31 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.MutableLiveData
-import top.niunaijun.blackbox.BlackBoxCore
-import top.niunaijun.blackbox.core.GmsCore
-import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import com.onebitmonochrome.blacksbbox.app.App
 import com.onebitmonochrome.blacksbbox.data.AppsRepository
 import com.onebitmonochrome.blacksbbox.data.CloneStore
 import com.onebitmonochrome.blacksbbox.data.GmsRepository
+import com.onebitmonochrome.blacksbbox.util.AppLockManager
+import com.onebitmonochrome.blacksbbox.util.CloneCustomization
+import com.onebitmonochrome.blacksbbox.util.LocationMotionPrefs
 import com.onebitmonochrome.blacksbbox.view.base.BaseViewModel
+import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.core.GmsCore
+import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
+import top.niunaijun.blackbox.fake.frameworks.BLocationManager
+import java.util.Locale
 
 sealed class HomeItem {
     abstract val key: String
 
-    data class CloneItem(val clone: CloneStore.Clone, val name: String, val icon: Drawable?) : HomeItem() {
+    data class CloneItem(
+        val clone: CloneStore.Clone,
+        val name: String,
+        val icon: Drawable?,
+        val baseIcon: Drawable? = null,
+        val locationBadge: String? = null,
+        val isLocked: Boolean = false
+    ) : HomeItem() {
         override val key: String get() = clone.key
     }
 
@@ -41,7 +53,7 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
     @Volatile
     private var installed: Map<String, ApplicationInfo> = emptyMap()
 
-    private val iconCache = mutableMapOf<String, Drawable?>()
+    private val baseIconCache = mutableMapOf<String, Drawable?>()
 
     fun refresh() {
         launchOnUI { load() }
@@ -53,15 +65,35 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
     }
 
     fun install(source: String, groupId: Long) {
+        installBatch(listOf(source), groupId)
+    }
+
+    fun installBatch(sources: List<String>, groupId: Long) {
+        if (sources.isEmpty()) return
         launchOnUI {
             val core = BlackBoxCore.get()
-            val userId = CloneStore.allocateUserId(core.users.map { it.id })
-            val result = repo.installApk(source, userId, resultLiveData)
-            if (result != null && result.success && !result.packageName.isNullOrEmpty()) {
-                val pkg = result.packageName
-                val appInfo = core.getInstalledApplications(0, userId)?.firstOrNull { it.packageName == pkg }
-                val baseName = appInfo?.let { repo.safeLoadAppLabel(it) } ?: pkg
-                GmsRepository.addClone(userId, pkg, numberedLabel(pkg, baseName), groupId)?.let(resultLiveData::postValue)
+            var successCount = 0
+            for (source in sources) {
+                val userId = CloneStore.allocateUserId(core.users.map { it.id })
+                val batchFeedback = if (sources.size == 1) resultLiveData else MutableLiveData<String>()
+                val result = repo.installApk(source, userId, batchFeedback)
+                if (result != null && result.success && !result.packageName.isNullOrEmpty()) {
+                    val pkg = result.packageName
+                    val appInfo = core.getInstalledApplications(0, userId)?.firstOrNull { it.packageName == pkg }
+                    val baseName = appInfo?.let { repo.safeLoadAppLabel(it) } ?: pkg
+                    GmsRepository.addClone(userId, pkg, numberedLabel(pkg, baseName), groupId)
+                        ?.let { if (sources.size == 1) resultLiveData.postValue(it) }
+                    successCount++
+                }
+            }
+            if (sources.size > 1) {
+                resultLiveData.postValue(
+                    App.getContext().getString(
+                        com.onebitmonochrome.blacksbbox.R.string.batch_clone_done,
+                        successCount,
+                        sources.size
+                    )
+                )
             }
             load()
         }
@@ -83,10 +115,9 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
                         load()
                         return@launchOnUI
                     }
-                    // Remove auto-installed companions with the last app, while keeping explicit clones.
                     val onlyCompanions = remaining.isNotEmpty() && remaining.all {
                         GmsCore.isGoogleAppOrService(it) &&
-                                CloneStore.clone(CloneStore.cloneKey(clone.userId, it)) == null
+                            CloneStore.clone(CloneStore.cloneKey(clone.userId, it)) == null
                     }
                     if (remaining.isEmpty() || (onlyCompanions && core.uninstallGms(clone.userId))) {
                         core.deleteUser(clone.userId)
@@ -98,7 +129,12 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
             } catch (e: Exception) {
                 Log.e(TAG, "Error removing user ${clone.userId}: ${e.message}")
             }
+            val ctx = App.getContext()
             runCatching { top.niunaijun.blackbox.fake.network.ProxyConfig.forget(clone.userId, clone.packageName) }
+            runCatching { BLocationManager.disableFakeLocation(clone.userId, clone.packageName) }
+            runCatching { LocationMotionPrefs.clearClone(clone.userId, clone.packageName, ctx) }
+            runCatching { CloneCustomization.clear(ctx, clone.userId, clone.packageName) }
+            runCatching { AppLockManager.setCloneLocked(ctx, clone.key, false) }
             CloneStore.removeClone(clone.key)
             load()
         }
@@ -155,18 +191,30 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
     private fun cloneItem(key: String): HomeItem.CloneItem? {
         val clone = CloneStore.clone(key) ?: return null
         val appInfo = installed[key] ?: return null
+        val ctx = App.getContext()
         val name = clone.label ?: repo.safeLoadAppLabel(appInfo)
-        val icon = synchronized(iconCache) {
-            iconCache.getOrPut(clone.packageName) { repo.safeLoadAppIcon(appInfo)?.let(::rasterize) }
+        val baseIcon = synchronized(baseIconCache) {
+            baseIconCache.getOrPut(clone.packageName) { repo.safeLoadAppIcon(appInfo)?.let(::rasterize) }
         }
-        return HomeItem.CloneItem(clone, name, icon)
+        val effectiveIcon = CloneCustomization.resolveIcon(ctx, clone.userId, clone.packageName, baseIcon)
+        val locBadge = resolveLocationBadge(ctx, clone.userId, clone.packageName)
+        val locked = AppLockManager.isCloneLocked(ctx, clone.key)
+        return HomeItem.CloneItem(clone, name, effectiveIcon, baseIcon, locBadge, locked)
     }
 
-    /**
-     * Draws the icon once into a bitmap. A Drawable can only belong to one view at a time, so
-     * sharing one between clones and folder previews made adaptive icons re-render their mask
-     * whenever a different view used them; a bitmap can be shown by any number of views.
-     */
+    private fun resolveLocationBadge(ctx: android.content.Context, userId: Int, pkg: String): String? {
+        return try {
+            val pattern = BLocationManager.get().getPattern(userId, pkg)
+            if (pattern == BLocationManager.CLOSE_MODE) return null
+            val loc = BLocationManager.get().getLocation(userId, pkg) ?: return null
+            val place = LocationMotionPrefs.getConfig(userId, pkg, ctx).placeLabel
+            if (place.isNotBlank()) place.take(12)
+            else String.format(Locale.US, "%.2f,%.2f", loc.latitude, loc.longitude)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun rasterize(icon: Drawable): Drawable {
         if (icon is BitmapDrawable) return icon
         val res = App.getContext().resources
@@ -174,7 +222,6 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
         return BitmapDrawable(res, icon.toBitmap(px, px))
     }
 
-    // The first clone of an app shows the app name; later ones get "Name 2", "Name 3", ...
     private fun numberedLabel(pkg: String, baseName: String): String? {
         val others = CloneStore.clonesOf(pkg)
         if (others.isEmpty()) return null
@@ -186,7 +233,6 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
 
     companion object {
         private const val TAG = "HomeViewModel"
-        // Largest size an icon is shown at (the grid and folder panel use 52dp).
         private const val ICON_DP = 56
     }
 }

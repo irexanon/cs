@@ -21,17 +21,18 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
-        android:paddingTop="14dp"
-        android:paddingBottom="12dp">
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp">
 
         <FrameLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content">
+            android:layout_width="60dp"
+            android:layout_height="58dp">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/icon"
                 android:layout_width="54dp"
                 android:layout_height="54dp"
+                android:layout_gravity="center"
                 android:scaleType="centerCrop"
                 app:shapeAppearanceOverlay="@style/ShapeAppearance.SwiftSpace.AppIcon" />
 
@@ -47,13 +48,35 @@
                 app:text="XP"
                 app:text_color="@color/white"
                 app:text_size="8sp" />
+
+            <!-- Clone App Pro Per-Clone Lock Badge -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/lock_badge"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="top|end"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/primary"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/surface"
+                app:strokeWidth="1.5dp">
+
+                <ImageView
+                    android:layout_width="11dp"
+                    android:layout_height="11dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_lock_shield"
+                    app:tint="@color/white" />
+            </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
 
         <TextView
             android:id="@+id/name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:fontFamily="@font/plus_jakarta_sans"
             android:gravity="center"
@@ -61,8 +84,28 @@
             android:paddingStart="6dp"
             android:paddingEnd="6dp"
             android:textColor="@color/primary_text"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
+
+        <!-- KongyeSpace-style Inline Fake Location Status Pill -->
+        <TextView
+            android:id="@+id/location_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_pill_tonal"
+            android:backgroundTint="@color/tertiary_container"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:maxWidth="76dp"
+            android:paddingStart="6dp"
+            android:paddingTop="1.5dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="1.5dp"
+            android:textColor="@color/on_tertiary_container"
+            android:textSize="9.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
     </LinearLayout>
 
