@@ -75,15 +75,14 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.0-expressive
-          name: SwiftSpace v1.4.0 (Full Suite + M3E)
+          tag_name: v1.5.0-engine
+          name: SwiftSpace v1.5.0 (Core Engine Upgrades)
           body: |
-            ## SwiftSpace v1.4.0 — Full Feature Suite (M3 Expressive)
-            All useful features ported from **AppTwin**, **KongyeLocation**, **Silo**, and **Clone App Pro** on top of the **Mikan** engine:
-            - **Recommended APK:** `SwiftSpace_1.4.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.4.0_universal-release.apk` (all devices)
-            - **AppTwin**: Space Details **Add Account & Sync** + **two-pass SHA-256 checksum verification** on ZIP restore + auto-mirror to global SAF backup folder.
-            - **KongyeLocation**: **Release History** screen with formatted GitHub release notes & version badges.
-            - **Silo**: **AES-256-GCM Encrypted Backups (`.ssbk`)** with PBKDF2-HMAC-SHA256 & live password strength meter, **Global SAF Backup Folder**, **Auto-Backup Schedule**, **App Icon Switcher** (`Classic`/`Beta`), and **Strict Isolation / Clipboard Guard / Permission Auto-Watcher** toggles.
-            - **Clone App Pro**: **Privacy Vault** (Hidden Spaces + Vault PIN + Decoy PIN), **Floating Quick Switcher** overlay bubble, and **Cycle (~5.5 m/s)** GPS motion mode.
+            ## SwiftSpace v1.5.0 — `:Bcore` Engine Upgrades
+            Real runtime enforcement & critical virtualization fixes inside `:Bcore`:
+            - **Recommended APK:** `SwiftSpace_1.5.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.5.0_universal-release.apk` (all devices)
+            - **Per-Clone Permission Enforcement (`SpacePolicyBridge`)**: Toggles in **Space Details → Perms** are now enforced inside `IPermissionManagerProxy`, `IAppOpsManagerProxy` (with Android 12+ `SyncNotedAppOp`), `IActivityManagerProxy` (Android 15+ `checkPermissionForDevice`), `IPackageManagerProxy`, and `ILocationManagerProxy`.
+            - **Per-Space Clipboard Isolation**: When **Clipboard Isolation Guard** is ON, `IClipboardManagerProxy` isolates copied clips per virtual `userId` so spaces cannot read each other's clipboard or leak to the host.
+            - **Fake GPS Engine Bug Fixes (`BLocation`)**: Fixed scrambled IPC `Parcel` order (`speed`/`bearing`/`accuracy`), added `altitude` + `elapsedRealtimeNanos`, realistic default accuracy (`6.5m` instead of `40m`), and Android 12+ `setMock(false)`.
           files: release_apks/*.apk
           make_latest: true

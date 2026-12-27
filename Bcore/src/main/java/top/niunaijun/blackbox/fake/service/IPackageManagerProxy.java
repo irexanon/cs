@@ -26,6 +26,7 @@ import black.android.app.ContextImpl;
 import black.android.content.pm.BRPackageManager;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.core.env.SpacePolicyBridge;
 import top.niunaijun.blackbox.core.env.AppSystemEnv;
 import top.niunaijun.blackbox.core.env.SamsungHealthCompat;
 import top.niunaijun.blackbox.fake.FakeCore;
@@ -752,6 +753,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
+            if (SpacePolicyBridge.isPermissionDenied(BActivityThread.getUserId(), packageName, permission)
+                    || SpacePolicyBridge.isPermissionDeniedForCurrentApp(permission)) {
+                return PackageManager.PERMISSION_DENIED;
+            }
             
             
             if (isAudioPermission(permission)) {
@@ -782,6 +787,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
+            if (SpacePolicyBridge.isPermissionDenied(BActivityThread.getUserId(), packageName, permission)
+                    || SpacePolicyBridge.isPermissionDeniedForCurrentApp(permission)) {
+                return PackageManager.PERMISSION_DENIED;
+            }
             
             
             if (isAudioPermission(permission)) {
@@ -812,6 +821,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
+            if (SpacePolicyBridge.isPermissionDenied(BActivityThread.getUserId(), packageName, permission)
+                    || SpacePolicyBridge.isPermissionDeniedForCurrentApp(permission)) {
+                return false;
+            }
             
             
             if (isAudioPermission(permission)) {

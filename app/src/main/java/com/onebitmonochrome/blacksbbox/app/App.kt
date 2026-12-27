@@ -10,6 +10,8 @@ import top.niunaijun.blackbox.BlackBoxCore
 import com.onebitmonochrome.blacksbbox.util.GuestCrashJournal
 import com.onebitmonochrome.blacksbbox.util.OperationJournal
 import com.onebitmonochrome.blacksbbox.util.ShortcutReconciler
+import com.onebitmonochrome.blacksbbox.util.IsolationPolicyStore
+import com.onebitmonochrome.blacksbbox.util.SpacePermissionPolicyStore
 import com.onebitmonochrome.blacksbbox.util.ThemeManager
 
 
@@ -87,6 +89,8 @@ class App : Application() {
             AppManager.doOnCreate(mContext)
             Thread {
                 runCatching { OperationJournal.recoverPending(this) }
+                runCatching { IsolationPolicyStore.syncToBridge(this) }
+                runCatching { SpacePermissionPolicyStore.syncAllToBridge(this) }
                 runCatching { ShortcutReconciler.reconcile(this) }
             }.start()
         } catch (e: Exception) {

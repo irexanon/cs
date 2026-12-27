@@ -1,25 +1,20 @@
-
 package top.niunaijun.blackbox.entity.location;
 
 import android.location.Location;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
-
+import android.os.SystemClock;
 
 public class BLocation implements Parcelable {
-
     private double mLatitude = 0.0;
     private double mLongitude = 0.0;
-    private double mAltitude = 0.0f;
+    private double mAltitude = 0.0;
     private float mSpeed = 0.0f;
     private float mBearing = 0.0f;
     private float mAccuracy = 0.0f;
-
-
-
-
 
     @Override
     public int describeContents() {
@@ -44,21 +39,54 @@ public class BLocation implements Parcelable {
         return mLongitude;
     }
 
+    public double getAltitude() {
+        return mAltitude;
+    }
+
+    public float getSpeed() {
+        return mSpeed;
+    }
+
+    public float getBearing() {
+        return mBearing;
+    }
+
+    public float getAccuracy() {
+        return mAccuracy;
+    }
+
+    public void setAltitude(double altitude) {
+        this.mAltitude = altitude;
+    }
+
+    public void setSpeed(float speed) {
+        this.mSpeed = speed;
+    }
+
+    public void setBearing(float bearing) {
+        this.mBearing = bearing;
+    }
+
+    public void setAccuracy(float accuracy) {
+        this.mAccuracy = accuracy;
+    }
+
     public BLocation() {
     }
 
-    public BLocation(double latitude, double mLongitude) {
+    public BLocation(double latitude, double longitude) {
         this.mLatitude = latitude;
-        this.mLongitude = mLongitude;
+        this.mLongitude = longitude;
     }
 
     public BLocation(Parcel in) {
+        // Must match writeToParcel() exact order (was previously scrambled!).
         this.mLatitude = in.readDouble();
         this.mLongitude = in.readDouble();
         this.mAltitude = in.readDouble();
-        this.mAccuracy = in.readFloat();
         this.mSpeed = in.readFloat();
         this.mBearing = in.readFloat();
+        this.mAccuracy = in.readFloat();
     }
 
     public boolean isEmpty() {
@@ -93,12 +121,18 @@ public class BLocation implements Parcelable {
         Location location = new Location(LocationManager.GPS_PROVIDER);
         location.setLatitude(mLatitude);
         location.setLongitude(mLongitude);
+        location.setAltitude(mAltitude);
         location.setSpeed(mSpeed);
         location.setBearing(mBearing);
-        location.setAccuracy(40f);
+        location.setAccuracy(mAccuracy > 0f ? mAccuracy : 6.5f);
         location.setTime(System.currentTimeMillis());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+            location.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            location.setMock(false);
+        }
         Bundle extraBundle = new Bundle();
-        
         int satelliteCount = 10;
         extraBundle.putInt("satellites", satelliteCount);
         extraBundle.putInt("satellitesvalue", satelliteCount);

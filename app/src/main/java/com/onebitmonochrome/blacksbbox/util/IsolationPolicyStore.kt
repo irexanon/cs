@@ -2,9 +2,11 @@ package com.onebitmonochrome.blacksbbox.util
 
 import android.content.Context
 import android.content.SharedPreferences
+import top.niunaijun.blackbox.core.env.SpacePolicyBridge
 
 /**
  * Ported from Silo isolation & permission watcher policy settings.
+ * Syncs strict isolation and clipboard guard straight into :Bcore's SpacePolicyBridge.
  */
 object IsolationPolicyStore {
     private const val PREFS = "swiftspace_isolation_policy"
@@ -22,6 +24,7 @@ object IsolationPolicyStore {
 
     fun setStrictIsolation(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_STRICT_ISOLATION, enabled).apply()
+        SpacePolicyBridge.setStrictIsolation(context.applicationContext, enabled)
     }
 
     fun isClipboardGuardEnabled(context: Context): Boolean =
@@ -29,6 +32,7 @@ object IsolationPolicyStore {
 
     fun setClipboardGuardEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_CLIPBOARD_GUARD, enabled).apply()
+        SpacePolicyBridge.setClipboardGuard(context.applicationContext, enabled)
     }
 
     fun isPermissionWatcherEnabled(context: Context): Boolean =
@@ -36,6 +40,12 @@ object IsolationPolicyStore {
 
     fun setPermissionWatcherEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_PERM_WATCHER, enabled).apply()
+    }
+
+    fun syncToBridge(context: Context) {
+        val appCtx = context.applicationContext
+        SpacePolicyBridge.setStrictIsolation(appCtx, isStrictIsolation(appCtx))
+        SpacePolicyBridge.setClipboardGuard(appCtx, isClipboardGuardEnabled(appCtx))
     }
 
     fun shouldRunPermissionWatch(context: Context): Boolean {

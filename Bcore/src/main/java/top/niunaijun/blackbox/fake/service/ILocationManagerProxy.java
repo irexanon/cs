@@ -17,6 +17,7 @@ import black.android.location.BRILocationManagerStub;
 import black.android.location.provider.BRProviderProperties;
 import black.android.os.BRServiceManager;
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.core.env.SpacePolicyBridge;
 import top.niunaijun.blackbox.entity.location.BLocation;
 import top.niunaijun.blackbox.fake.location.FakeLocationPendingIntentDispatcher;
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager;
@@ -70,6 +71,15 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         // for location getters / update registration that may not have explicit @ProxyMethod hooks
         // on some OEM/framework builds.
         try {
+            if (method != null && SpacePolicyBridge.isPermissionDeniedForCurrentApp("android.permission.ACCESS_FINE_LOCATION")) {
+                String n = method.getName();
+                if ("getLastLocation".equals(n) || "getLastKnownLocation".equals(n)) {
+                    return null;
+                }
+                if ("requestLocationUpdates".equals(n) || "registerLocationListener".equals(n) || "getCurrentLocation".equals(n)) {
+                    return defaultReturn(method);
+                }
+            }
             if (!BLocationManager.isFakeLocationEnable() && method != null) {
                 String n = method.getName();
                 if ("getLastLocation".equals(n) || "getLastKnownLocation".equals(n)) {

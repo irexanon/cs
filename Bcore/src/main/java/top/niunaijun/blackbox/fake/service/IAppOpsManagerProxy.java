@@ -1,7 +1,7 @@
 package top.niunaijun.blackbox.fake.service;
 
-import android.app.AppOpsManager;
 import android.annotation.TargetApi;
+import android.app.AppOpsManager;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.os.IBinder;
@@ -12,10 +12,10 @@ import black.android.app.BRAppOpsManager;
 import black.android.os.BRServiceManager;
 import black.com.android.internal.app.BRIAppOpsServiceStub;
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.core.env.SpacePolicyBridge;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.utils.MethodParameterUtils;
 import top.niunaijun.blackbox.utils.Slog;
-
 
 public class IAppOpsManagerProxy extends BinderInvocationStub {
     public IAppOpsManagerProxy() {
@@ -47,18 +47,20 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         Class<?> result = method.getReturnType();
         if (name.startsWith("check") || name.startsWith("note") ||
                 name.startsWith("start") || name.startsWith("finish")) {
-            if (result == int.class) return AppOpsManager.MODE_ALLOWED;
+            int mode = isOpDeniedByPolicy(method, args)
+                    ? AppOpsManager.MODE_IGNORED
+                    : AppOpsManager.MODE_ALLOWED;
+            if (result == int.class) return mode;
             if (result == void.class) return null;
-            // S changed note/start operations from int to SyncNotedAppOp, including proxy variants.
+            // Android 12+ changed note/start operations from int to SyncNotedAppOp.
             if ("android.app.SyncNotedAppOp".equals(result.getName())) {
                 try {
-                    return NoteOperation.allowed(method, args);
+                    return NoteOperation.withMode(method, args, mode);
                 } catch (ReflectiveOperationException e) {
                     Slog.w(TAG, "Using system AppOps implementation for " + name, e);
                 }
             }
         }
-
         try {
             MethodParameterUtils.replaceFirstAppPkg(args);
             MethodParameterUtils.replaceLastUid(args);
@@ -71,12 +73,26 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         }
     }
 
+    private static boolean isOpDeniedByPolicy(Method method, Object[] args) {
+        if (args == null || args.length == 0) return false;
+        Class<?>[] params = method.getParameterTypes();
+        int opIndex = params.length > 0 && params[0] == IBinder.class ? 1 : 0;
+        if (opIndex >= args.length) return false;
+        Object rawOp = args[opIndex];
+        String perm = null;
+        if (rawOp instanceof Integer) {
+            perm = SpacePolicyBridge.mapOpToPermission((Integer) rawOp);
+        } else if (rawOp instanceof String) {
+            perm = SpacePolicyBridge.canonicalPermission((String) rawOp);
+        }
+        return perm != null && SpacePolicyBridge.isPermissionDeniedForCurrentApp(perm);
+    }
+
     /** Only loaded on systems whose Binder interface returns SyncNotedAppOp. */
     @TargetApi(31)
     private static final class NoteOperation {
-        static Object allowed(Method method, Object[] args) throws ReflectiveOperationException {
+        static Object withMode(Method method, Object[] args, int mode) throws ReflectiveOperationException {
             Class<?>[] params = method.getParameterTypes();
-            // startOperation has a leading binder token. noteOperation starts with the op code.
             int op = params.length > 0 && params[0] == IBinder.class ? 1 : 0;
             if (params.length <= op + 1 || params[op] != int.class) {
                 throw new NoSuchMethodException(method.getName());
@@ -102,9 +118,8 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 pkg = source.getPackageName();
                 tag = source.getAttributionTag();
             }
-            // The public two-argument constructor defaults to MODE_IGNORED on S and later.
             return method.getReturnType().getConstructor(int.class, int.class, String.class, String.class)
-                    .newInstance(AppOpsManager.MODE_ALLOWED, args[op], tag,
+                    .newInstance(mode, args[op], tag,
                             pkg != null ? pkg : BlackBoxCore.getHostPkg());
         }
     }
