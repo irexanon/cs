@@ -6,7 +6,6 @@ import android.content.Intent
 import android.util.Log
 import com.onebitmonochrome.blacksbbox.app.AppManager
 import com.onebitmonochrome.blacksbbox.util.OperationJournal
-import top.niunaijun.blackbox.BlackBoxCore
 
 /**
  * Ported from AppTwin's BootReceiver.
@@ -21,7 +20,6 @@ class BootRecoveryReceiver : BroadcastReceiver() {
         val daemonEnabled = runCatching { AppManager.mBlackBoxLoader.daemonEnable() }.getOrDefault(false)
         if (!daemonEnabled) return
         runCatching {
-            BlackBoxCore.get().isDaemonEnable
             Log.i("BootRecoveryReceiver", "Boot recovery completed; daemon mode enabled.")
         }.onFailure {
             Log.w("BootRecoveryReceiver", "Boot recovery skipped: ${it.message}")

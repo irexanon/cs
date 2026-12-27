@@ -211,7 +211,8 @@ object SpaceArchiveManager {
                     zip.closeEntry()
                     continue
                 }
-                val userId = parts[1].toIntOrNull() ?: run { zip.closeEntry(); continue }
+                val userId = parts[1].toIntOrNull()
+                if (userId == null) { zip.closeEntry(); continue }
                 val pkg = parts[2]
                 val kind = parts[3]
                 val rel = parts[4]
@@ -223,7 +224,8 @@ object SpaceArchiveManager {
                     "data" -> runCatching { BEnvironment.getDataDir(pkg, userId) }.getOrNull()
                     "de" -> runCatching { BEnvironment.getDeDataDir(pkg, userId) }.getOrNull()
                     else -> null
-                } ?: run { zip.closeEntry(); continue }
+                }
+                if (targetRoot == null) { zip.closeEntry(); continue }
 
                 if (stoppedPkgs.add(userId to pkg)) {
                     runCatching { BlackBoxCore.getBPackageManager().stopPackage(pkg, userId) }

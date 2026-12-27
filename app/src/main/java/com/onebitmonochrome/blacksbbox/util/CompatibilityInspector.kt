@@ -50,7 +50,7 @@ object CompatibilityInspector {
         val splitDirs = appInfo.splitSourceDirs
         val hasSplits = !splitDirs.isNullOrEmpty()
         if (hasSplits) {
-            val unreadableSplit = splitDirs.any { !File(it).canRead() }
+            val unreadableSplit = splitDirs!!.any { !File(it).canRead() }
             if (unreadableSplit) {
                 return Report(Level.WARNING, "Split APK incomplete")
             }
