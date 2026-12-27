@@ -107,10 +107,22 @@ public class IOCore {
     public void enableRedirect(Context context) {
         Map<String, String> rule = new LinkedHashMap<>();
         Set<String> blackRule = new HashSet<>();
+        if (context == null) {
+            return;
+        }
         String packageName = context.getPackageName();
+        if (packageName == null || packageName.isEmpty()) {
+            return;
+        }
 
         try {
             ApplicationInfo packageInfo = BlackBoxCore.getBPackageManager().getApplicationInfo(packageName, PackageManager.GET_META_DATA, BlackBoxCore.getUserId());
+            if (packageInfo == null && BlackBoxCore.getUserId() != 0) {
+                packageInfo = BlackBoxCore.getBPackageManager().getApplicationInfo(packageName, PackageManager.GET_META_DATA, 0);
+            }
+            if (packageInfo == null) {
+                return;
+            }
             int systemUserId = BlackBoxCore.getHostUserId();
             rule.put(String.format("/data/data/%s/lib", packageName), packageInfo.nativeLibraryDir);
             rule.put(String.format("/data/user/%d/%s/lib", systemUserId, packageName), packageInfo.nativeLibraryDir);

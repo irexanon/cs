@@ -120,30 +120,64 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         addMethodHook(new PkgMethodProxy("reportJunkFromApp"));
     }
 
+    private static Object safeDefaultForSecurityException(Method method) {
+        String methodName = method.getName();
+        Class<?> rt = method.getReturnType();
+        if (rt == void.class || rt == Void.class) {
+            return null;
+        }
+        if ("getUidProcessState".equals(methodName)) {
+            return 2; // ActivityManager.PROCESS_STATE_TOP
+        }
+        if ("getUidImportance".equals(methodName)) {
+            return ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
+        }
+        if (rt == int.class || rt == Integer.class) {
+            return 0;
+        }
+        if (rt == boolean.class || rt == Boolean.class) {
+            return methodName.startsWith("stop") || methodName.startsWith("unbind");
+        }
+        if (rt == long.class || rt == Long.class) {
+            return 0L;
+        }
+        if (rt == float.class || rt == Float.class) {
+            return 0f;
+        }
+        if (rt == double.class || rt == Double.class) {
+            return 0d;
+        }
+        if (rt == short.class || rt == Short.class) {
+            return (short) 0;
+        }
+        if (rt == byte.class || rt == Byte.class) {
+            return (byte) 0;
+        }
+        if (rt == char.class || rt == Character.class) {
+            return (char) 0;
+        }
+        if (java.util.List.class.isAssignableFrom(rt)) {
+            return java.util.Collections.emptyList();
+        }
+        return null;
+    }
+
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         try {
             return super.invoke(proxy, method, args);
         } catch (SecurityException e) {
-            
-            String methodName = method.getName();
-            Slog.w(TAG, "ActivityManager invoke: SecurityException in " + methodName + ", returning safe default", e);
-            
-            
-            if (methodName.startsWith("set") || methodName.startsWith("update")) {
-                return null; 
-            } else if (methodName.startsWith("get") || methodName.startsWith("query")) {
-                return null; 
-            } else if (methodName.startsWith("start") || methodName.startsWith("bind")) {
-                return false; 
-            } else if (methodName.startsWith("stop") || methodName.startsWith("unbind")) {
-                return true; 
-            } else {
-                return null; 
+            Slog.w(TAG, "ActivityManager invoke: SecurityException in " + method.getName()
+                    + ", returning primitive-safe default: " + e.getMessage());
+            return safeDefaultForSecurityException(method);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            Throwable target = e.getTargetException();
+            if (target instanceof SecurityException) {
+                Slog.w(TAG, "ActivityManager invoke: wrapped SecurityException in " + method.getName()
+                        + ", returning primitive-safe default: " + target.getMessage());
+                return safeDefaultForSecurityException(method);
             }
-        } catch (Exception e) {
-            Slog.e(TAG, "ActivityManager invoke: Unexpected error in " + method.getName(), e);
-            return super.invoke(proxy, method, args);
+            throw target != null ? target : e;
         }
     }
 

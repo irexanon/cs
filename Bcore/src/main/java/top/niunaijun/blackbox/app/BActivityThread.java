@@ -221,6 +221,13 @@ public class BActivityThread extends IBActivityThread.Stub {
             Slog.w(TAG, "createService: mBoundApplication not initialized for " + serviceInfo.packageName + "/" + serviceInfo.name + ", skipping");
             return null;
         }
+        if (mBoundApplication.appInfo != null
+                && mBoundApplication.appInfo.packageName != null
+                && !mBoundApplication.appInfo.packageName.equals(serviceInfo.packageName)) {
+            Slog.w(TAG, "createService: process bound to " + mBoundApplication.appInfo.packageName
+                    + ", skipping cross-package service " + serviceInfo.packageName + "/" + serviceInfo.name);
+            return null;
+        }
         ClassLoader classLoader = BRLoadedApk.get(mBoundApplication.info).getClassLoader();
         if (classLoader == null) {
             Slog.w(TAG, "createService: classLoader is null for " + serviceInfo.packageName + "/" + serviceInfo.name);
@@ -298,6 +305,13 @@ public class BActivityThread extends IBActivityThread.Stub {
             Slog.w(TAG, "createJobService: mBoundApplication not initialized for " + serviceInfo.packageName + "/" + serviceInfo.name + ", skipping");
             return null;
         }
+        if (mBoundApplication.appInfo != null
+                && mBoundApplication.appInfo.packageName != null
+                && !mBoundApplication.appInfo.packageName.equals(serviceInfo.packageName)) {
+            Slog.w(TAG, "createJobService: process bound to " + mBoundApplication.appInfo.packageName
+                    + ", skipping cross-package job " + serviceInfo.packageName + "/" + serviceInfo.name);
+            return null;
+        }
         ClassLoader classLoader = BRLoadedApk.get(mBoundApplication.info).getClassLoader();
         if (classLoader == null) {
             Slog.w(TAG, "createJobService: classLoader is null for " + serviceInfo.packageName + "/" + serviceInfo.name);
@@ -363,15 +377,11 @@ public class BActivityThread extends IBActivityThread.Stub {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             final ConditionVariable conditionVariable = new ConditionVariable();
             BlackBoxCore.get().getHandler().post(() -> {
-                
-                Object bindData = createBindApplicationData(packageName, processName);
                 handleBindApplication(packageName, processName);
                 conditionVariable.open();
             });
             conditionVariable.block();
         } else {
-            
-            Object bindData = createBindApplicationData(packageName, processName);
             handleBindApplication(packageName, processName);
         }
     }
@@ -448,7 +458,15 @@ public class BActivityThread extends IBActivityThread.Stub {
         Object boundApplication = BRActivityThread.get(BlackBoxCore.mainThread()).mBoundApplication();
 
         Context packageContext = createPackageContext(applicationInfo);
+        if (packageContext == null) {
+            Slog.e(TAG, "handleBindApplication: createPackageContext returned null for " + packageName + ", aborting bind");
+            return;
+        }
         Object loadedApk = BRContextImpl.get(packageContext).mPackageInfo();
+        if (loadedApk == null) {
+            Slog.e(TAG, "handleBindApplication: loadedApk is null for " + packageName + ", aborting bind");
+            return;
+        }
         BRLoadedApk.get(loadedApk)._set_mSecurityViolation(false);
         
         BRLoadedApk.get(loadedApk)._set_mApplicationInfo(applicationInfo);
@@ -1140,8 +1158,10 @@ public class BActivityThread extends IBActivityThread.Stub {
         try {
             for (ProviderInfo providerInfo : providers) {
                 try {
-                    if (processName.equals(providerInfo.processName) ||
-                            providerInfo.processName.equals(context.getPackageName()) || providerInfo.multiprocess) {
+                    String targetProcess = (providerInfo.processName != null && !providerInfo.processName.isEmpty())
+                            ? providerInfo.processName
+                            : context.getPackageName();
+                    if ((processName != null && processName.equals(targetProcess)) || providerInfo.multiprocess) {
                         installProvider(BlackBoxCore.mainThread(), context, providerInfo, null);
                     }
                 } catch (SecurityException se) {
@@ -1264,8 +1284,10 @@ public class BActivityThread extends IBActivityThread.Stub {
         try {
             for (ProviderInfo providerInfo : provider) {
                 try {
-                    if (processName.equals(providerInfo.processName) ||
-                            providerInfo.processName.equals(context.getPackageName()) || providerInfo.multiprocess) {
+                    String targetProcess = (providerInfo.processName != null && !providerInfo.processName.isEmpty())
+                            ? providerInfo.processName
+                            : context.getPackageName();
+                    if ((processName != null && processName.equals(targetProcess)) || providerInfo.multiprocess) {
                         installProvider(BlackBoxCore.mainThread(), context, providerInfo, null);
                     }
                 } catch (Throwable ignored) {
