@@ -122,7 +122,7 @@ object ClonePermissionManager {
             for (clone in clones) {
                 cloneCount++
                 val pkgInfo = runCatching {
-                    BlackBoxCore.get().getPackageInfo(
+                    BlackBoxCore.getBPackageManager().getPackageInfo(
                         clone.packageName,
                         PackageManager.GET_PERMISSIONS,
                         clone.userId

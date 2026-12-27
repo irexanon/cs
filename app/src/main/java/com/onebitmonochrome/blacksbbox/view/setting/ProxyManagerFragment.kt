@@ -95,7 +95,7 @@ private val numberedNodeName = Regex("""^(?:代理|proxy)\s*\d+\s*[-－–—]""
 internal fun androidx.fragment.app.Fragment.nodeTitle(node: ProxyConfig.Choice): String =
     if (node.number == 0 || numberedNodeName.containsMatchIn(node.name)) node.name else getString(R.string.proxy_numbered_node, node.number, node.name)
 
-internal fun PreferenceFragmentCompat.editProxySource(source: ProxyConfig.Source?, saved: () -> Unit) {
+internal fun androidx.fragment.app.Fragment.editProxySource(source: ProxyConfig.Source?, saved: () -> Unit) {
     val ctx = requireContext()
     val name = EditText(ctx).apply {
         setSingleLine()
@@ -117,7 +117,7 @@ internal fun PreferenceFragmentCompat.editProxySource(source: ProxyConfig.Source
         addView(name)
         addView(link)
     }
-    val dialog = AlertDialog.Builder(ctx)
+    val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
         .setTitle(if (source == null) R.string.proxy_new else R.string.proxy_edit)
         .setView(fields)
         .setNegativeButton(R.string.cancel, null)
