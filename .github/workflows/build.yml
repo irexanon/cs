@@ -72,7 +72,7 @@ jobs:
       - name: Audit 16 KB ELF Alignment (arm64-v8a)
         run: |
           READELF="$ANDROID_HOME/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          APK="release_apks/SwiftSpace_1.6.1_arm64-v8a-release.apk"
+          APK=$(ls release_apks/SwiftSpace_*_arm64-v8a-release.apk | head -n 1)
           TMP_SO="$RUNNER_TEMP/so_audit"
           rm -rf "$TMP_SO" && mkdir -p "$TMP_SO"
           unzip -q -o "$APK" "lib/arm64-v8a/*.so" -d "$TMP_SO"
@@ -107,14 +107,14 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.1-final
-          name: SwiftSpace v1.6.1 (Final Clean Release)
+          tag_name: v1.6.2
+          name: SwiftSpace v1.6.2 (GMS, Snapchat & Android 15/16 Crash Fixes)
           body: |
-            ## SwiftSpace v1.6.1 — Final Clean Production Release (Frozen)
-            - **Recommended APK:** `SwiftSpace_1.6.1_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.6.1_universal-release.apk` (all devices)
-            - **Native C++ Memory Safety (`:Bcore/src/main/cpp`)**: Fixed uninitialized-`malloc` UB and leaks in `IO.cpp`, JNI `GetStringUTFChars` leak in `BoxCore.cpp`, null-safety in `DexFileHook.cpp`/`VMClassLoaderHook.cpp`, global-ref safety in `JniHook.cpp`, and removed dead `FileSystemHook.cpp` & `AntiDetection.cpp`.
-            - **Android 14/15/16 Compatibility & Privacy**: Fixed `BuildCompat.isU()` (API 34, not 33) + added `isV()`/`isBaklava()`; fixed `BroadcastManager` and `BPackageManagerService` receiver export flags for API 33+; disabled hardcoded 3rd-party `LogSender` Vercel endpoint.
-            - **Self-Debuggable Engine Telemetry**: Added `EngineHealthRegistry` + native `getJniHookStatus()`, removed duplicate `IJobServiceProxy` registration, wired into `HookManager`, guest `CrashMonitor` logs, and `SelfCheck` diagnostics.
-            - **Automated CI Verification**: Runs `:Bcore:testDebugUnitTest` and audits every `arm64-v8a` `.so` for 16 KB ELF `LOAD` page alignment via `llvm-readelf`.
+            ## SwiftSpace v1.6.2 — Real-Device Stability & GMS Fix Release
+            - **Recommended APK:** `SwiftSpace_1.6.2_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.6.2_universal-release.apk` (all devices)
+            - **GMS Apply Fix (No more 5/9 partial failures):** Added multi-user system package fast-path in `BPackageManagerService` (reuses already-parsed GMS/GSF/Play Store APKs across clones in milliseconds), separated required GMS from best-effort optional Google companions in `GmsCore` so optional OEM packages never roll back GMS, and added automatic retry in `GmsRepository`.
+            - **Snapchat "Google Play services not supported" Fix:** Fixed `IPackageManagerProxy` (`getPackageInfo` & `getPackageInfoVersioned`) to return real installed Play Store / GMS `PackageInfo` with valid signing certificates instead of an unsigned fake stub, and guarded `IActivityManagerProxy.getContentProvider` against `AppDoctorProvider` `SecurityException`.
+            - **GMS & Play Store UID/Connectivity Crash Fixes:** Upgraded `IConnectivityManagerProxy` (`rewriteCallingPackageForHost`, `getNetworkInfoForUid`, `pendingListenForNetwork`, `pendingRequestForNetwork`, `registerDefaultNetworkCallbackForUid`) and `ContentProviderStub` to rewrite GMS/Vending calling packages and suppress UID mismatch crashes.
+            - **Infinite `ProxyService` Crash Loop & Android 15/16 Fixes:** Guarded `BActivityThread.createService` / `createJobService` against null `mBoundApplication` & non-`JobService` casts, guarded `ActiveServices` against null `serviceInfo`, fixed `CrashMonitor` cold-process detection & removed fake recovery loop, added Android 15/16 `ClientTransaction.mTransactionItems` & `LaunchActivityItem.mActivityToken` support in `HCallbackProxy`, and added R8 keep rules for `WorkManager`.
           files: release_apks/*.apk
           make_latest: true
