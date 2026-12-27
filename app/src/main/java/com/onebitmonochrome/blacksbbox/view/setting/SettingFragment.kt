@@ -31,6 +31,7 @@ import com.onebitmonochrome.blacksbbox.view.fake.FakeManagerActivity
 import com.onebitmonochrome.blacksbbox.view.gms.GmsManagerActivity
 import com.onebitmonochrome.blacksbbox.view.lock.LockActivity
 import com.onebitmonochrome.blacksbbox.view.log.LogActivity
+import com.onebitmonochrome.blacksbbox.view.autotest.AutoTestActivity
 import com.onebitmonochrome.blacksbbox.view.permissions.PermissionsActivity
 import top.niunaijun.blackbox.BlackBoxCore
 import java.text.SimpleDateFormat
@@ -233,6 +234,13 @@ class SettingFragment : Fragment() {
                     onClick = { showBackupSheet() }
                 ),
                 RowSpec(
+                    title = getString(R.string.auto_test_title),
+                    subtitle = getString(R.string.auto_test_subtitle),
+                    icon = R.drawable.ic_boost_bolt,
+                    badge = getString(R.string.auto_test_badge),
+                    onClick = { AutoTestActivity.start(ctx) }
+                ),
+                RowSpec(
                     title = getString(R.string.tool_diagnostics),
                     subtitle = getString(R.string.diagnostics_sheet_subtitle),
                     icon = R.drawable.ic_health_check,
@@ -395,6 +403,9 @@ class SettingFragment : Fragment() {
     private fun showDiagnosticsSheet() {
         val ctx = requireContext()
         ExpressiveSheet(ctx, getString(R.string.diagnostics_sheet_title), getString(R.string.diagnostics_sheet_subtitle))
+            .action(R.string.auto_test_title, R.drawable.ic_boost_bolt) {
+                AutoTestActivity.start(ctx)
+            }
             .action(R.string.self_check_title, R.drawable.ic_health_check) {
                 SelfCheckActivity.start(ctx)
             }

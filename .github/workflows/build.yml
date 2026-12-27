@@ -107,14 +107,17 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.7.0
-          name: SwiftSpace v1.7.0 (Clean Mint-Green UI, Single Space & GMS Freeze Fix)
+          tag_name: v1.8.0
+          name: SwiftSpace v1.8.0 (Autonomous On-Device Auto-Test & QA Suite)
           body: |
-            ## SwiftSpace v1.7.0 — Minimal Mint-Green Redesign & Stability Overhaul
-            - **Recommended APK:** `SwiftSpace_1.7.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.7.0_universal-release.apk` (all devices)
-            - **Clean Mint-Green Theme (Light & Dark):** Replaced the purple/violet theme across the entire app with a crisp, modern Mint Green palette.
-            - **Minimal Single-Space Home Screen:** Removed multi-space clutter/switcher (existing spaces merge seamlessly with zero data loss), removed the bottom quick-tool pills (`RAM Boost`, `Fake GPS`, `App Lock`, `Diagnostics`, `Backup`), removed the outer frame card and per-app border boxes for a clean open grid with single-line app names, added a clean top header with live Search & Settings icons, and replaced the bottom buttons with a single circular floating `+` button.
-            - **Simplified Settings:** Trimmed 35+ cluttered rows down to 3 clean sections (Core Services, Preferences, Data & Diagnostics).
-            - **Fixed GMS Hang & "19 of 257 clones" Freeze:** Deduplicated clone tracking and removed blocking global locks in `GmsRepository`, trimmed `GmsCore` installs to the 3 essential Google packages (`gms`, `gsf`, `vending`) for 5x faster apply, fixed the startup empty-screen flash in `HomeViewModel`, and replaced the stuck purple cat popup with a clean Mint Green Material spinner that auto-dismisses on app switch.
+            ## SwiftSpace v1.8.0 — Autonomous On-Device Full-App Auto-Test Suite
+            - **Recommended APK:** `SwiftSpace_1.8.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.8.0_universal-release.apk` (all devices)
+            - **One-Tap Autonomous Full-App QA (`Settings -> Auto-Test Suite`):** Runs completely hands-free on your phone and builds a full diagnostic report + ZIP bundle:
+              - **Stage 1 (Environment & Store Audit):** Verifies BlackBoxCore binder services, storage headroom, host GMS packages, JNI hooks, and CloneStore single-space / duplicate invariants.
+              - **Stage 2 (Auto-Discover & Clone):** Automatically picks real installed apps (social/GMS, split-APK, lightweight) and clones them into isolated temporary test slots with timing & ABI/split telemetry.
+              - **Stage 3 (GMS Engine & Concurrency Stress):** Verifies exact clone counts, installs core GMS (`gms`, `gsf`, `vending`), runs a concurrent UI snapshot deadlock test, and runs a full disable -> re-enable GMS cycle.
+              - **Stage 4 (Live Launch, Screenshot Capture, Logcat & Force-Stop):** Automatically launches every clone, monitors `:pN` PIDs & peak RAM (MB), captures JPEG screenshots via Android 14/15-safe `MediaProjection` + blank/black-screen pixel detection, grabs per-app logcat & crash traces, returns to SwiftSpace, stops each clone cleanly, and verifies termination.
+              - **Stage 5 (Feature Round-Trips & Guaranteed Cleanup):** Tests Fake GPS set/read/restore, Backup JSON round-trip, CloneStore reconcile idempotency, and automatically removes ONLY temporary test clones (leaving your real clones untouched).
+              - **One-Tap Export:** Copy full report, share `.txt` report, or share a complete `.zip` bundle (`report.txt` + all app screenshots + `engine_logs/` + `guest_crashes.txt` + `session_timeline.log`).
           files: release_apks/*.apk
           make_latest: true

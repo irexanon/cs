@@ -166,6 +166,14 @@
             android:name=".view.setting.SelfCheckActivity"
             android:exported="false" />
         <activity
+            android:name=".view.autotest.AutoTestActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <service
+            android:name=".autotest.AutoTestService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse|mediaProjection" />
+        <activity
             android:name=".view.log.LogActivity"
             android:exported="false" />
 
