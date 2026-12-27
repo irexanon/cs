@@ -702,4 +702,9 @@
     <string name="space_account_launch_hint">Opening app to sign into %1$s</string>
     <string name="space_backup_restored_verified">Restored %1$d file(s) · %2$d SHA-256 verified</string>
     <string name="space_backup_restored_verified_warn">Restored %1$d (%2$d verified, %3$d failed checksum)</string>
+    <string name="search_hint">Search apps…</string>
+    <string name="app_lock_disable">Disable App Lock</string>
+    <string name="app_lock_disable_subtitle">Enter your PIN to disable App Lock</string>
+    <string name="check_updates_title">Check for Updates</string>
+    <string name="diagnostics_sheet_title">Diagnostics & Logs</string>
 </resources>

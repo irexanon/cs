@@ -168,17 +168,14 @@ class HomeAdapter(
         fun setDropTarget(itemView: View, active: Boolean) {
             val card = itemView as? MaterialCardView ?: return
             val context = card.context
-            card.setCardBackgroundColor(
-                ContextCompat.getColor(
-                    context,
-                    if (active) R.color.primary_container else R.color.surface_container
-                )
-            )
-            card.strokeColor = ContextCompat.getColor(
-                context,
-                if (active) R.color.primary else R.color.outline_soft
-            )
-            card.strokeWidth = Resolution.convertDpToPixel(if (active) 2f else 1f, context).toInt()
+            if (active) {
+                card.setCardBackgroundColor(ContextCompat.getColor(context, R.color.primary_container))
+                card.strokeColor = ContextCompat.getColor(context, R.color.primary)
+                card.strokeWidth = Resolution.convertDpToPixel(2f, context).toInt()
+            } else {
+                card.setCardBackgroundColor(Color.TRANSPARENT)
+                card.strokeWidth = 0
+            }
         }
     }
 }

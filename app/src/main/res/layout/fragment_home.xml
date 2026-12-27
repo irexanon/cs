@@ -4,7 +4,7 @@
     android:id="@+id/drag_layer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="@android:color/transparent"
     android:clipChildren="false">
 
     <androidx.recyclerview.widget.RecyclerView
@@ -13,10 +13,10 @@
         android:layout_height="match_parent"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingStart="10dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="108dp" />
+        android:paddingStart="12dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="104dp" />
 
     <LinearLayout
         android:id="@+id/empty_hint"
@@ -28,12 +28,13 @@
         android:paddingStart="32dp"
         android:paddingTop="16dp"
         android:paddingEnd="32dp"
-        android:paddingBottom="56dp"
+        android:paddingBottom="72dp"
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="176dp"
-            android:layout_height="176dp"
+            android:layout_width="148dp"
+            android:layout_height="148dp"
+            android:alpha="0.9"
             android:contentDescription="@string/empty_space_title"
             android:scaleType="fitCenter"
             android:src="@drawable/img_empty_space" />
@@ -46,13 +47,13 @@
             android:gravity="center"
             android:text="@string/empty_space_title"
             android:textColor="@color/primary_text"
-            android:textSize="22sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.25"
             android:text="@string/empty_space_subtitle"
@@ -62,21 +63,21 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/empty_cta_button"
             android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:layout_marginTop="20dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="18dp"
             android:fontFamily="@font/fredoka"
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
             android:text="@string/empty_space_cta"
             android:textAllCaps="false"
-            android:textColor="@color/on_primary_container"
-            android:textSize="15sp"
+            android:textColor="@color/white"
+            android:textSize="14sp"
             android:textStyle="bold"
-            app:backgroundTint="@color/primary_container"
-            app:cornerRadius="26dp"
+            app:backgroundTint="@color/fab_tint"
+            app:cornerRadius="24dp"
             app:elevation="0dp"
             app:icon="@drawable/ic_add"
-            app:iconTint="@color/on_primary_container" />
+            app:iconTint="@color/white" />
     </LinearLayout>
 
     <View
@@ -93,12 +94,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
         android:visibility="gone"
         app:cardBackgroundColor="@color/surface"
-        app:cardCornerRadius="32dp"
-        app:cardElevation="14dp"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="12dp"
         app:strokeColor="@color/outline_soft"
         app:strokeWidth="1dp">
 
@@ -106,8 +107,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="20dp"
-            android:paddingBottom="18dp">
+            android:paddingTop="18dp"
+            android:paddingBottom="16dp">
 
             <TextView
                 android:id="@+id/folder_title"
@@ -117,22 +118,22 @@
                 android:background="@drawable/bg_pill_tonal"
                 android:ellipsize="end"
                 android:fontFamily="@font/fredoka"
+                android:gravity="center"
                 android:maxLines="1"
                 android:minHeight="48dp"
-                android:gravity="center"
                 android:paddingStart="20dp"
                 android:paddingTop="8dp"
                 android:paddingEnd="20dp"
                 android:paddingBottom="8dp"
                 android:textColor="@color/on_primary_container"
-                android:textSize="18sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/folder_recycler"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:paddingStart="10dp"

@@ -98,17 +98,14 @@ public class GmsCore {
             added.add(GMS_PKG);
         }
 
-        // 2) Install remaining core companions (GSF + Play Store) and optional helpers as best-effort.
-        // Never abort or roll back working GMS if an optional OEM/legacy helper package cannot be parsed.
+        // 2) Install only the remaining essential core companions (GSF + Play Store) as best-effort.
+        // Installing 12+ legacy OEM helper packages (setupwizard, wearable, feedback, etc.) hangs on Android 14/15.
         Set<String> remaining = new LinkedHashSet<>();
         for (String corePkg : CORE_PACKAGES) {
             if (!GMS_PKG.equals(corePkg)) {
                 remaining.add(corePkg);
             }
         }
-        remaining.addAll(GOOGLE_SERVICE);
-        remaining.addAll(GOOGLE_APP);
-        remaining.remove(GMS_PKG);
 
         for (String packageName : remaining) {
             if (blackBoxCore.isInstalled(packageName, userId)) {

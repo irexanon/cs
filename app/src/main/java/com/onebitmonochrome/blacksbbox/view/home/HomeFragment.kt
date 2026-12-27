@@ -193,10 +193,12 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         super.onViewCreated(view, savedInstanceState)
         viewModel.groupLiveData.observe(viewLifecycleOwner) {
             group = it
-            (activity as? MainActivity)?.groupTitle()?.let { title ->
-                title.groupName.text = it.name
-                title.groupCount.text = getString(R.string.group_count, CloneStore.cloneCount(it.id))
-                title.root.setOnClickListener { anchor -> showGroupMenu(anchor) }
+        }
+        viewModel.loadedLiveData.observe(viewLifecycleOwner) { loaded ->
+            if (loaded == true) {
+                val current = viewModel.itemsLiveData.value.orEmpty()
+                viewBinding.emptyHint.visibility =
+                    if (current.isEmpty() && viewModel.currentSearchQuery().isEmpty()) View.VISIBLE else View.GONE
             }
         }
         viewModel.itemsLiveData.observe(viewLifecycleOwner) { items ->
@@ -261,10 +263,18 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         viewModel.installBatch(sources, CloneStore.currentGroup().id)
     }
 
+    fun setSearchQuery(query: String) {
+        if (::viewModel.isInitialized) {
+            viewModel.setSearchQuery(query)
+        }
+    }
+
     private fun showItems(items: List<HomeItem>) {
         val rv = viewBinding.recyclerView
         adapter.submit(items)
-        viewBinding.emptyHint.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        val loaded = viewModel.loadedLiveData.value == true
+        viewBinding.emptyHint.visibility =
+            if (loaded && items.isEmpty() && viewModel.currentSearchQuery().isEmpty()) View.VISIBLE else View.GONE
         refreshOpenFolder(items)
         if (animateNextItems) {
             animateNextItems = false
@@ -314,7 +324,7 @@ class HomeFragment : Fragment(), DragLayer.Listener {
             allGroups.filterNot { it.id in hiddenIds }.ifEmpty { allGroups.take(1) }
         }
         val currentId = group?.id
-        val arrow = (activity as? MainActivity)?.groupTitle()?.groupArrow
+        val arrow: View? = null
         ExpressiveMotion.springPop(anchor, downScale = 0.95f)
         arrow?.animate()?.rotation(180f)?.setDuration(200)?.start()
 
@@ -903,9 +913,7 @@ class HomeFragment : Fragment(), DragLayer.Listener {
                 onCloneMenuItem(R.id.clone_move_to_folder, item)
             }
         }
-        sheet.action(R.string.clone_move_to_group, R.drawable.ic_group_swap) {
-            onCloneMenuItem(R.id.clone_move_to_group, item)
-        }
+
         sheet.action(R.string.app_shortcut, R.drawable.ic_shortcut_add) {
             onCloneMenuItem(R.id.app_shortcut, item)
         }

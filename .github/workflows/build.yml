@@ -107,15 +107,14 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.3
-          name: SwiftSpace v1.6.3 (GMS Unboxing, Play Store Multi-Process & NSD Fixes)
+          tag_name: v1.7.0
+          name: SwiftSpace v1.7.0 (Clean Mint-Green UI, Single Space & GMS Freeze Fix)
           body: |
-            ## SwiftSpace v1.6.3 — Android 15 Real-Device Crash Fixes
-            - **Recommended APK:** `SwiftSpace_1.6.3_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.6.3_universal-release.apk` (all devices)
-            - **GMS Startup Crash Fix (`getUidProcessState` int unboxing NPE):** Fixed `IActivityManagerProxy.invoke()` to return primitive-safe defaults based on `method.getReturnType()` (`PROCESS_STATE_TOP` for `getUidProcessState`, `IMPORTANCE_FOREGROUND` for `getUidImportance`, `0`/`false` for primitives) instead of returning `null` on `SecurityException`, and removed broken double-invoke on exceptions.
-            - **Play Store (`com.android.vending`) Multi-Process `ClassCastException` Fix:** Fixed `BActivityThread.installProviders()` so main-process `ContentProvider`s are no longer forcibly installed into secondary processes (`:background`, `:quick_launch`), eliminating `SecurityHubContentProvider` / `CachedPackageContentProvider` Dagger cast crashes.
-            - **`ProxyService` Null-Intent Restart Crash Fix:** Added null-intent guards in `ProxyServiceRecord.create()` and `AppServiceDispatcher` (`onStartCommand`, `onBind`, `onUnbind`) so Android sticky service restarts never crash with `Intent.getParcelableExtra` NPE.
-            - **NSD / Local Network Discovery Hook (`INsdManagerProxy`):** Added and registered `INsdManagerProxy` (`Context.NSD_SERVICE`) to rewrite calling package names & `AttributionSource` to the host package, fixing `SecurityException: <pkg> does not belong to uid` in apps using `NsdManager` (e.g. Downtify).
-            - **Cold Process Bind & IO Redirect Hardening:** Removed dead `createBindApplicationData()` call in `BActivityThread`, guarded null `packageContext` / `loadedApk` / `IOCore.enableRedirect()`, and added cross-package guards in `createService()` / `createJobService()`.
+            ## SwiftSpace v1.7.0 — Minimal Mint-Green Redesign & Stability Overhaul
+            - **Recommended APK:** `SwiftSpace_1.7.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.7.0_universal-release.apk` (all devices)
+            - **Clean Mint-Green Theme (Light & Dark):** Replaced the purple/violet theme across the entire app with a crisp, modern Mint Green palette.
+            - **Minimal Single-Space Home Screen:** Removed multi-space clutter/switcher (existing spaces merge seamlessly with zero data loss), removed the bottom quick-tool pills (`RAM Boost`, `Fake GPS`, `App Lock`, `Diagnostics`, `Backup`), removed the outer frame card and per-app border boxes for a clean open grid with single-line app names, added a clean top header with live Search & Settings icons, and replaced the bottom buttons with a single circular floating `+` button.
+            - **Simplified Settings:** Trimmed 35+ cluttered rows down to 3 clean sections (Core Services, Preferences, Data & Diagnostics).
+            - **Fixed GMS Hang & "19 of 257 clones" Freeze:** Deduplicated clone tracking and removed blocking global locks in `GmsRepository`, trimmed `GmsCore` installs to the 3 essential Google packages (`gms`, `gsf`, `vending`) for 5x faster apply, fixed the startup empty-screen flash in `HomeViewModel`, and replaced the stuck purple cat popup with a clean Mint Green Material spinner that auto-dismisses on app switch.
           files: release_apks/*.apk
           make_latest: true

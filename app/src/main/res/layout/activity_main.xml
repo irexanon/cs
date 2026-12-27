@@ -8,202 +8,96 @@
     android:background="@color/background"
     tools:context=".view.main.MainActivity">
 
-    <include
-        android:id="@+id/toolbar_layout"
-        layout="@layout/view_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Clone App Pro + KongyeSpace Quick Tools Pill Strip -->
-    <HorizontalScrollView
-        android:id="@+id/quick_tools_bar"
+    <!-- Minimal Clean Top Header -->
+    <LinearLayout
+        android:id="@+id/header_bar"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:clipToPadding="false"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:scrollbars="none"
+        android:layout_height="60dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar_layout">
+        app:layout_constraintTop_toTopOf="parent">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
+        <TextView
+            android:id="@+id/header_title"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingBottom="4dp">
+            android:layout_weight="1"
+            android:fontFamily="@font/fredoka"
+            android:text="@string/app_name"
+            android:textColor="@color/on_surface"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pill_ram_boost"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
-                android:fontFamily="@font/fredoka"
-                android:paddingStart="14dp"
-                android:paddingEnd="16dp"
-                android:text="@string/tool_ram_boost"
-                android:textAllCaps="false"
-                android:textColor="@color/on_tertiary_container"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/tertiary_container"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_boost_bolt"
-                app:iconPadding="6dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/on_tertiary_container" />
+        <EditText
+            android:id="@+id/header_search_input"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_m3e_search_pill"
+            android:backgroundTint="@color/surface_container"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:textColor="@color/primary_text"
+            android:textColorHint="@color/secondary_text"
+            android:textSize="15sp"
+            android:visibility="gone" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pill_fake_gps"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
-                android:fontFamily="@font/fredoka"
-                android:paddingStart="14dp"
-                android:paddingEnd="16dp"
-                android:text="@string/tool_fake_gps"
-                android:textAllCaps="false"
-                android:textColor="@color/on_secondary_container"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/secondary_container"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_location_pin"
-                app:iconPadding="6dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/on_secondary_container" />
+        <ImageButton
+            android:id="@+id/btn_search"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/search_hint"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_search_round"
+            app:tint="@color/on_surface" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pill_app_lock"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
-                android:fontFamily="@font/fredoka"
-                android:paddingStart="14dp"
-                android:paddingEnd="16dp"
-                android:text="@string/tool_app_lock"
-                android:textAllCaps="false"
-                android:textColor="@color/on_primary_container"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/primary_container"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_lock_shield"
-                app:iconPadding="6dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/on_primary_container" />
+        <ImageButton
+            android:id="@+id/btn_settings"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/setting"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_settings_expressive"
+            app:tint="@color/on_surface" />
+    </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pill_diagnostics"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
-                android:fontFamily="@font/fredoka"
-                android:paddingStart="14dp"
-                android:paddingEnd="16dp"
-                android:text="@string/tool_diagnostics"
-                android:textAllCaps="false"
-                android:textColor="@color/primary_text"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/surface_container_high"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_health_check"
-                app:iconPadding="6dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/primary" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pill_backup"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:fontFamily="@font/fredoka"
-                android:paddingStart="14dp"
-                android:paddingEnd="16dp"
-                android:text="@string/tool_backup"
-                android:textAllCaps="false"
-                android:textColor="@color/primary_text"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/surface_container_high"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_backup_cloud"
-                app:iconPadding="6dp"
-                app:iconSize="18dp"
-                app:iconTint="@color/primary" />
-        </LinearLayout>
-    </HorizontalScrollView>
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/content_card"
+    <!-- Open Full-Bleed App Grid Container (No outer card box) -->
+    <FrameLayout
+        android:id="@+id/home_container"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginStart="14dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginEnd="14dp"
-        android:layout_marginBottom="14dp"
-        app:cardBackgroundColor="@color/surface"
-        app:cardCornerRadius="32dp"
-        app:cardElevation="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/quick_tools_bar"
-        app:strokeColor="@color/outline_soft"
-        app:strokeWidth="1dp">
+        app:layout_constraintTop_toBottomOf="@id/header_bar" />
 
-        <FrameLayout
-            android:id="@+id/home_container"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-    </com.google.android.material.card.MaterialCardView>
-
+    <!-- Single Clean Circular Mint Green Floating + Button -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/freeze_fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="26dp"
-        android:contentDescription="@string/auto_freeze_toggle_button"
-        android:src="@drawable/ic_snowflake_off"
-        app:backgroundTint="@color/surface_container_high"
-        app:elevation="3dp"
-        app:fabCustomSize="54dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/fab"
-        app:shapeAppearanceOverlay="@style/ShapeAppearance.SwiftSpace.SquircleFab"
-        app:tint="@null" />
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/fab"
         android:layout_width="wrap_content"
-        android:layout_height="56dp"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="25dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="22dp"
+        android:layout_marginBottom="24dp"
         android:contentDescription="@string/choose_app"
-        android:fontFamily="@font/fredoka"
-        android:letterSpacing="0.01"
-        android:text="@string/fab_add_app"
-        android:textAllCaps="false"
-        android:textColor="@color/white"
-        android:textSize="15sp"
-        android:textStyle="bold"
+        android:src="@drawable/ic_add"
         app:backgroundTint="@color/fab_tint"
-        app:cornerRadius="28dp"
-        app:elevation="4dp"
-        app:icon="@drawable/ic_add"
-        app:iconPadding="8dp"
-        app:iconTint="@color/white"
+        app:elevation="6dp"
+        app:fabSize="normal"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.SwiftSpace.Pill"
+        app:tint="@color/white" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -110,8 +110,7 @@ object CloneStore {
 
     fun currentGroup(): Group = synchronized(lock) {
         ensureLoaded()
-        val id = prefs().getLong(KEY_CURRENT_GROUP, groups.first().id)
-        (groups.firstOrNull { it.id == id } ?: groups.first()).let { it.copy(items = it.items.toMutableList()) }
+        groups.first().let { it.copy(items = it.items.toMutableList()) }
     }
 
     fun setCurrentGroup(groupId: Long) {
@@ -174,7 +173,7 @@ object CloneStore {
                 val key = cloneKey(userId, pkg)
                 if (key !in clones) {
                     clones[key] = Clone(userId, pkg, null)
-                    groups.first().items += key
+                    if (key !in groups.first().items) groups.first().items += key
                     if (pkg != GALLERY_STUB && userId !in pendingGalleryOwners) pendingGalleryOwners[userId] = groups.first().id
                     changed = true
                 }
@@ -416,8 +415,39 @@ object CloneStore {
         if (groups.isEmpty()) {
             groups += Group(nextId++, App.getContext().getString(com.onebitmonochrome.blacksbbox.R.string.default_group_name))
         }
+        // Consolidate any legacy multi-spaces into the single workspace without losing clones.
+        var consolidated = false
+        if (groups.size > 1) {
+            val primary = groups.first()
+            val anyGmsEnabled = groups.any { it.gmsEnabled == true }
+            if (anyGmsEnabled) primary.gmsEnabled = true
+            for (extra in groups.drop(1)) {
+                for (item in extra.items) {
+                    if (item !in primary.items) primary.items += item
+                }
+            }
+            while (groups.size > 1) groups.removeAt(groups.lastIndex)
+            consolidated = true
+        }
+        // Deduplicate any stale duplicate keys in group or folders.
+        for (g in groups) {
+            val dedup = g.items.distinct()
+            if (dedup.size != g.items.size) {
+                g.items.clear()
+                g.items.addAll(dedup)
+                consolidated = true
+            }
+        }
+        for (f in folders.values) {
+            val dedup = f.items.distinct()
+            if (dedup.size != f.items.size) {
+                f.items.clear()
+                f.items.addAll(dedup)
+                consolidated = true
+            }
+        }
         // Single-clone folders made by older builds.
-        val cleaned = cleanFoldersLocked()
+        val cleaned = cleanFoldersLocked() || consolidated
         if (oldOwners != null) {
             oldOwners.keys().forEach { key -> pendingGalleryOwners[key.toInt()] = oldOwners.getLong(key) }
         } else {

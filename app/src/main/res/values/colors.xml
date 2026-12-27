@@ -1,44 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Material 3 Expressive Soft Playful Light Palette -->
-    <color name="primary">#575EE2</color>
-    <color name="primary_dark">#3F45C6</color>
-    <color name="primary_light">#8288F5</color>
-    <color name="primary_container">#E6E7FF</color>
-    <color name="on_primary_container">#1A1F7A</color>
+    <!-- Clean Mint Green Light Palette -->
+    <color name="primary">#10B981</color>
+    <color name="primary_dark">#059669</color>
+    <color name="primary_light">#34D399</color>
+    <color name="primary_container">#D1FAE5</color>
+    <color name="on_primary_container">#064E3B</color>
 
-    <color name="secondary">#FF7A59</color>
-    <color name="secondary_container">#FFE4DC</color>
-    <color name="on_secondary_container">#6B210E</color>
+    <color name="secondary">#0D9488</color>
+    <color name="secondary_container">#CCFBF1</color>
+    <color name="on_secondary_container">#115E59</color>
 
-    <color name="tertiary">#24B5A3</color>
-    <color name="tertiary_container">#D5F6F1</color>
-    <color name="on_tertiary_container">#084C43</color>
+    <color name="tertiary">#059669</color>
+    <color name="tertiary_container">#D1FAE5</color>
+    <color name="on_tertiary_container">#065F46</color>
 
-    <color name="error_red">#DC3E55</color>
-    <color name="error_container">#FFE3E8</color>
-    <color name="on_error_container">#6E1020</color>
+    <color name="error_red">#DC2626</color>
+    <color name="error_container">#FEE2E2</color>
+    <color name="on_error_container">#7F1D1D</color>
 
-    <color name="accent">#FF7A59</color>
-    <color name="primary_text">#1A1B2E</color>
-    <color name="secondary_text">#666987</color>
+    <color name="accent">#10B981</color>
+    <color name="primary_text">#0F1F1A</color>
+    <color name="secondary_text">#526B62</color>
     <color name="white">#FFFFFFFF</color>
 
-    <color name="background">#F5F4FC</color>
+    <color name="background">#F6FBF8</color>
     <color name="surface">#FFFFFFFF</color>
-    <color name="surface_container">#F0EEFA</color>
-    <color name="surface_container_high">#E7E4F6</color>
-    <color name="surface_variant">#E3E0F2</color>
-    <color name="on_surface">#1A1B2E</color>
-    <color name="outline_soft">#DCD9EE</color>
+    <color name="surface_container">#ECF7F2</color>
+    <color name="surface_container_high">#E1F2EB</color>
+    <color name="surface_variant">#D8ECE3</color>
+    <color name="on_surface">#0F1F1A</color>
+    <color name="outline_soft">#CFE5DB</color>
 
-    <color name="fab_tint">#575EE2</color>
-    <color name="fab_coral">#FF7A59</color>
-    <color name="ic_launcher_adaptive_bg">#575EE2</color>
-    <color name="splash_bg">#F5F4FC</color>
-    <color name="scrim_soft">#591A1B2E</color>
+    <color name="fab_tint">#10B981</color>
+    <color name="fab_coral">#0D9488</color>
+    <color name="ic_launcher_adaptive_bg">#10B981</color>
+    <color name="splash_bg">#F6FBF8</color>
+    <color name="scrim_soft">#590B1A15</color>
 
-    <color name="proxy_fast">#15803D</color>
-    <color name="proxy_medium">#B45309</color>
-    <color name="proxy_slow">#DC3E55</color>
+    <color name="proxy_fast">#10B981</color>
+    <color name="proxy_medium">#D97706</color>
+    <color name="proxy_slow">#DC2626</color>
 </resources>

@@ -45,6 +45,8 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
 
     val itemsLiveData = MutableLiveData<List<HomeItem>>()
 
+    val loadedLiveData = MutableLiveData<Boolean>(false)
+
     val resultLiveData = MutableLiveData<String>()
 
     val launchLiveData = MutableLiveData<Boolean>()
@@ -53,16 +55,34 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
     @Volatile
     private var installed: Map<String, ApplicationInfo> = emptyMap()
 
+    @Volatile
+    private var hasLoadedFromEngine: Boolean = false
+
+    @Volatile
+    private var searchQuery: String = ""
+
     private val baseIconCache = mutableMapOf<String, Drawable?>()
 
     fun refresh() {
         launchOnUI { load() }
     }
 
-    /** Re-reads the layout without asking the engine again; for edits that only touch the layout. */
+    /** Re-reads the layout without asking the engine again; skipped until initial load finishes to prevent empty-screen flash. */
     fun refreshLayout() {
+        if (!hasLoadedFromEngine) return
         launchOnUI { publish() }
     }
+
+    fun setSearchQuery(query: String) {
+        val trimmed = query.trim()
+        if (searchQuery == trimmed) return
+        searchQuery = trimmed
+        if (hasLoadedFromEngine) {
+            launchOnUI { publish() }
+        }
+    }
+
+    fun currentSearchQuery(): String = searchQuery
 
     fun install(source: String, groupId: Long) {
         installBatch(listOf(source), groupId)
@@ -167,15 +187,19 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
             installed = byUser.flatMap { (userId, apps) ->
                 apps.map { CloneStore.cloneKey(userId, it.packageName) to it }
             }.toMap()
+            hasLoadedFromEngine = true
         } catch (e: Exception) {
             Log.e(TAG, "Error reading installed clones: ${e.message}")
+            hasLoadedFromEngine = true
         }
+        loadedLiveData.postValue(true)
         publish()
     }
 
     private fun publish() {
         val group = CloneStore.currentGroup()
-        val items = group.items.mapNotNull { key ->
+        val q = searchQuery
+        val allItems = group.items.mapNotNull { key ->
             if (CloneStore.isFolderKey(key)) {
                 val folder = CloneStore.folder(key.drop(2).toLong()) ?: return@mapNotNull null
                 val clones = folder.items.mapNotNull { cloneItem(it) }
@@ -183,6 +207,32 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
             } else {
                 cloneItem(key)
             }
+        }
+        val items = if (q.isEmpty()) {
+            allItems
+        } else {
+            val matches = mutableListOf<HomeItem>()
+            for (item in allItems) {
+                when (item) {
+                    is HomeItem.CloneItem -> {
+                        if (item.name.contains(q, ignoreCase = true) ||
+                            item.clone.packageName.contains(q, ignoreCase = true)
+                        ) {
+                            matches += item
+                        }
+                    }
+                    is HomeItem.FolderItem -> {
+                        for (c in item.clones) {
+                            if (c.name.contains(q, ignoreCase = true) ||
+                                c.clone.packageName.contains(q, ignoreCase = true)
+                            ) {
+                                matches += c
+                            }
+                        }
+                    }
+                }
+            }
+            matches
         }
         groupLiveData.postValue(group)
         itemsLiveData.postValue(items)
