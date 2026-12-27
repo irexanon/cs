@@ -75,15 +75,15 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.0-expressive
-          name: SwiftSpace v1.3.0 (AppTwin Suite + M3E)
+          tag_name: v1.4.0-expressive
+          name: SwiftSpace v1.4.0 (Full Suite + M3E)
           body: |
-            ## SwiftSpace v1.1.0 — Material 3 Expressive + Pro Tools
-            Built on the proven **Mikan** virtualization engine with **Clone App Pro**, **KongyeSpace**, and **SiloSpace** user-facing features:
-            - **Recommended APK:** `SwiftSpace_1.1.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.1.0_universal-release.apk` (all devices)
-            - **Quick Tools Pill Strip**: One-tap RAM Boost, Fake GPS, App Lock, Diagnostics, and Local Backup right on Home.
-            - **Full Fake Location System**: Interactive map with live Nominatim/Geocoder/`lat, lon` search, draggable pin, map styles, Saved Favorites, Radius Jitter (`Exact` to `±1000m`), Walk/Drive motion simulation, Floating GPS Joystick, and inline Home location pills.
-            - **Clone Customization & Batch Cloning**: Custom clone icons (zero-permission Photo Picker), colored corner badge pills, per-clone App Lock (PIN + Biometrics), and multi-select batch cloning.
-            - **Local JSON Backup & Diagnostics**: Zero-permission SAF Backup/Restore, Self-Check Diagnostics, and automatic Log Analyzer.
+            ## SwiftSpace v1.4.0 — Full Feature Suite (M3 Expressive)
+            All useful features ported from **AppTwin**, **KongyeLocation**, **Silo**, and **Clone App Pro** on top of the **Mikan** engine:
+            - **Recommended APK:** `SwiftSpace_1.4.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.4.0_universal-release.apk` (all devices)
+            - **AppTwin**: Space Details **Add Account & Sync** + **two-pass SHA-256 checksum verification** on ZIP restore + auto-mirror to global SAF backup folder.
+            - **KongyeLocation**: **Release History** screen with formatted GitHub release notes & version badges.
+            - **Silo**: **AES-256-GCM Encrypted Backups (`.ssbk`)** with PBKDF2-HMAC-SHA256 & live password strength meter, **Global SAF Backup Folder**, **Auto-Backup Schedule**, **App Icon Switcher** (`Classic`/`Beta`), and **Strict Isolation / Clipboard Guard / Permission Auto-Watcher** toggles.
+            - **Clone App Pro**: **Privacy Vault** (Hidden Spaces + Vault PIN + Decoy PIN), **Floating Quick Switcher** overlay bubble, and **Cycle (~5.5 m/s)** GPS motion mode.
           files: release_apks/*.apk
           make_latest: true

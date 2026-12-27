@@ -51,6 +51,8 @@ object SpaceArchiveManager {
 
     data class RestoreResult(
         val restoredFiles: Int,
+        val verifiedFiles: Int,
+        val failedVerification: Int,
         val cloneCount: Int,
         val groupName: String
     )
@@ -188,15 +190,55 @@ object SpaceArchiveManager {
             list.add(0, record)
             saveRegistryLocked(context, list)
         }
+        // Mirror backup to the user's configured global SAF backup folder (best effort)
+        runCatching {
+            if (EncryptedBackupManager.getBackupFolderUri(context) != null && outFile.length() <= 64L * 1024 * 1024) {
+                EncryptedBackupManager.mirrorFileToGlobalFolder(
+                    context,
+                    fileName,
+                    "application/zip",
+                    outFile.readBytes()
+                )
+            }
+        }
         return record
+    }
+
+    private fun readExpectedHashes(archive: File): Map<String, String> {
+        val map = HashMap<String, String>()
+        runCatching {
+            ZipInputStream(BufferedInputStream(FileInputStream(archive))).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (entry.name == INDEX_ENTRY) {
+                        val raw = zip.bufferedReader(Charsets.UTF_8).readText()
+                        val arr = JSONArray(raw)
+                        for (i in 0 until arr.length()) {
+                            val obj = arr.optJSONObject(i) ?: continue
+                            val path = obj.optString("path")
+                            val sha = obj.optString("sha256")
+                            if (path.isNotBlank() && sha.length == 64) {
+                                map[path] = sha.lowercase(Locale.US)
+                            }
+                        }
+                        zip.closeEntry()
+                        break
+                    }
+                    zip.closeEntry()
+                }
+            }
+        }
+        return map
     }
 
     fun restoreBackup(context: Context, record: BackupRecord): RestoreResult {
         val archive = File(record.filePath)
         if (!archive.exists()) throw IOException("Backup file is missing")
+        val expectedHashes = readExpectedHashes(archive)
         var restored = 0
+        var verified = 0
+        var failedVerify = 0
         val stoppedPkgs = HashSet<Pair<Int, String>>()
-
         ZipInputStream(BufferedInputStream(FileInputStream(archive))).use { zip ->
             val buf = ByteArray(BUFFER_SIZE)
             while (true) {
@@ -226,11 +268,9 @@ object SpaceArchiveManager {
                     else -> null
                 }
                 if (targetRoot == null) { zip.closeEntry(); continue }
-
                 if (stoppedPkgs.add(userId to pkg)) {
                     runCatching { BlackBoxCore.getBPackageManager().stopPackage(pkg, userId) }
                 }
-
                 val dest = File(targetRoot, rel)
                 val canonicalRoot = targetRoot.canonicalPath
                 if (!dest.canonicalPath.startsWith(canonicalRoot)) {
@@ -238,21 +278,42 @@ object SpaceArchiveManager {
                     continue
                 }
                 dest.parentFile?.mkdirs()
+                val tmp = File(dest.parentFile, dest.name + ".ss_tmp")
+                val digest = MessageDigest.getInstance("SHA-256")
                 var total = 0L
-                FileOutputStream(dest).use { out ->
+                FileOutputStream(tmp).use { out ->
                     while (true) {
                         val n = zip.read(buf)
                         if (n < 0) break
                         total += n
-                        if (total > MAX_ENTRY_BYTES) throw IOException("Archive entry exceeds safety limit")
+                        if (total > MAX_ENTRY_BYTES) {
+                            tmp.delete()
+                            throw IOException("Archive entry exceeds safety limit")
+                        }
                         out.write(buf, 0, n)
+                        digest.update(buf, 0, n)
                     }
+                }
+                val expected = expectedHashes[name]
+                if (expected != null) {
+                    val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                    if (actual != expected) {
+                        tmp.delete()
+                        failedVerify++
+                        zip.closeEntry()
+                        continue
+                    }
+                    verified++
+                }
+                if (!tmp.renameTo(dest)) {
+                    tmp.copyTo(dest, overwrite = true)
+                    tmp.delete()
                 }
                 restored++
                 zip.closeEntry()
             }
         }
-        return RestoreResult(restored, record.cloneCount, record.groupName)
+        return RestoreResult(restored, verified, failedVerify, record.cloneCount, record.groupName)
     }
 
     fun exportBackupToUri(context: Context, record: BackupRecord, uri: Uri): Boolean = runCatching {

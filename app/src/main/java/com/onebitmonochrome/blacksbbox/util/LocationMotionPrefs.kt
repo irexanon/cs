@@ -22,6 +22,7 @@ object LocationMotionPrefs {
     const val MOVE_STATIC = 0
     const val MOVE_WALK = 1
     const val MOVE_DRIVE = 2
+    const val MOVE_CYCLE = 3
 
     data class CloneLocationConfig(
         val radiusMeters: Float = 0f,

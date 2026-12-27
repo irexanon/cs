@@ -142,6 +142,11 @@ object RockerManager {
                             currentHeadingDeg = (currentHeadingDeg + Random.nextDouble(-22.0, 22.0) + 360.0) % 360.0
                             changeLocation(3.5f, currentHeadingDeg.toFloat(), pkg, userId, updateAnchor = true)
                         }
+                        LocationMotionPrefs.MOVE_CYCLE -> {
+                            // ~5.5 m/s * 2.5s ≈ 13.75m per tick for smooth cycling motion
+                            currentHeadingDeg = (currentHeadingDeg + Random.nextDouble(-16.0, 16.0) + 360.0) % 360.0
+                            changeLocation(13.75f, currentHeadingDeg.toFloat(), pkg, userId, updateAnchor = true)
+                        }
                         LocationMotionPrefs.MOVE_DRIVE -> {
                             // ~11 m/s * 2.5s ≈ 27.5m per tick with gentle road curves
                             currentHeadingDeg = (currentHeadingDeg + Random.nextDouble(-12.0, 12.0) + 360.0) % 360.0

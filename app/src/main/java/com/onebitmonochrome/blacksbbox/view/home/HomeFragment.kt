@@ -45,6 +45,7 @@ import com.onebitmonochrome.blacksbbox.util.AppLockManager
 import com.onebitmonochrome.blacksbbox.util.CloneCustomization
 import com.onebitmonochrome.blacksbbox.util.ExpressiveMotion
 import com.onebitmonochrome.blacksbbox.util.ExpressiveSheet
+import com.onebitmonochrome.blacksbbox.util.PrivacyVaultManager
 import com.onebitmonochrome.blacksbbox.util.InjectionUtil
 import com.onebitmonochrome.blacksbbox.util.Resolution
 import com.onebitmonochrome.blacksbbox.util.ShortcutUtil
@@ -304,28 +305,50 @@ class HomeFragment : Fragment(), DragLayer.Listener {
     // ---- groups ----
 
     private fun showGroupMenu(anchor: View) {
-        val groups = CloneStore.groups()
+        val ctx = requireContext()
+        val allGroups = CloneStore.groups()
+        val hiddenIds = PrivacyVaultManager.hiddenGroupIds(ctx)
+        val visibleGroups = if (PrivacyVaultManager.sessionUnlocked) {
+            allGroups
+        } else {
+            allGroups.filterNot { it.id in hiddenIds }.ifEmpty { allGroups.take(1) }
+        }
         val currentId = group?.id
         val arrow = (activity as? MainActivity)?.groupTitle()?.groupArrow
         ExpressiveMotion.springPop(anchor, downScale = 0.95f)
         arrow?.animate()?.rotation(180f)?.setDuration(200)?.start()
 
         val sheet = ExpressiveSheet(
-            context = requireContext(),
+            context = ctx,
             title = getString(R.string.space_switcher_title),
-            subtitle = getString(R.string.space_switcher_subtitle),
+            subtitle = getString(
+                if (PrivacyVaultManager.sessionDecoyMode) R.string.vault_decoy_active_hint
+                else R.string.space_switcher_subtitle
+            ),
             onDismissCallback = { arrow?.animate()?.rotation(0f)?.setDuration(200)?.start() }
         )
 
-        groups.forEach { g ->
-            val count = CloneStore.cloneCount(g.id)
-            sheet.action(
-                label = g.name,
-                iconRes = R.drawable.ic_folder_move,
-                badge = getString(R.string.group_count, count),
-                selected = g.id == currentId
-            ) {
-                if (g.id != currentId) switchGroup(g.id)
+        if (!PrivacyVaultManager.sessionDecoyMode) {
+            visibleGroups.forEach { g ->
+                val count = CloneStore.cloneCount(g.id)
+                val isHidden = g.id in hiddenIds
+                sheet.action(
+                    label = if (isHidden) "${g.name} · Hidden" else g.name,
+                    iconRes = if (isHidden) R.drawable.ic_lock_shield else R.drawable.ic_folder_move,
+                    badge = getString(R.string.group_count, count),
+                    selected = g.id == currentId
+                ) {
+                    if (g.id != currentId) switchGroup(g.id)
+                }
+            }
+        } else {
+            allGroups.firstOrNull()?.let { g ->
+                sheet.action(
+                    label = g.name,
+                    iconRes = R.drawable.ic_folder_move,
+                    badge = getString(R.string.group_count, 0),
+                    selected = true
+                ) {}
             }
         }
 
@@ -349,10 +372,75 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         sheet.action(R.string.blackbox_gallery_menu, R.drawable.ic_gallery_photo) {
             group?.let { BlackBoxGalleryActivity.start(requireContext(), it.id) }
         }
+        group?.let { g ->
+            val currentlyHidden = PrivacyVaultManager.isHidden(ctx, g.id)
+            if (PrivacyVaultManager.hasVaultPin(ctx)) {
+                sheet.action(
+                    if (currentlyHidden) R.string.vault_unhide_space else R.string.vault_hide_space,
+                    R.drawable.ic_lock_shield
+                ) {
+                    if (!currentlyHidden && allGroups.size <= 1) {
+                        toast(R.string.vault_cannot_hide_last)
+                    } else {
+                        PrivacyVaultManager.setHidden(ctx, g.id, !currentlyHidden)
+                        toast(if (currentlyHidden) R.string.vault_space_unhidden else R.string.vault_space_hidden)
+                        if (!currentlyHidden && !PrivacyVaultManager.sessionUnlocked) {
+                            val nextVisible = allGroups.firstOrNull { it.id != g.id && !PrivacyVaultManager.isHidden(ctx, it.id) }
+                            if (nextVisible != null) switchGroup(nextVisible.id)
+                        }
+                    }
+                }
+            }
+        }
+        if (hiddenIds.isNotEmpty() || PrivacyVaultManager.sessionUnlocked || PrivacyVaultManager.sessionDecoyMode) {
+            if (PrivacyVaultManager.sessionUnlocked || PrivacyVaultManager.sessionDecoyMode) {
+                sheet.action(R.string.vault_lock_now, R.drawable.ic_lock_shield) {
+                    PrivacyVaultManager.lock()
+                    val firstVisible = allGroups.firstOrNull { it.id !in hiddenIds } ?: allGroups.firstOrNull()
+                    if (firstVisible != null && firstVisible.id != currentId) switchGroup(firstVisible.id)
+                    toast(R.string.vault_locked_toast)
+                }
+            } else {
+                sheet.action(R.string.vault_unlock_hidden, R.drawable.ic_lock_open) {
+                    promptUnlockVault(allGroups, hiddenIds)
+                }
+            }
+        }
         sheet.action(R.string.group_delete, R.drawable.ic_delete_trash, destructive = true) {
             group?.let { deleteGroup(it) }
         }
         sheet.show()
+    }
+
+    private fun promptUnlockVault(allGroups: List<CloneStore.Group>, hiddenIds: Set<Long>) {
+        val ctx = requireContext()
+        val input = android.widget.EditText(ctx).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = getString(R.string.vault_pin_hint)
+            setSingleLine(true)
+        }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.vault_unlock_hidden)
+            .setMessage(R.string.vault_unlock_prompt)
+            .setView(input)
+            .setPositiveButton(R.string.done) { _, _ ->
+                val pin = input.text?.toString()?.trim().orEmpty()
+                when (PrivacyVaultManager.verifyAndUnlock(ctx, pin)) {
+                    PrivacyVaultManager.UnlockResult.VAULT_UNLOCKED -> {
+                        toast(R.string.vault_unlocked_toast)
+                        allGroups.firstOrNull { it.id in hiddenIds }?.let { switchGroup(it.id) }
+                    }
+                    PrivacyVaultManager.UnlockResult.DECOY_UNLOCKED -> {
+                        toast(R.string.vault_decoy_active_hint)
+                        viewModel.refreshLayout()
+                    }
+                    PrivacyVaultManager.UnlockResult.WRONG_PIN -> {
+                        toast(R.string.vault_wrong_pin)
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun switchGroup(groupId: Long) {

@@ -282,6 +282,12 @@ class SpaceDetailsActivity : LoadingActivity() {
     }
 
     private fun renderAccounts(list: LinearLayout) {
+        binding.sectionCta.visibility = View.VISIBLE
+        binding.sectionCta.text = getString(R.string.space_account_actions_cta)
+        binding.sectionCta.setOnClickListener { btn ->
+            ExpressiveMotion.springPop(btn, downScale = 0.94f)
+            showAccountActionsSheet()
+        }
         if (accountRows.isEmpty()) {
             addEmptyCard(list, getString(R.string.space_empty_accounts))
             return
@@ -431,6 +437,53 @@ class SpaceDetailsActivity : LoadingActivity() {
             .show()
     }
 
+    private fun showAccountActionsSheet() {
+        val targetUserId = storageRows.firstOrNull()?.clone?.userId ?: 0
+        val sheet = ExpressiveSheet(
+            context = this,
+            title = getString(R.string.space_account_actions_cta),
+            subtitle = getString(R.string.space_account_actions_subtitle, accountRows.size)
+        )
+        sheet.action(R.string.space_account_add, R.drawable.ic_add_space) {
+            showAddAccountAuthenticators(targetUserId)
+        }
+        sheet.action(R.string.space_account_sync_now, R.drawable.ic_refresh_round) {
+            refreshAll()
+            toast(getString(R.string.space_account_synced, accountRows.size))
+        }
+        sheet.show()
+    }
+
+    private fun showAddAccountAuthenticators(userId: Int) {
+        thread {
+            val auths = runCatching {
+                BAccountManager.get().getAuthenticatorTypesForUser(userId)
+            }.getOrNull().orEmpty()
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (auths.isEmpty()) {
+                    toast(R.string.space_no_authenticators)
+                    return@runOnUiThread
+                }
+                val sheet = ExpressiveSheet(
+                    context = this,
+                    title = getString(R.string.space_account_add),
+                    subtitle = getString(R.string.space_account_pick_type)
+                )
+                auths.forEach { auth ->
+                    sheet.action(auth.type, R.drawable.ic_phone_identity) {
+                        toast(getString(R.string.space_account_launch_hint, auth.type))
+                        val firstClone = storageRows.firstOrNull()?.clone
+                        if (firstClone != null) {
+                            thread { runCatching { BlackBoxCore.get().launchApk(firstClone.packageName, firstClone.userId) } }
+                        }
+                    }
+                }
+                sheet.show()
+            }
+        }
+    }
+
     private fun confirmRemoveAccount(item: AccountItem) {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.space_remove_account_title)
@@ -478,7 +531,11 @@ class SpaceDetailsActivity : LoadingActivity() {
                     runOnUiThread {
                         hideLoading()
                         res.onSuccess {
-                            toast(getString(R.string.space_backup_restored, it.restoredFiles))
+                            if (it.failedVerification > 0) {
+                                toast(getString(R.string.space_backup_restored_verified_warn, it.restoredFiles, it.verifiedFiles, it.failedVerification))
+                            } else {
+                                toast(getString(R.string.space_backup_restored_verified, it.restoredFiles, it.verifiedFiles))
+                            }
                             refreshAll()
                         }.onFailure {
                             toast(R.string.backup_import_failed)

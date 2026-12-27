@@ -50,7 +50,18 @@ import com.onebitmonochrome.blacksbbox.view.lock.LockActivity
 import com.onebitmonochrome.blacksbbox.view.log.LogActivity
 import com.onebitmonochrome.blacksbbox.util.GuestCrashJournal
 import com.onebitmonochrome.blacksbbox.util.GuestCrashRedactor
+import com.onebitmonochrome.blacksbbox.service.FloatingSwitcherService
+import com.onebitmonochrome.blacksbbox.util.EncryptedBackupManager
+import com.onebitmonochrome.blacksbbox.util.IsolationPolicyStore
+import com.onebitmonochrome.blacksbbox.util.LauncherIconManager
 import com.onebitmonochrome.blacksbbox.util.OnboardingSheet
+import com.onebitmonochrome.blacksbbox.util.PrivacyVaultManager
+import com.onebitmonochrome.blacksbbox.view.updates.UpdateHistoryActivity
+import android.provider.Settings
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.widget.EditText
 import com.onebitmonochrome.blacksbbox.view.permissions.PermissionsActivity
 import com.onebitmonochrome.blacksbbox.view.space.SpaceDetailsActivity
 import top.niunaijun.blackbox.BlackBoxCore
@@ -94,6 +105,71 @@ class SettingFragment : Fragment() {
         val ctx = context ?: return@registerForActivityResult
         val ok = SwiftSpaceBackup.exportToUri(ctx, uri)
         toast(if (ok) R.string.backup_export_success else R.string.backup_export_failed)
+    }
+
+    private var pendingEncryptedPassword: String? = null
+
+    private val pickBackupFolderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ctx = context ?: return@registerForActivityResult
+        EncryptedBackupManager.setBackupFolderUri(ctx, uri)
+        toast(R.string.backup_folder_saved)
+        rebuildSections()
+    }
+
+    private val exportEncryptedLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        val pw = pendingEncryptedPassword
+        pendingEncryptedPassword = null
+        if (uri == null || pw.isNullOrEmpty()) return@registerForActivityResult
+        val ctx = context ?: return@registerForActivityResult
+        toast(R.string.enc_backup_working)
+        thread {
+            val ok = EncryptedBackupManager.exportEncryptedToUri(ctx, uri, pw)
+            activity?.runOnUiThread {
+                if (!isAdded) return@runOnUiThread
+                toast(if (ok) R.string.enc_backup_export_ok else R.string.backup_export_failed)
+                rebuildSections()
+            }
+        }
+    }
+
+    private val importEncryptedLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val pw = pendingEncryptedPassword
+        pendingEncryptedPassword = null
+        if (uri == null || pw.isNullOrEmpty()) return@registerForActivityResult
+        val ctx = context ?: return@registerForActivityResult
+        toast(R.string.enc_backup_working)
+        thread {
+            val summary = EncryptedBackupManager.importEncryptedFromUri(ctx, uri, pw)
+            activity?.runOnUiThread {
+                if (!isAdded) return@runOnUiThread
+                if (summary != null) {
+                    toast(getString(R.string.backup_import_success, summary.favoritesAdded, summary.badgesRestored, summary.labelsRestored))
+                    refreshHeroAndSections()
+                } else {
+                    toast(R.string.enc_backup_wrong_password)
+                }
+            }
+        }
+    }
+
+    private val overlayPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val ctx = context ?: return@registerForActivityResult
+        if (FloatingSwitcherService.canDrawOverlays(ctx)) {
+            FloatingSwitcherService.setEnabled(ctx, true)
+            toast(R.string.floating_switcher_enabled)
+        } else {
+            toast(R.string.floating_switcher_perm_needed)
+        }
+        rebuildSections()
     }
 
     private val importBackupLauncher = registerForActivityResult(
@@ -256,6 +332,20 @@ class SettingFragment : Fragment() {
                     badgeColor = R.color.tertiary_container,
                     badgeTextColor = R.color.on_tertiary_container,
                     onClick = { showLanguageSheet() }
+                ),
+                RowSpec(
+                    title = getString(R.string.launcher_icon_title),
+                    subtitle = getString(R.string.launcher_icon_subtitle),
+                    icon = R.drawable.ic_palette_badge,
+                    badgeBg = R.color.secondary_container,
+                    iconTint = R.color.on_secondary_container,
+                    badge = getString(
+                        if (LauncherIconManager.currentStyle(ctx) == LauncherIconManager.STYLE_BETA)
+                            R.string.launcher_icon_beta else R.string.launcher_icon_classic
+                    ),
+                    badgeColor = R.color.secondary_container,
+                    badgeTextColor = R.color.on_secondary_container,
+                    onClick = { showLauncherIconSheet() }
                 )
             )
         )
@@ -430,6 +520,62 @@ class SettingFragment : Fragment() {
                 }
             }
         )
+        val hasVaultPin = PrivacyVaultManager.hasVaultPin(ctx)
+        val hiddenCount = PrivacyVaultManager.hiddenGroupIds(ctx).size
+        securityRows += RowSpec(
+            title = getString(R.string.vault_settings_title),
+            subtitle = if (hasVaultPin) getString(R.string.vault_settings_on_subtitle, hiddenCount)
+                else getString(R.string.vault_settings_off_subtitle),
+            icon = R.drawable.ic_lock_shield,
+            badgeBg = R.color.primary_container,
+            iconTint = R.color.on_primary_container,
+            badge = getString(if (hasVaultPin) R.string.status_locked else R.string.status_off),
+            badgeColor = if (hasVaultPin) R.color.primary_container else R.color.surface_container_high,
+            badgeTextColor = if (hasVaultPin) R.color.on_primary_container else R.color.secondary_text,
+            onClick = { showPrivacyVaultSheet() }
+        )
+        securityRows += RowSpec(
+            title = getString(R.string.strict_isolation_title),
+            subtitle = getString(R.string.strict_isolation_subtitle),
+            icon = R.drawable.ic_permissions_shield,
+            badgeBg = R.color.tertiary_container,
+            iconTint = R.color.on_tertiary_container,
+            isSwitch = true,
+            checked = IsolationPolicyStore.isStrictIsolation(ctx),
+            showChevron = false,
+            onToggle = { enabled ->
+                IsolationPolicyStore.setStrictIsolation(ctx, enabled)
+                true
+            }
+        )
+        securityRows += RowSpec(
+            title = getString(R.string.clipboard_guard_title),
+            subtitle = getString(R.string.clipboard_guard_subtitle),
+            icon = R.drawable.ic_screenshot_shield,
+            badgeBg = R.color.secondary_container,
+            iconTint = R.color.on_secondary_container,
+            isSwitch = true,
+            checked = IsolationPolicyStore.isClipboardGuardEnabled(ctx),
+            showChevron = false,
+            onToggle = { enabled ->
+                IsolationPolicyStore.setClipboardGuardEnabled(ctx, enabled)
+                true
+            }
+        )
+        securityRows += RowSpec(
+            title = getString(R.string.perm_watcher_title),
+            subtitle = getString(R.string.perm_watcher_subtitle),
+            icon = R.drawable.ic_notifications_bell,
+            badgeBg = R.color.primary_container,
+            iconTint = R.color.on_primary_container,
+            isSwitch = true,
+            checked = IsolationPolicyStore.isPermissionWatcherEnabled(ctx),
+            showChevron = false,
+            onToggle = { enabled ->
+                IsolationPolicyStore.setPermissionWatcherEnabled(ctx, enabled)
+                true
+            }
+        )
         addSection(root, getString(R.string.settings_section_security), securityRows)
 
         // 4. Google Services, Proxy & Fake Location
@@ -566,6 +712,76 @@ class SettingFragment : Fragment() {
                     badgeBg = R.color.secondary_container,
                     iconTint = R.color.on_secondary_container,
                     onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                ),
+                RowSpec(
+                    title = getString(R.string.floating_switcher_title),
+                    subtitle = getString(R.string.floating_switcher_subtitle),
+                    icon = R.drawable.ic_boost_bolt,
+                    badgeBg = R.color.tertiary_container,
+                    iconTint = R.color.on_tertiary_container,
+                    isSwitch = true,
+                    checked = FloatingSwitcherService.isEnabled(ctx),
+                    showChevron = false,
+                    onToggle = { enabled ->
+                        if (!enabled) {
+                            FloatingSwitcherService.setEnabled(ctx, false)
+                            true
+                        } else if (FloatingSwitcherService.canDrawOverlays(ctx)) {
+                            FloatingSwitcherService.setEnabled(ctx, true)
+                            toast(R.string.floating_switcher_enabled)
+                            true
+                        } else {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${ctx.packageName}")
+                                )
+                                overlayPermissionLauncher.launch(intent)
+                            }
+                            false
+                        }
+                    }
+                ),
+                RowSpec(
+                    title = getString(R.string.backup_folder_title),
+                    subtitle = EncryptedBackupManager.getBackupFolderLabel(ctx).ifBlank {
+                        getString(R.string.backup_folder_subtitle)
+                    },
+                    icon = R.drawable.ic_folder_storage,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    onClick = { pickBackupFolderLauncher.launch(null) }
+                ),
+                RowSpec(
+                    title = getString(R.string.auto_backup_title),
+                    subtitle = getString(R.string.auto_backup_subtitle),
+                    icon = R.drawable.ic_backup_cloud,
+                    badgeBg = R.color.secondary_container,
+                    iconTint = R.color.on_secondary_container,
+                    badge = when (EncryptedBackupManager.getScheduleDays(ctx)) {
+                        1 -> getString(R.string.auto_backup_daily)
+                        7 -> getString(R.string.auto_backup_weekly)
+                        else -> getString(R.string.status_off)
+                    },
+                    badgeColor = R.color.secondary_container,
+                    badgeTextColor = R.color.on_secondary_container,
+                    onClick = { showAutoBackupSheet() }
+                ),
+                RowSpec(
+                    title = getString(R.string.enc_backup_export_title),
+                    subtitle = getString(R.string.enc_backup_export_subtitle),
+                    icon = R.drawable.ic_lock_shield,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    onClick = { promptEncryptedPassword(isExport = true) }
+                ),
+                RowSpec(
+                    title = getString(R.string.enc_backup_import_title),
+                    subtitle = getString(R.string.enc_backup_import_subtitle),
+                    icon = R.drawable.ic_lock_open,
+                    badgeBg = R.color.tertiary_container,
+                    iconTint = R.color.on_tertiary_container,
+                    onClick = { promptEncryptedPassword(isExport = false) }
                 )
             )
         )
@@ -622,6 +838,14 @@ class SettingFragment : Fragment() {
                     badgeBg = R.color.tertiary_container,
                     iconTint = R.color.on_tertiary_container,
                     onClick = { UpdateChecker.check(requireActivity()) }
+                ),
+                RowSpec(
+                    title = getString(R.string.update_history_title),
+                    subtitle = getString(R.string.update_history_subtitle),
+                    icon = R.drawable.ic_info_circle,
+                    badgeBg = R.color.secondary_container,
+                    iconTint = R.color.on_secondary_container,
+                    onClick = { UpdateHistoryActivity.start(ctx) }
                 ),
                 RowSpec(
                     title = getString(R.string.onboarding_menu_title),
@@ -951,6 +1175,163 @@ class SettingFragment : Fragment() {
         } catch (_: Exception) {
             toast(R.string.share_logs_failed)
         }
+    }
+
+    private fun showLauncherIconSheet() {
+        val ctx = requireContext()
+        val current = LauncherIconManager.currentStyle(ctx)
+        val sheet = ExpressiveSheet(ctx, getString(R.string.launcher_icon_title), getString(R.string.launcher_icon_subtitle))
+        sheet.action(R.string.launcher_icon_classic, R.drawable.ic_palette_badge, selected = current == LauncherIconManager.STYLE_CLASSIC) {
+            if (LauncherIconManager.apply(ctx, LauncherIconManager.STYLE_CLASSIC)) {
+                toast(R.string.launcher_icon_applied)
+                rebuildSections()
+            }
+        }
+        sheet.action(R.string.launcher_icon_beta, R.drawable.ic_update_spark, selected = current == LauncherIconManager.STYLE_BETA) {
+            if (LauncherIconManager.apply(ctx, LauncherIconManager.STYLE_BETA)) {
+                toast(R.string.launcher_icon_applied)
+                rebuildSections()
+            }
+        }
+        sheet.show()
+    }
+
+    private fun showAutoBackupSheet() {
+        val ctx = requireContext()
+        val current = EncryptedBackupManager.getScheduleDays(ctx)
+        val sheet = ExpressiveSheet(ctx, getString(R.string.auto_backup_title), getString(R.string.auto_backup_subtitle))
+        sheet.action(R.string.status_off, R.drawable.ic_stop_circle, selected = current == 0) {
+            EncryptedBackupManager.setScheduleDays(ctx, 0)
+            rebuildSections()
+        }
+        sheet.action(R.string.auto_backup_daily, R.drawable.ic_backup_cloud, selected = current == 1) {
+            EncryptedBackupManager.setScheduleDays(ctx, 1)
+            rebuildSections()
+        }
+        sheet.action(R.string.auto_backup_weekly, R.drawable.ic_backup_cloud, selected = current == 7) {
+            EncryptedBackupManager.setScheduleDays(ctx, 7)
+            rebuildSections()
+        }
+        sheet.show()
+    }
+
+    private fun showPrivacyVaultSheet() {
+        val ctx = requireContext()
+        val hasPin = PrivacyVaultManager.hasVaultPin(ctx)
+        val hasDecoy = PrivacyVaultManager.hasDecoyPin(ctx)
+        val sheet = ExpressiveSheet(
+            ctx,
+            getString(R.string.vault_settings_title),
+            getString(R.string.vault_sheet_subtitle)
+        )
+        sheet.action(
+            if (hasPin) R.string.vault_change_pin else R.string.vault_set_pin,
+            R.drawable.ic_lock_shield
+        ) {
+            promptPinDialog(R.string.vault_set_pin, R.string.vault_pin_hint) { pin ->
+                if (PrivacyVaultManager.setVaultPin(ctx, pin)) {
+                    toast(R.string.vault_pin_saved)
+                    rebuildSections()
+                } else {
+                    toast(R.string.vault_pin_too_short)
+                }
+            }
+        }
+        if (hasPin) {
+            sheet.action(
+                if (hasDecoy) R.string.vault_change_decoy else R.string.vault_set_decoy,
+                R.drawable.ic_root_hide
+            ) {
+                promptPinDialog(R.string.vault_set_decoy, R.string.vault_decoy_hint) { pin ->
+                    if (PrivacyVaultManager.setDecoyPin(ctx, pin)) {
+                        toast(R.string.vault_decoy_saved)
+                    } else {
+                        toast(R.string.vault_decoy_conflict)
+                    }
+                }
+            }
+            sheet.action(R.string.vault_disable, R.drawable.ic_delete_trash, destructive = true) {
+                PrivacyVaultManager.clearVaultPin(ctx)
+                toast(R.string.vault_disabled_toast)
+                rebuildSections()
+            }
+        }
+        sheet.show()
+    }
+
+    private fun promptPinDialog(titleRes: Int, hintRes: Int, onPin: (String) -> Unit) {
+        val ctx = requireContext()
+        val input = EditText(ctx).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = getString(hintRes)
+            setSingleLine(true)
+        }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(titleRes)
+            .setView(input)
+            .setPositiveButton(R.string.done) { _, _ ->
+                onPin(input.text?.toString()?.trim().orEmpty())
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun promptEncryptedPassword(isExport: Boolean) {
+        val ctx = requireContext()
+        val wrap = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(12), dp(22), dp(4))
+        }
+        val input = EditText(ctx).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            hint = getString(R.string.enc_backup_password_hint)
+            setSingleLine(true)
+        }
+        val strengthView = TextView(ctx).apply {
+            textSize = 12f
+            setPadding(dp(2), dp(8), dp(2), dp(0))
+            setTextColor(ContextCompat.getColor(ctx, R.color.secondary_text))
+            visibility = if (isExport) View.VISIBLE else View.GONE
+            text = getString(R.string.enc_backup_strength_fmt, EncryptedBackupManager.PasswordStrength.WEAK.label)
+        }
+        if (isExport) {
+            input.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    val strength = EncryptedBackupManager.evaluatePassword(s?.toString().orEmpty())
+                    strengthView.text = getString(R.string.enc_backup_strength_fmt, strength.label)
+                    val colorRes = when (strength) {
+                        EncryptedBackupManager.PasswordStrength.STRONG -> R.color.proxy_fast
+                        EncryptedBackupManager.PasswordStrength.GOOD -> R.color.tertiary
+                        EncryptedBackupManager.PasswordStrength.FAIR -> R.color.proxy_medium
+                        EncryptedBackupManager.PasswordStrength.WEAK -> R.color.error_red
+                    }
+                    strengthView.setTextColor(ContextCompat.getColor(ctx, colorRes))
+                }
+            })
+        }
+        wrap.addView(input)
+        wrap.addView(strengthView)
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(if (isExport) R.string.enc_backup_export_title else R.string.enc_backup_import_title)
+            .setMessage(R.string.enc_backup_dialog_msg)
+            .setView(wrap)
+            .setPositiveButton(R.string.done) { _, _ ->
+                val pw = input.text?.toString().orEmpty()
+                if (pw.length < 4) {
+                    toast(R.string.vault_pin_too_short)
+                    return@setPositiveButton
+                }
+                pendingEncryptedPassword = pw
+                if (isExport) {
+                    exportEncryptedLauncher.launch(EncryptedBackupManager.suggestedFileName())
+                } else {
+                    importEncryptedLauncher.launch(arrayOf("application/octet-stream", "*/*"))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

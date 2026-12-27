@@ -304,6 +304,7 @@ class FollowMyLocationOverlay : BaseActivity() {
         binding.btnMoveMode.setText(
             when (config.moveMode) {
                 LocationMotionPrefs.MOVE_WALK -> R.string.fake_location_mode_walk
+                LocationMotionPrefs.MOVE_CYCLE -> R.string.fake_location_mode_cycle
                 LocationMotionPrefs.MOVE_DRIVE -> R.string.fake_location_mode_drive
                 else -> R.string.fake_location_mode_static
             }
@@ -448,11 +449,13 @@ class FollowMyLocationOverlay : BaseActivity() {
         val modes = intArrayOf(
             LocationMotionPrefs.MOVE_STATIC,
             LocationMotionPrefs.MOVE_WALK,
+            LocationMotionPrefs.MOVE_CYCLE,
             LocationMotionPrefs.MOVE_DRIVE
         )
         val labels = arrayOf(
             getString(R.string.fake_location_mode_static_desc),
             getString(R.string.fake_location_mode_walk_desc),
+            getString(R.string.fake_location_mode_cycle_desc),
             getString(R.string.fake_location_mode_drive_desc)
         )
         val current = LocationMotionPrefs.getConfig(userId, targetPkg, this).moveMode
