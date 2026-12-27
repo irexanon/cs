@@ -15,7 +15,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
-import com.onebitmonochrome.blacksbbox.BuildConfig
 import com.onebitmonochrome.blacksbbox.R
 import com.onebitmonochrome.blacksbbox.databinding.FragmentSettingsExpressiveBinding
 import com.onebitmonochrome.blacksbbox.databinding.ItemM3eSettingRowBinding
@@ -114,7 +113,7 @@ class SettingFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.heroVersion.text = "v${BuildConfig.VERSION_NAME}"
+        binding.heroVersion.text = "v${appVersionName()}"
         rebuildSections()
     }
 
@@ -241,7 +240,7 @@ class SettingFragment : Fragment() {
                 ),
                 RowSpec(
                     title = getString(R.string.check_updates_title),
-                    subtitle = "SwiftSpace v${BuildConfig.VERSION_NAME}",
+                    subtitle = "SwiftSpace v${appVersionName()}",
                     icon = R.drawable.ic_update_spark,
                     onClick = { UpdateChecker.check(requireActivity()) }
                 )
@@ -406,4 +405,11 @@ class SettingFragment : Fragment() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun appVersionName(): String {
+        val ctx = context ?: return ""
+        return runCatching {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()
+        }.getOrDefault("")
+    }
 }
