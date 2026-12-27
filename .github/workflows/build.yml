@@ -75,8 +75,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0-expressive
-          name: SwiftSpace v1.1.0 (Pro Expressive)
+          tag_name: v1.2.0-expressive
+          name: SwiftSpace v1.2.0 (Pixel M3 Expressive)
           body: |
             ## SwiftSpace v1.1.0 — Material 3 Expressive + Pro Tools
             Built on the proven **Mikan** virtualization engine with **Clone App Pro**, **KongyeSpace**, and **SiloSpace** user-facing features:

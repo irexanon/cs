@@ -80,18 +80,24 @@ object SelfCheck {
         }
 
         out.appendLine()
-        out.appendLine("== Recent Engine Log Findings ==")
+        out.appendLine("== Recent Engine & Logcat Findings ==")
+        val combined = StringBuilder()
         val logFiles = runCatching {
             FileLog.getLogDir(context).listFiles()?.sortedByDescending { it.lastModified() }.orEmpty()
         }.getOrDefault(emptyList())
         if (logFiles.isEmpty()) {
-            out.appendLine("no engine log files recorded yet")
+            out.appendLine("engine files: none recorded yet")
         } else {
             val newest = logFiles.first()
             val text = runCatching { newest.readText().takeLast(60_000) }.getOrDefault("")
             out.appendLine("latest log: ${newest.name} (${newest.length() / 1024}KB)")
-            out.appendLine(LogAnalyzer.summarizeText(text).prependIndent("  "))
+            combined.appendLine(text)
         }
+        runCatching {
+            val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-t", "500", "-v", "threadtime"))
+            combined.appendLine(process.inputStream.bufferedReader().use { it.readText() })
+        }
+        out.appendLine(LogAnalyzer.summarizeText(combined.toString()).prependIndent("  "))
 
         out.appendLine()
         out.appendLine("== End ==")

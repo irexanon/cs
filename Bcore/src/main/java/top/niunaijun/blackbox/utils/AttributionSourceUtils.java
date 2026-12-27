@@ -10,13 +10,20 @@ public class AttributionSourceUtils {
 
     private static String getAttributionPackageName() {
         try {
+            String hostPkg = BlackBoxCore.getHostPkg();
+            if (hostPkg != null && !hostPkg.isEmpty()) {
+                return hostPkg;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
             String appPackageName = BActivityThread.getAppPackageName();
             if (appPackageName != null && !appPackageName.isEmpty()) {
                 return appPackageName;
             }
         } catch (Throwable ignored) {
         }
-        return BlackBoxCore.getHostPkg();
+        return null;
     }
 
     
@@ -83,15 +90,24 @@ public class AttributionSourceUtils {
             
             String[] packageFieldNames = {"mPackageName", "packageName", "mSourcePackage", "sourcePackage"};
             
-            for (String fieldName : packageFieldNames) {
+            String hostPkg = getAttributionPackageName();
+            int hostUid = BlackBoxCore.getHostUid();
+            if (hostPkg != null) {
                 try {
-                    java.lang.reflect.Field packageField = attributionSourceClass.getDeclaredField(fieldName);
-                    packageField.setAccessible(true);
-                    packageField.set(attributionSource, getAttributionPackageName());
-                    Slog.d(TAG, "Fixed AttributionSource package name via field: " + fieldName);
-                    break;
-                } catch (NoSuchFieldException e) {
-                    
+                    top.niunaijun.blackbox.utils.compat.ContextCompat.fixAttributionSourceState(
+                            attributionSource, hostPkg, hostUid);
+                } catch (Throwable ignored) {
+                }
+                for (String fieldName : packageFieldNames) {
+                    try {
+                        java.lang.reflect.Field packageField = attributionSourceClass.getDeclaredField(fieldName);
+                        packageField.setAccessible(true);
+                        packageField.set(attributionSource, hostPkg);
+                        Slog.d(TAG, "Fixed AttributionSource package name via field: " + fieldName);
+                        break;
+                    } catch (NoSuchFieldException e) {
+                        
+                    }
                 }
             }
             

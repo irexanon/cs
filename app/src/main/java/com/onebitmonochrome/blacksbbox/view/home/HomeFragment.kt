@@ -54,6 +54,7 @@ import com.onebitmonochrome.blacksbbox.view.base.LoadingActivity
 import com.onebitmonochrome.blacksbbox.view.fake.FollowMyLocationOverlay
 import com.onebitmonochrome.blacksbbox.view.gallery.BlackBoxGalleryActivity
 import com.onebitmonochrome.blacksbbox.view.lock.LockActivity
+import com.onebitmonochrome.blacksbbox.view.log.LogActivity
 import com.onebitmonochrome.blacksbbox.view.main.MainActivity
 import com.onebitmonochrome.blacksbbox.view.spoof.DeviceSpoofingActivity
 import kotlinx.coroutines.Dispatchers
@@ -818,6 +819,9 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         }
 
         sheet.section(R.string.section_controls)
+        sheet.action(R.string.clone_view_logs, R.drawable.ic_log_bug) {
+            LogActivity.startForApp(requireContext(), clone.packageName, item.name)
+        }
         sheet.action(R.string.app_stop, R.drawable.ic_stop_circle) {
             onCloneMenuItem(R.id.app_stop, item)
         }

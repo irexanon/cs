@@ -3,7 +3,7 @@ package com.onebitmonochrome.blacksbbox.view.gms
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import cbfg.rvadapter.RVAdapter
@@ -27,7 +27,7 @@ class GmsManagerActivity : LoadingActivity() {
         val adapter = RVAdapter<GmsBean>(this, GmsAdapter { confirm(it, Action.WIPE) })
             .bind(binding.recyclerView).setItemClickListener { _, row, _ ->
                 if (row.needsSync) {
-                    AlertDialog.Builder(this).setTitle(row.userName)
+                    MaterialAlertDialogBuilder(this).setTitle(row.userName)
                         .setItems(arrayOf(getString(R.string.enable_gms), getString(R.string.disable_gms))) { _, i ->
                             confirm(row, if (i == 0) Action.ENABLE else Action.DISABLE)
                         }.show()
@@ -47,7 +47,7 @@ class GmsManagerActivity : LoadingActivity() {
             Action.DISABLE -> getString(R.string.disable_gms_hint)
             Action.WIPE -> getString(R.string.wipe_gms_hint)
         }
-        AlertDialog.Builder(this).setTitle(row.userName)
+        MaterialAlertDialogBuilder(this).setTitle(row.userName)
             .setMessage(hint + "\n\n" + getString(R.string.gms_scope_hint))
             .setPositiveButton(R.string.done) { _, _ -> model.change(row.groupId, action) }
             .setNegativeButton(R.string.cancel, null).show()

@@ -54,6 +54,8 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
         
         
         
+        String hostPkg = BlackBoxCore.getHostPkg();
+        int hostUid = BlackBoxCore.getHostUid();
         if ("call".equals(methodName)) {
             if (args != null) {
                 Class<?> attributionSourceClass = BRAttributionSource.getRealClass();
@@ -61,31 +63,22 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
                     if (arg != null
                             && attributionSourceClass != null
                             && arg.getClass().getName().equals(attributionSourceClass.getName())) {
-                        ContextCompat.fixAttributionSourceState(
-                                arg,
-                                mAppPkg != null ? mAppPkg : BlackBoxCore.getHostPkg(),
-                                BlackBoxCore.getHostUid());
+                        ContextCompat.fixAttributionSourceState(arg, hostPkg, hostUid);
                     }
                 }
             }
             AttributionSourceUtils.fixAttributionSourceInArgs(args);
-            replaceCallingPackageStringsForCall(args);
             maybeLogSamsungAccountCall("before", args, null);
         } else {
-            
             if (args != null && args.length > 0) {
-                for (int i = 0; i < args.length; i++) {
-                    Object arg = args[i];
-                    if (arg instanceof String) {
-                        String strArg = (String) arg;
-                        
-                        if (!isSystemProviderAuthority(strArg)) {
-                            
-                            args[i] = mAppPkg;
-                        }
+                Class<?> attributionSourceClass = BRAttributionSource.getRealClass();
+                for (Object arg : args) {
+                    if (arg != null
+                            && attributionSourceClass != null
+                            && arg.getClass().getName().equals(attributionSourceClass.getName())) {
+                        ContextCompat.fixAttributionSourceState(arg, hostPkg, hostUid);
                     }
                 }
-                
                 AttributionSourceUtils.fixAttributionSourceInArgs(args);
             }
         }
@@ -207,12 +200,13 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
         if (message == null) return false;
         
         
-        return message.contains("Calling uid") && 
-               message.contains("doesn't match source uid") ||
-               message.contains("uid") && 
-               message.contains("permission") ||
+        return (message.contains("Calling uid") && message.contains("doesn't match source uid")) ||
+               message.contains("does not belong to") ||
+               (message.contains("uid") && message.contains("permission")) ||
                message.contains("SecurityException") ||
-               message.contains("UID mismatch");
+               message.contains("UID mismatch") ||
+               message.contains("ACCESS_DOWNLOAD_MANAGER") ||
+               message.contains("NETWORK_STACK");
     }
     
     
@@ -379,7 +373,7 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
             try {
                 java.lang.reflect.Field packageField = attributionSourceClass.getDeclaredField("mPackageName");
                 packageField.setAccessible(true);
-                packageField.set(attributionSource, mAppPkg);
+                packageField.set(attributionSource, BlackBoxCore.getHostPkg());
                 Slog.d(TAG, "Fixed AttributionSource package name");
             } catch (Exception e) {
                 

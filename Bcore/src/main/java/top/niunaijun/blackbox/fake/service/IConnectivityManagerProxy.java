@@ -20,12 +20,34 @@ import top.niunaijun.blackbox.fake.hook.ScanClass;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
 import top.niunaijun.blackbox.utils.MethodParameterUtils;
+import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.utils.AttributionSourceUtils;
 import top.niunaijun.blackbox.utils.Slog;
 
 
 @ScanClass(VpnCommonProxy.class)
 public class IConnectivityManagerProxy extends BinderInvocationStub {
     public static final String TAG = "IConnectivityManagerProxy";
+
+    private static void rewriteCallingPackageForHost(Object[] args) {
+        if (args == null) return;
+        String hostPkg = BlackBoxCore.getHostPkg();
+        String appPkg = null;
+        try {
+            appPkg = BActivityThread.getAppPackageName();
+        } catch (Throwable ignored) {
+        }
+        if (hostPkg != null && !hostPkg.isEmpty()) {
+            for (int i = 0; i < args.length; i++) {
+                Object arg = args[i];
+                if (arg instanceof String && appPkg != null && appPkg.equals(arg)) {
+                    args[i] = hostPkg;
+                }
+            }
+        }
+        AttributionSourceUtils.fixAttributionSourceInArgs(args);
+    }
 
     public IConnectivityManagerProxy() {
         super(BRServiceManager.get().getService(Context.CONNECTIVITY_SERVICE));
@@ -524,6 +546,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "Intercepting requestNetwork call for internet access");
+            rewriteCallingPackageForHost(args);
             WifiIdentityRewriter.wrapCallbackMessenger(args);
             try {
                 
@@ -568,11 +591,20 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     public static class ListenForNetwork extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteCallingPackageForHost(args);
             WifiIdentityRewriter.wrapCallbackMessenger(args);
             try {
                 return method.invoke(who, args);
             } catch (java.lang.reflect.InvocationTargetException e) {
-                throw e.getCause();
+                Throwable cause = e.getCause();
+                if (cause instanceof SecurityException) {
+                    String msg = cause.getMessage();
+                    if (msg != null && (msg.contains("does not belong to") || msg.contains("package"))) {
+                        Slog.w(TAG, "listenForNetwork SecurityException suppressed: " + msg);
+                        return null;
+                    }
+                }
+                throw cause != null ? cause : e;
             }
         }
     }
@@ -601,6 +633,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "Intercepting registerNetworkCallback for internet access");
+            rewriteCallingPackageForHost(args);
             try {
                 
                 Object result = method.invoke(who, args);
@@ -620,6 +653,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Slog.d(TAG, "Intercepting registerDefaultNetworkCallback for internet access");
+            rewriteCallingPackageForHost(args);
             try {
                 
                 Object result = method.invoke(who, args);
@@ -677,6 +711,25 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     }
 
     
+    @ProxyMethod("getNetworkInfoForUid")
+    public static class GetNetworkInfoForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                Object result = method.invoke(who, args);
+                if (result != null) {
+                    return result;
+                }
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                Throwable cause = e.getCause();
+                Slog.w(TAG, "getNetworkInfoForUid failed, returning fallback: " + (cause != null ? cause.getMessage() : e.getMessage()));
+            } catch (Throwable t) {
+                Slog.w(TAG, "getNetworkInfoForUid failed, returning fallback: " + t.getMessage());
+            }
+            return createNetworkInfo(ConnectivityManager.TYPE_WIFI, 0, "WIFI", "");
+        }
+    }
+
     @ProxyMethod("addDefaultNetworkActiveListener")
     public static class AddDefaultNetworkActiveListener extends MethodHook {
         @Override

@@ -1,59 +1,85 @@
 package com.onebitmonochrome.blacksbbox.view.setting
 
+import android.app.Activity
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
-import top.niunaijun.blackbox.fake.network.ProxyConfig
-import android.os.Bundle
 import android.os.Build
+import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
-import android.view.animation.AnimationUtils
+import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
-import androidx.preference.ListPreference
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.onebitmonochrome.blacksbbox.databinding.ItemCreditBinding
-import com.onebitmonochrome.blacksbbox.databinding.ItemCreditHeaderBinding
-import com.onebitmonochrome.blacksbbox.databinding.SheetCreditsBinding
-import com.onebitmonochrome.blacksbbox.util.LanguageManager
-import com.onebitmonochrome.blacksbbox.util.ThemeManager
-import com.onebitmonochrome.blacksbbox.util.UpdateChecker
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
-import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.SwitchPreferenceCompat
-import top.niunaijun.blackbox.BlackBoxCore
-import top.niunaijun.blackbox.utils.FileLog
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.onebitmonochrome.blacksbbox.R
 import com.onebitmonochrome.blacksbbox.app.AppFreezeManager
 import com.onebitmonochrome.blacksbbox.app.AppManager
-import com.onebitmonochrome.blacksbbox.util.toast
-import com.onebitmonochrome.blacksbbox.view.gms.GmsManagerActivity
-import androidx.activity.result.contract.ActivityResultContracts
+import com.onebitmonochrome.blacksbbox.data.CloneStore
+import com.onebitmonochrome.blacksbbox.databinding.FragmentSettingsExpressiveBinding
+import com.onebitmonochrome.blacksbbox.databinding.ItemCreditBinding
+import com.onebitmonochrome.blacksbbox.databinding.ItemCreditHeaderBinding
+import com.onebitmonochrome.blacksbbox.databinding.ItemM3eSettingRowBinding
+import com.onebitmonochrome.blacksbbox.databinding.SheetCreditsBinding
 import com.onebitmonochrome.blacksbbox.util.AppLockManager
+import com.onebitmonochrome.blacksbbox.util.ClonePermissionManager
+import com.onebitmonochrome.blacksbbox.util.ExpressiveMotion
+import com.onebitmonochrome.blacksbbox.util.ExpressiveSheet
+import com.onebitmonochrome.blacksbbox.util.LanguageManager
 import com.onebitmonochrome.blacksbbox.util.LocationFavoritesStore
 import com.onebitmonochrome.blacksbbox.util.LocationMotionPrefs
 import com.onebitmonochrome.blacksbbox.util.SwiftSpaceBackup
+import com.onebitmonochrome.blacksbbox.util.ThemeManager
+import com.onebitmonochrome.blacksbbox.util.UpdateChecker
+import com.onebitmonochrome.blacksbbox.util.toast
 import com.onebitmonochrome.blacksbbox.view.fake.FakeManagerActivity
+import com.onebitmonochrome.blacksbbox.view.gms.GmsManagerActivity
 import com.onebitmonochrome.blacksbbox.view.lock.LockActivity
 import com.onebitmonochrome.blacksbbox.view.log.LogActivity
+import com.onebitmonochrome.blacksbbox.view.permissions.PermissionsActivity
+import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.fake.network.ProxyConfig
+import top.niunaijun.blackbox.utils.FileLog
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.concurrent.thread
 
-class SettingFragment : PreferenceFragmentCompat() {
+/**
+ * Pixel-style Material 3 Expressive Settings screen using grouped segmented cards
+ * (26dp outer / 6dp inner corners, 2dp gap, tonal squircle icon badges, zero dividers).
+ */
+class SettingFragment : Fragment() {
+
+    private var _binding: FragmentSettingsExpressiveBinding? = null
+    private val binding get() = _binding!!
+
+    private var cachedPermBadge: String? = null
+    private var cachedPermOk: Boolean = true
 
     private val verifyDisableLockLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
+        if (result.resultCode == Activity.RESULT_OK) {
             val ctx = context ?: return@registerForActivityResult
             AppLockManager.disable(ctx)
             toast(R.string.app_lock_disabled_toast)
-            refreshSecuritySummary()
+            rebuildSections()
         }
     }
 
@@ -81,152 +107,651 @@ class SettingFragment : PreferenceFragmentCompat() {
                     stats.labelsRestored
                 )
             )
-            refreshFavoritesSummary()
+            refreshHeroAndSections()
         } else {
             toast(R.string.backup_import_failed)
         }
     }
 
-    companion object {
-        private const val CONTACT_EMAIL = "support@lqstudio.uk"
-        // Marks the credits row that opens the license text instead of a link.
-        private const val LICENSES = "licenses"
+    private data class RowSpec(
+        val title: String,
+        val subtitle: String,
+        @DrawableRes val icon: Int,
+        @ColorRes val badgeBg: Int,
+        @ColorRes val iconTint: Int,
+        val badge: String? = null,
+        @ColorRes val badgeColor: Int = R.color.surface_container_high,
+        @ColorRes val badgeTextColor: Int = R.color.secondary_text,
+        val isSwitch: Boolean = false,
+        val checked: Boolean = false,
+        val showChevron: Boolean = true,
+        val onToggle: ((Boolean) -> Boolean)? = null,
+        val onClick: (() -> Unit)? = null
+    )
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentSettingsExpressiveBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        setPreferencesFromResource(R.xml.setting, rootKey)
-
-        findPreference<Preference>("album_management")?.setOnPreferenceClickListener {
-            SettingActivity.openAlbums(requireContext())
-            true
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val baseBottom = binding.settingsContainer.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.settingsScroll) { _, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            binding.settingsContainer.updatePadding(bottom = baseBottom + nav.bottom)
+            insets
         }
-        initGms()
+        ViewCompat.requestApplyInsets(binding.settingsScroll)
 
-        initTheme()
-        initLanguage()
-        initSecurityPreferences()
-        initLocationPreferences()
-        initBackupAndDiagnostics()
-
-        initHostSigningFallback()
-        initInstantFreezeButton()
-
-        invalidHideState {
-            val rootHidePreference: Preference = (findPreference("root_hide")!!)
-            val hideRoot = AppManager.mBlackBoxLoader.hideRoot()
-            rootHidePreference.setDefaultValue(hideRoot)
-            rootHidePreference
-        }
-
-        invalidHideState {
-            val daemonPreference: Preference = (findPreference("daemon_enable")!!)
-            val mDaemonEnable = AppManager.mBlackBoxLoader.daemonEnable()
-            daemonPreference.setDefaultValue(mDaemonEnable)
-            daemonPreference
-        }
-
-        invalidHideState {
-            val disableFlagSecurePreference: Preference = (findPreference("disable_flag_secure")!!)
-            val mDisableFlagSecure = AppManager.mBlackBoxLoader.disableFlagSecure()
-            disableFlagSecurePreference.setDefaultValue(mDisableFlagSecure)
-            disableFlagSecurePreference
-        }
-
-        initSendLogs()
-        initAbout()
-    }
-
-    private fun initSecurityPreferences() {
-        findPreference<Preference>("app_lock_manage")?.setOnPreferenceClickListener {
-            val ctx = requireContext()
-            if (!AppLockManager.hasPin(ctx)) {
-                startActivity(LockActivity.setupIntent(ctx))
-            } else {
-                val options = arrayOf(
-                    getString(R.string.app_lock_change_pin),
-                    getString(R.string.app_lock_disable_pin)
-                )
-                MaterialAlertDialogBuilder(ctx)
-                    .setTitle(R.string.app_lock_title)
-                    .setItems(options) { _, which ->
-                        when (which) {
-                            0 -> startActivity(LockActivity.changeIntent(ctx))
-                            1 -> verifyDisableLockLauncher.launch(LockActivity.verifyIntent(ctx))
-                        }
-                    }
-                    .setNegativeButton(R.string.cancel, null)
-                    .show()
-            }
-            true
-        }
-
-        val bioPref = findPreference<SwitchPreferenceCompat>("app_lock_biometric")
-        if (bioPref != null) {
-            val supported = AppLockManager.isBiometricAvailable(requireContext())
-            bioPref.isVisible = supported
-            bioPref.isChecked = AppLockManager.isBiometricEnabled(requireContext())
-            bioPref.setOnPreferenceChangeListener { _, newValue ->
-                val enabled = newValue == true
-                if (enabled && !AppLockManager.hasPin(requireContext())) {
-                    toast(R.string.app_lock_setup_pin_first)
-                    startActivity(LockActivity.setupIntent(requireContext()))
-                    false
-                } else {
-                    AppLockManager.setBiometricEnabled(requireContext(), enabled)
-                    true
-                }
+        binding.heroCard.setOnClickListener {
+            ExpressiveMotion.springPop(it, downScale = 0.97f) {
+                PermissionsActivity.start(requireContext())
             }
         }
-        refreshSecuritySummary()
+        refreshHeroAndSections()
+        // Subtle entrance
+        binding.heroCard.alpha = 0f
+        binding.heroCard.translationY = 18f
+        binding.heroCard.animate().alpha(1f).translationY(0f).setDuration(260)
+            .setInterpolator(DecelerateInterpolator()).start()
     }
 
-    private fun refreshSecuritySummary() {
+    override fun onResume() {
+        super.onResume()
+        refreshHeroAndSections()
+        scanPermissionsAsync()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private fun refreshHeroAndSections() {
         val ctx = context ?: return
-        findPreference<Preference>("app_lock_manage")?.let { pref ->
-            if (AppLockManager.hasPin(ctx)) {
-                val lockedCount = AppLockManager.lockedCloneCount(ctx)
-                pref.summary = if (lockedCount > 0) {
-                    getString(R.string.app_lock_on_clones_summary, lockedCount)
-                } else {
-                    getString(R.string.app_lock_on_summary)
-                }
-            } else {
-                pref.setSummary(R.string.app_lock_off_summary)
-            }
+        val groups = runCatching { CloneStore.groups() }.getOrDefault(emptyList())
+        val cloneCount = groups.sumOf { g ->
+            runCatching { CloneStore.groupClones(g.id).count { !CloneStore.isHelper(it.packageName) } }.getOrDefault(0)
         }
-        findPreference<SwitchPreferenceCompat>("app_lock_biometric")?.let { bioPref ->
-            bioPref.isChecked = AppLockManager.isBiometricEnabled(ctx)
+        val favCount = LocationFavoritesStore.getAll(ctx).size
+        val version = UpdateChecker.currentVersion(ctx)
+
+        binding.heroVersion.text = getString(R.string.settings_hero_version, version)
+        binding.statSpaces.text = groups.size.toString()
+        binding.statClones.text = cloneCount.toString()
+        binding.statFavorites.text = favCount.toString()
+        binding.heroPermBadge.text = cachedPermBadge ?: getString(R.string.permissions_title)
+
+        rebuildSections()
+    }
+
+    private fun scanPermissionsAsync() {
+        val ctx = context?.applicationContext ?: return
+        thread {
+            val snap = runCatching { ClonePermissionManager.scan(ctx) }.getOrNull() ?: return@thread
+            val badge = if (snap.totalActionable == 0) {
+                ctx.getString(R.string.perm_all_clear)
+            } else {
+                ctx.getString(R.string.perm_ready_ratio, snap.readyCount, snap.totalActionable)
+            }
+            val ok = snap.actionRequired.isEmpty()
+            activity?.runOnUiThread {
+                if (_binding == null || !isAdded) return@runOnUiThread
+                cachedPermBadge = badge
+                cachedPermOk = ok
+                binding.heroPermBadge.text = badge
+                rebuildSections()
+            }
         }
     }
 
-    private fun initLocationPreferences() {
-        findPreference<Preference>("fake_location_manager")?.setOnPreferenceClickListener {
-            FakeManagerActivity.start(requireContext(), -1)
-            true
-        }
+    private fun rebuildSections() {
+        val ctx = context ?: return
+        val root = binding.sectionsRoot
+        root.removeAllViews()
+        val sp = PreferenceManager.getDefaultSharedPreferences(ctx)
 
-        findPreference<Preference>("location_favorites_manage")?.setOnPreferenceClickListener {
-            showSavedFavoritesDialog()
-            true
+        // 1. Appearance & Language
+        val themeLabel = when (ThemeManager.current(ctx)) {
+            ThemeManager.LIGHT -> getString(R.string.theme_light)
+            ThemeManager.DARK -> getString(R.string.theme_dark)
+            else -> getString(R.string.theme_system)
         }
+        val langLabel = when (LanguageManager.current(ctx)) {
+            LanguageManager.ENGLISH -> getString(R.string.language_english)
+            LanguageManager.CHINESE -> getString(R.string.language_chinese)
+            else -> getString(R.string.language_system)
+        }
+        addSection(
+            root,
+            getString(R.string.settings_section_appearance),
+            listOf(
+                RowSpec(
+                    title = getString(R.string.theme_title),
+                    subtitle = getString(R.string.settings_theme_subtitle),
+                    icon = R.drawable.ic_palette_badge,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    badge = themeLabel,
+                    badgeColor = R.color.primary_container,
+                    badgeTextColor = R.color.on_primary_container,
+                    onClick = { showThemeSheet() }
+                ),
+                RowSpec(
+                    title = getString(R.string.language_title),
+                    subtitle = getString(R.string.settings_language_subtitle),
+                    icon = R.drawable.ic_language,
+                    badgeBg = R.color.tertiary_container,
+                    iconTint = R.color.on_tertiary_container,
+                    badge = langLabel,
+                    badgeColor = R.color.tertiary_container,
+                    badgeTextColor = R.color.on_tertiary_container,
+                    onClick = { showLanguageSheet() }
+                )
+            )
+        )
 
-        findPreference<SwitchPreferenceCompat>("global_joystick_default")?.let { pref ->
-            pref.isChecked = LocationMotionPrefs.getGlobalJoystickDefault(requireContext())
-            pref.setOnPreferenceChangeListener { _, newValue ->
-                LocationMotionPrefs.setGlobalJoystickDefault(newValue == true, requireContext())
+        // 2. Permissions & Access (AppTwin-style!)
+        val allFilesOk = ClonePermissionManager.isAllFilesGranted()
+        val notifOk = ClonePermissionManager.areNotificationsEnabled(ctx)
+        addSection(
+            root,
+            getString(R.string.settings_section_permissions),
+            listOf(
+                RowSpec(
+                    title = getString(R.string.permissions_title),
+                    subtitle = getString(R.string.permissions_subtitle),
+                    icon = R.drawable.ic_permissions_shield,
+                    badgeBg = if (cachedPermOk) R.color.tertiary_container else R.color.secondary_container,
+                    iconTint = if (cachedPermOk) R.color.on_tertiary_container else R.color.on_secondary_container,
+                    badge = cachedPermBadge,
+                    badgeColor = if (cachedPermOk) R.color.tertiary_container else R.color.secondary_container,
+                    badgeTextColor = if (cachedPermOk) R.color.on_tertiary_container else R.color.on_secondary_container,
+                    onClick = { PermissionsActivity.start(ctx) }
+                ),
+                RowSpec(
+                    title = getString(R.string.perm_shortcut_files_title),
+                    subtitle = getString(R.string.perm_shortcut_files_summary),
+                    icon = R.drawable.ic_folder_storage,
+                    badgeBg = if (allFilesOk) R.color.tertiary_container else R.color.secondary_container,
+                    iconTint = if (allFilesOk) R.color.on_tertiary_container else R.color.on_secondary_container,
+                    badge = getString(if (allFilesOk) R.string.perm_status_allowed else R.string.perm_status_open),
+                    badgeColor = if (allFilesOk) R.color.tertiary_container else R.color.secondary_container,
+                    badgeTextColor = if (allFilesOk) R.color.on_tertiary_container else R.color.on_secondary_container,
+                    onClick = {
+                        ClonePermissionManager.openPermissionSettings(
+                            ctx,
+                            android.Manifest.permission.MANAGE_EXTERNAL_STORAGE
+                        )
+                    }
+                ),
+                RowSpec(
+                    title = getString(R.string.perm_shortcut_notif_title),
+                    subtitle = getString(R.string.perm_shortcut_notif_summary),
+                    icon = R.drawable.ic_notifications_bell,
+                    badgeBg = if (notifOk) R.color.primary_container else R.color.error_container,
+                    iconTint = if (notifOk) R.color.on_primary_container else R.color.on_error_container,
+                    badge = getString(if (notifOk) R.string.perm_status_allowed else R.string.perm_status_off),
+                    badgeColor = if (notifOk) R.color.primary_container else R.color.error_container,
+                    badgeTextColor = if (notifOk) R.color.on_primary_container else R.color.on_error_container,
+                    onClick = { ClonePermissionManager.openNotificationSettings(ctx) }
+                ),
+                RowSpec(
+                    title = getString(R.string.album_management),
+                    subtitle = getString(R.string.settings_album_subtitle),
+                    icon = R.drawable.ic_gallery_photo,
+                    badgeBg = R.color.secondary_container,
+                    iconTint = R.color.on_secondary_container,
+                    onClick = { SettingActivity.openAlbums(ctx) }
+                )
+            )
+        )
+
+        // 3. Security & Privacy
+        val hasPin = AppLockManager.hasPin(ctx)
+        val lockedCount = if (hasPin) AppLockManager.lockedCloneCount(ctx) else 0
+        val lockSubtitle = when {
+            !hasPin -> getString(R.string.app_lock_off_summary)
+            lockedCount > 0 -> getString(R.string.app_lock_on_clones_summary, lockedCount)
+            else -> getString(R.string.app_lock_on_summary)
+        }
+        val securityRows = mutableListOf<RowSpec>()
+        securityRows += RowSpec(
+            title = getString(R.string.app_lock_title),
+            subtitle = lockSubtitle,
+            icon = R.drawable.ic_lock_shield,
+            badgeBg = R.color.primary_container,
+            iconTint = R.color.on_primary_container,
+            badge = getString(if (hasPin) R.string.status_locked else R.string.status_off),
+            badgeColor = if (hasPin) R.color.primary_container else R.color.surface_container_high,
+            badgeTextColor = if (hasPin) R.color.on_primary_container else R.color.secondary_text,
+            onClick = { handleAppLockClick() }
+        )
+        if (AppLockManager.isBiometricAvailable(ctx)) {
+            securityRows += RowSpec(
+                title = getString(R.string.app_lock_biometric_title),
+                subtitle = getString(R.string.app_lock_biometric_summary),
+                icon = R.drawable.ic_fingerprint,
+                badgeBg = R.color.tertiary_container,
+                iconTint = R.color.on_tertiary_container,
+                isSwitch = true,
+                checked = AppLockManager.isBiometricEnabled(ctx),
+                showChevron = false,
+                onToggle = { enabled ->
+                    if (enabled && !AppLockManager.hasPin(ctx)) {
+                        toast(R.string.app_lock_setup_pin_first)
+                        startActivity(LockActivity.setupIntent(ctx))
+                        false
+                    } else {
+                        AppLockManager.setBiometricEnabled(ctx, enabled)
+                        true
+                    }
+                }
+            )
+        }
+        securityRows += RowSpec(
+            title = getString(R.string.root_hide),
+            subtitle = getString(R.string.settings_root_hide_subtitle),
+            icon = R.drawable.ic_root_hide,
+            badgeBg = R.color.secondary_container,
+            iconTint = R.color.on_secondary_container,
+            isSwitch = true,
+            checked = AppManager.mBlackBoxLoader.hideRoot(),
+            showChevron = false,
+            onToggle = { enabled ->
+                AppManager.mBlackBoxLoader.invalidHideRoot(enabled)
+                sp.edit().putBoolean("root_hide", enabled).apply()
+                toast(R.string.restart_module)
                 true
             }
-        }
-        refreshFavoritesSummary()
+        )
+        securityRows += RowSpec(
+            title = getString(R.string.disable_flag_secure),
+            subtitle = getString(R.string.settings_flag_secure_subtitle),
+            icon = R.drawable.ic_screenshot_shield,
+            badgeBg = R.color.primary_container,
+            iconTint = R.color.on_primary_container,
+            isSwitch = true,
+            checked = AppManager.mBlackBoxLoader.disableFlagSecure(),
+            showChevron = false,
+            onToggle = { enabled ->
+                AppManager.mBlackBoxLoader.invalidDisableFlagSecure(enabled)
+                sp.edit().putBoolean("disable_flag_secure", enabled).apply()
+                toast(R.string.restart_module)
+                true
+            }
+        )
+        securityRows += RowSpec(
+            title = getString(R.string.host_signing_fallback),
+            subtitle = getString(R.string.settings_signing_subtitle),
+            icon = R.drawable.ic_signing_key,
+            badgeBg = R.color.error_container,
+            iconTint = R.color.on_error_container,
+            isSwitch = true,
+            checked = sp.getBoolean("host_signing_fallback", false),
+            showChevron = false,
+            onToggle = { enabled ->
+                if (!enabled) {
+                    sp.edit().putBoolean("host_signing_fallback", false).apply()
+                    toast(R.string.restart_module)
+                    true
+                } else {
+                    MaterialAlertDialogBuilder(ctx)
+                        .setTitle(R.string.host_signing_fallback_dialog_title)
+                        .setMessage(R.string.host_signing_fallback_dialog_message)
+                        .setPositiveButton(R.string.enable) { _, _ ->
+                            sp.edit().putBoolean("host_signing_fallback", true).apply()
+                            toast(R.string.restart_module)
+                            rebuildSections()
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                    false
+                }
+            }
+        )
+        addSection(root, getString(R.string.settings_section_security), securityRows)
+
+        // 4. Google Services, Proxy & Fake Location
+        val sources = runCatching { ProxyConfig.sources() }.getOrDefault(emptyList())
+        val proxyEmpty = sources.isEmpty()
+        val proxyBadge = if (proxyEmpty) getString(R.string.settings_add_badge)
+            else getString(R.string.settings_nodes_badge, sources.sumOf { it.count })
+        val favCount = LocationFavoritesStore.getAll(ctx).size
+        addSection(
+            root,
+            getString(R.string.settings_section_services),
+            listOf(
+                RowSpec(
+                    title = getString(R.string.gms_manager),
+                    subtitle = if (BlackBoxCore.get().isSupportGms) getString(R.string.settings_gms_subtitle) else getString(R.string.no_gms),
+                    icon = R.drawable.ic_gms_cloud,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    onClick = { GmsManagerActivity.start(ctx) }
+                ),
+                RowSpec(
+                    title = getString(if (proxyEmpty) R.string.proxy_import_title else R.string.proxy_mine),
+                    subtitle = if (proxyEmpty) getString(R.string.proxy_import_hint)
+                        else getString(R.string.proxy_catalog_count, sources.size, sources.sumOf { it.count }),
+                    icon = R.drawable.ic_proxy_node,
+                    badgeBg = R.color.tertiary_container,
+                    iconTint = R.color.on_tertiary_container,
+                    badge = proxyBadge,
+                    badgeColor = R.color.tertiary_container,
+                    badgeTextColor = R.color.on_tertiary_container,
+                    onClick = {
+                        if (proxyEmpty) editProxySource(null) { rebuildSections() }
+                        else SettingActivity.openProxies(ctx)
+                    }
+                ),
+                RowSpec(
+                    title = getString(R.string.fake_location_title),
+                    subtitle = getString(R.string.settings_fake_gps_subtitle),
+                    icon = R.drawable.ic_location_pin,
+                    badgeBg = R.color.secondary_container,
+                    iconTint = R.color.on_secondary_container,
+                    onClick = { FakeManagerActivity.start(ctx, -1) }
+                ),
+                RowSpec(
+                    title = getString(R.string.fake_location_favorites_title),
+                    subtitle = if (favCount == 0) getString(R.string.fake_location_favorites_summary)
+                        else getString(R.string.fake_location_favorites_count, favCount),
+                    icon = R.drawable.ic_star_fav,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    badge = favCount.toString(),
+                    onClick = { showSavedFavoritesDialog() }
+                ),
+                RowSpec(
+                    title = getString(R.string.fake_location_joystick_default_title),
+                    subtitle = getString(R.string.settings_joystick_subtitle),
+                    icon = R.drawable.ic_joystick,
+                    badgeBg = R.color.tertiary_container,
+                    iconTint = R.color.on_tertiary_container,
+                    isSwitch = true,
+                    checked = LocationMotionPrefs.getGlobalJoystickDefault(ctx),
+                    showChevron = false,
+                    onToggle = { enabled ->
+                        LocationMotionPrefs.setGlobalJoystickDefault(enabled, ctx)
+                        true
+                    }
+                )
+            )
+        )
+
+        // 5. Engine Controls & Backup
+        addSection(
+            root,
+            getString(R.string.settings_section_controls),
+            listOf(
+                RowSpec(
+                    title = getString(R.string.daemon_enable),
+                    subtitle = getString(R.string.settings_daemon_subtitle),
+                    icon = R.drawable.ic_boost_bolt,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    isSwitch = true,
+                    checked = AppManager.mBlackBoxLoader.daemonEnable(),
+                    showChevron = false,
+                    onToggle = { enabled ->
+                        AppManager.mBlackBoxLoader.invalidDaemonEnable(enabled)
+                        sp.edit().putBoolean("daemon_enable", enabled).apply()
+                        toast(R.string.restart_module)
+                        true
+                    }
+                ),
+                RowSpec(
+                    title = getString(R.string.freeze_app_instantly_title),
+                    subtitle = getString(R.string.settings_freeze_subtitle),
+                    icon = R.drawable.ic_snowflake_tinted,
+                    badgeBg = R.color.tertiary_container,
+                    iconTint = R.color.on_tertiary_container,
+                    isSwitch = true,
+                    checked = AppFreezeManager.isInstantFreezeButtonEnabled(),
+                    showChevron = false,
+                    onToggle = { enabled ->
+                        if (!enabled) {
+                            AppFreezeManager.setInstantFreezeButtonEnabled(false)
+                            true
+                        } else {
+                            MaterialAlertDialogBuilder(ctx)
+                                .setTitle(R.string.freeze_app_instantly_dialog_title)
+                                .setMessage(R.string.freeze_app_instantly_dialog_message)
+                                .setPositiveButton(R.string.enable) { _, _ ->
+                                    AppFreezeManager.setInstantFreezeButtonEnabled(true)
+                                    rebuildSections()
+                                }
+                                .setNegativeButton(R.string.cancel, null)
+                                .show()
+                            false
+                        }
+                    }
+                ),
+                RowSpec(
+                    title = getString(R.string.backup_export_title),
+                    subtitle = getString(R.string.settings_export_subtitle),
+                    icon = R.drawable.ic_export_file,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    onClick = {
+                        val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                        exportBackupLauncher.launch("swiftspace_backup_$stamp.json")
+                    }
+                ),
+                RowSpec(
+                    title = getString(R.string.backup_import_title),
+                    subtitle = getString(R.string.settings_import_subtitle),
+                    icon = R.drawable.ic_import_file,
+                    badgeBg = R.color.secondary_container,
+                    iconTint = R.color.on_secondary_container,
+                    onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                )
+            )
+        )
+
+        // 6. Diagnostics & Logs
+        addSection(
+            root,
+            getString(R.string.settings_section_diagnostics),
+            listOf(
+                RowSpec(
+                    title = getString(R.string.log_viewer_title),
+                    subtitle = getString(R.string.settings_logs_subtitle),
+                    icon = R.drawable.ic_log_bug,
+                    badgeBg = R.color.secondary_container,
+                    iconTint = R.color.on_secondary_container,
+                    onClick = { LogActivity.start(ctx) }
+                ),
+                RowSpec(
+                    title = getString(R.string.self_check_title),
+                    subtitle = getString(R.string.settings_self_check_subtitle),
+                    icon = R.drawable.ic_health_check,
+                    badgeBg = R.color.tertiary_container,
+                    iconTint = R.color.on_tertiary_container,
+                    onClick = { SelfCheckActivity.start(ctx) }
+                ),
+                RowSpec(
+                    title = getString(R.string.send_logs_title),
+                    subtitle = getString(R.string.settings_share_log_subtitle),
+                    icon = R.drawable.ic_share_round,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    onClick = { prepareAndShareLogs() }
+                )
+            )
+        )
+
+        // 7. About
+        addSection(
+            root,
+            getString(R.string.settings_section_about),
+            listOf(
+                RowSpec(
+                    title = getString(R.string.about_upstream_title),
+                    subtitle = getString(R.string.settings_credits_subtitle),
+                    icon = R.drawable.ic_info_circle,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    onClick = { showCredits() }
+                ),
+                RowSpec(
+                    title = getString(R.string.check_update_title),
+                    subtitle = getString(R.string.check_update_summary, UpdateChecker.currentVersion(ctx)),
+                    icon = R.drawable.ic_update_spark,
+                    badgeBg = R.color.tertiary_container,
+                    iconTint = R.color.on_tertiary_container,
+                    onClick = { UpdateChecker.check(requireActivity()) }
+                ),
+                RowSpec(
+                    title = getString(R.string.settings_contact_title),
+                    subtitle = CONTACT_EMAIL,
+                    icon = R.drawable.ic_mail_contact,
+                    badgeBg = R.color.secondary_container,
+                    iconTint = R.color.on_secondary_container,
+                    onClick = { openLink("mailto:$CONTACT_EMAIL") }
+                )
+            )
+        )
     }
 
-    private fun refreshFavoritesSummary() {
-        val ctx = context ?: return
-        val count = LocationFavoritesStore.getAll(ctx).size
-        findPreference<Preference>("location_favorites_manage")?.summary = if (count == 0) {
-            getString(R.string.fake_location_favorites_summary)
+    private fun addSection(parent: LinearLayout, title: String, rows: List<RowSpec>) {
+        val ctx = requireContext()
+        val header = TextView(ctx).apply {
+            text = title
+            setTextColor(ContextCompat.getColor(ctx, R.color.primary))
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            runCatching { typeface = androidx.core.content.res.ResourcesCompat.getFont(ctx, R.font.fredoka) }
+            setPadding(dp(10), dp(20), dp(10), dp(8))
+        }
+        parent.addView(header)
+
+        val inflater = LayoutInflater.from(ctx)
+        rows.forEachIndexed { index, spec ->
+            val row = ItemM3eSettingRowBinding.inflate(inflater, parent, false)
+            val bgRes = when {
+                rows.size == 1 -> R.drawable.bg_m3e_group_single
+                index == 0 -> R.drawable.bg_m3e_group_top
+                index == rows.lastIndex -> R.drawable.bg_m3e_group_bottom
+                else -> R.drawable.bg_m3e_group_middle
+            }
+            row.root.setBackgroundResource(bgRes)
+            if (index < rows.lastIndex) {
+                (row.root.layoutParams as? LinearLayout.LayoutParams)?.bottomMargin = dp(2)
+            }
+
+            row.rowTitle.text = spec.title
+            row.rowSubtitle.text = spec.subtitle
+            row.rowIcon.setImageResource(spec.icon)
+            row.rowIconBg.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, spec.badgeBg))
+            row.rowIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, spec.iconTint))
+
+            if (!spec.badge.isNullOrBlank()) {
+                row.rowBadge.visibility = View.VISIBLE
+                row.rowBadge.text = spec.badge
+                row.rowBadge.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, spec.badgeColor))
+                row.rowBadge.setTextColor(ContextCompat.getColor(ctx, spec.badgeTextColor))
+            } else {
+                row.rowBadge.visibility = View.GONE
+            }
+
+            if (spec.isSwitch) {
+                row.rowSwitch.visibility = View.VISIBLE
+                row.rowChevron.visibility = View.GONE
+                row.rowSwitch.isChecked = spec.checked
+                row.rowSwitch.setOnCheckedChangeListener { buttonView, isChecked ->
+                    val accepted = spec.onToggle?.invoke(isChecked) ?: true
+                    if (!accepted) {
+                        buttonView.setOnCheckedChangeListener(null)
+                        buttonView.isChecked = !isChecked
+                        buttonView.setOnCheckedChangeListener { btn, next ->
+                            if (spec.onToggle?.invoke(next) == false) {
+                                btn.isChecked = !next
+                            }
+                        }
+                    }
+                }
+                row.root.setOnClickListener {
+                    row.rowSwitch.performClick()
+                }
+            } else {
+                row.rowSwitch.visibility = View.GONE
+                row.rowChevron.visibility = if (spec.showChevron) View.VISIBLE else View.GONE
+                row.root.setOnClickListener { v ->
+                    ExpressiveMotion.springPop(v, downScale = 0.98f) {
+                        spec.onClick?.invoke()
+                    }
+                }
+            }
+
+            parent.addView(row.root)
+        }
+    }
+
+    private fun showThemeSheet() {
+        val ctx = requireContext()
+        val current = ThemeManager.current(ctx)
+        val sheet = ExpressiveSheet(ctx, getString(R.string.theme_title), getString(R.string.settings_theme_subtitle))
+        listOf(
+            Triple(ThemeManager.SYSTEM, R.string.theme_system, R.drawable.ic_update_spark),
+            Triple(ThemeManager.LIGHT, R.string.theme_light, R.drawable.ic_palette_badge),
+            Triple(ThemeManager.DARK, R.string.theme_dark, R.drawable.ic_lock_shield)
+        ).forEach { (mode, labelRes, icon) ->
+            sheet.action(
+                label = getString(labelRes),
+                iconRes = icon,
+                badge = if (current == mode) getString(R.string.status_active) else null,
+                selected = current == mode
+            ) {
+                PreferenceManager.getDefaultSharedPreferences(ctx).edit().putString(ThemeManager.KEY, mode).apply()
+                ThemeManager.apply(mode)
+                rebuildSections()
+            }
+        }
+        sheet.show()
+    }
+
+    private fun showLanguageSheet() {
+        val ctx = requireContext()
+        val current = LanguageManager.current(ctx)
+        val sheet = ExpressiveSheet(ctx, getString(R.string.language_title), getString(R.string.settings_language_subtitle))
+        listOf(
+            LanguageManager.SYSTEM to R.string.language_system,
+            LanguageManager.ENGLISH to R.string.language_english,
+            LanguageManager.CHINESE to R.string.language_chinese
+        ).forEach { (mode, labelRes) ->
+            sheet.action(
+                label = getString(labelRes),
+                iconRes = R.drawable.ic_language,
+                badge = if (current == mode) getString(R.string.status_active) else null,
+                selected = current == mode
+            ) {
+                LanguageManager.set(ctx, mode)
+                requireActivity().recreate()
+            }
+        }
+        sheet.show()
+    }
+
+    private fun handleAppLockClick() {
+        val ctx = requireContext()
+        if (!AppLockManager.hasPin(ctx)) {
+            startActivity(LockActivity.setupIntent(ctx))
         } else {
-            getString(R.string.fake_location_favorites_count, count)
+            val sheet = ExpressiveSheet(ctx, getString(R.string.app_lock_title), getString(R.string.app_lock_on_summary))
+            sheet.action(R.string.app_lock_change_pin, R.drawable.ic_edit_round) {
+                startActivity(LockActivity.changeIntent(ctx))
+            }
+            sheet.action(R.string.app_lock_disable_pin, R.drawable.ic_lock_open, destructive = true) {
+                verifyDisableLockLauncher.launch(LockActivity.verifyIntent(ctx))
+            }
+            sheet.show()
         }
     }
 
@@ -245,220 +770,79 @@ class SettingFragment : PreferenceFragmentCompat() {
             .setItems(items) { _, which ->
                 LocationFavoritesStore.remove(ctx, favorites[which].id)
                 toast(R.string.remove_success)
-                refreshFavoritesSummary()
+                refreshHeroAndSections()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun initBackupAndDiagnostics() {
-        findPreference<Preference>("backup_export_json")?.setOnPreferenceClickListener {
-            val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-            exportBackupLauncher.launch("swiftspace_backup_$stamp.json")
-            true
-        }
-        findPreference<Preference>("backup_import_json")?.setOnPreferenceClickListener {
-            importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-            true
-        }
-        findPreference<Preference>("self_check_diagnostics")?.setOnPreferenceClickListener {
-            SelfCheckActivity.start(requireContext())
-            true
-        }
-        findPreference<Preference>("log_viewer")?.setOnPreferenceClickListener {
-            LogActivity.start(requireContext())
-            true
-        }
-    }
-
-    private fun initHostSigningFallback() {
-        val pref = findPreference<SwitchPreferenceCompat>("host_signing_fallback") ?: return
-
-        // Ensure UI reflects persisted value.
-        try {
-            val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
-            pref.isChecked = sp.getBoolean(pref.key, false)
-        } catch (_: Exception) {
-        }
-
-        var programmaticChange = false
-        pref.setOnPreferenceChangeListener { _, newValue ->
-            if (programmaticChange) {
-                return@setOnPreferenceChangeListener true
-            }
-
-            val enable = (newValue == true)
-            if (!enable) {
-                toast(R.string.restart_module)
-                return@setOnPreferenceChangeListener true
-            }
-
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.host_signing_fallback_dialog_title)
-                .setMessage(R.string.host_signing_fallback_dialog_message)
-                .setPositiveButton(R.string.enable) { _, _ ->
-                    programmaticChange = true
-                    try {
-                        pref.isChecked = true
-                    } finally {
-                        programmaticChange = false
-                    }
-                    toast(R.string.restart_module)
+    private fun prepareAndShareLogs() {
+        toast(R.string.share_logs_preparing)
+        thread {
+            try {
+                val logFile = buildShareableLogFile()
+                activity?.runOnUiThread {
+                    if (isAdded) shareLogFile(logFile)
                 }
-                .setNegativeButton(R.string.cancel) { _, _ ->
-                    programmaticChange = true
-                    try {
-                        pref.isChecked = false
-                    } finally {
-                        programmaticChange = false
-                    }
-                }
-                .show()
-
-            // Cancel immediate enabling; we'll apply it if the user confirms.
-            false
-        }
-    }
-
-    private fun initInstantFreezeButton() {
-        val pref = findPreference<SwitchPreferenceCompat>("freeze_app_instantly") ?: return
-        pref.isChecked = AppFreezeManager.isInstantFreezeButtonEnabled()
-
-        var programmaticChange = false
-        pref.setOnPreferenceChangeListener { _, newValue ->
-            if (programmaticChange) {
-                return@setOnPreferenceChangeListener true
-            }
-
-            val enable = (newValue == true)
-            if (!enable) {
-                AppFreezeManager.setInstantFreezeButtonEnabled(false)
-                return@setOnPreferenceChangeListener true
-            }
-
-            MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.freeze_app_instantly_dialog_title)
-                    .setMessage(R.string.freeze_app_instantly_dialog_message)
-                    .setPositiveButton(R.string.enable) { _, _ ->
-                        AppFreezeManager.setInstantFreezeButtonEnabled(true)
-                        programmaticChange = true
-                        try {
-                            pref.isChecked = true
-                        } finally {
-                            programmaticChange = false
-                        }
-                    }
-                    .setNegativeButton(R.string.cancel) { _, _ ->
-                        programmaticChange = true
-                        try {
-                            pref.isChecked = false
-                        } finally {
-                            programmaticChange = false
-                        }
-                    }
-                    .show()
-
-            false
-        }
-    }
-
-    private fun initTheme() {
-        val themePref = findPreference<ListPreference>(ThemeManager.KEY) ?: return
-        // Shows the value carried over from the old dark mode switch.
-        themePref.value = ThemeManager.current(requireContext())
-        themePref.setOnPreferenceChangeListener { _, newValue ->
-            ThemeManager.apply(newValue as String)
-            true
-        }
-    }
-
-    private fun initLanguage() {
-        val languagePref = findPreference<ListPreference>(LanguageManager.KEY) ?: return
-        languagePref.setOnPreferenceChangeListener { _, newValue ->
-            LanguageManager.set(requireContext(), newValue as String)
-            // Redraws this screen; screens behind it follow when they come back (BaseActivity).
-            requireActivity().recreate()
-            true
-        }
-    }
-
-    private fun initGms() {
-        val gmsManagerPreference: Preference = (findPreference("gms_manager")!!)
-
-        if (!BlackBoxCore.get().isSupportGms) gmsManagerPreference.setSummary(R.string.no_gms)
-        gmsManagerPreference.setOnPreferenceClickListener {
-            GmsManagerActivity.start(requireContext())
-            true
-        }
-    }
-
-    private fun invalidHideState(block: () -> Preference) {
-        val pref = block()
-        pref.setOnPreferenceChangeListener { preference, newValue ->
-            val tmpHide = (newValue == true)
-            when (preference.key) {
-                "root_hide" -> {
-
-                    AppManager.mBlackBoxLoader.invalidHideRoot(tmpHide)
-                }
-                "daemon_enable" -> {
-                    AppManager.mBlackBoxLoader.invalidDaemonEnable(tmpHide)
-                }
-                "disable_flag_secure" -> {
-                    AppManager.mBlackBoxLoader.invalidDisableFlagSecure(tmpHide)
+            } catch (_: Exception) {
+                activity?.runOnUiThread {
+                    if (isAdded) toast(R.string.share_logs_failed)
                 }
             }
-
-            toast(R.string.restart_module)
-            return@setOnPreferenceChangeListener true
         }
     }
-    private fun initSendLogs() {
-        val sendLogsPreference: Preference? = findPreference("send_logs")
-        sendLogsPreference?.setOnPreferenceClickListener {
-            it.isEnabled = false
-            toast(R.string.share_logs_preparing)
-            Thread {
-                try {
-                    val logFile = buildShareableLogFile()
-                    activity?.runOnUiThread {
-                        sendLogsPreference.isEnabled = true
-                        shareLogFile(logFile)
-                    }
-                } catch (_: Exception) {
-                    activity?.runOnUiThread {
-                        sendLogsPreference.isEnabled = true
-                        toast(R.string.share_logs_failed)
-                    }
+
+    private fun buildShareableLogFile(): File {
+        val context = requireContext()
+        val outDir = File(context.cacheDir, "shared_logs")
+        if (!outDir.exists()) outDir.mkdirs()
+        val fileName = "swiftspace_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
+        val outFile = File(outDir, fileName)
+        FileOutputStream(outFile).use { fos ->
+            fos.write("Caption: Manual Log Share from Settings\n\n${getDeviceInfoString()}\n".toByteArray(StandardCharsets.UTF_8))
+            val engineLogs = FileLog.getLogDir(context).listFiles()
+                ?.sortedWith(compareBy({ it.name.removeSuffix(".old") }, { !it.name.endsWith(".old") }))
+                .orEmpty()
+            for (logFile in engineLogs) {
+                fos.write("\n--- ENGINE LOG: ${logFile.name} ---\n".toByteArray(StandardCharsets.UTF_8))
+                logFile.inputStream().use { it.copyTo(fos) }
+            }
+            fos.write("\n--- LOGCAT (system) ---\n".toByteArray(StandardCharsets.UTF_8))
+            val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "threadtime"))
+            process.inputStream.use { input ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val len = input.read(buffer)
+                    if (len <= 0) break
+                    fos.write(buffer, 0, len)
                 }
-            }.start()
-            true
-        }
-    }
-
-    private fun initAbout() {
-        findPreference<Preference>("about_authors")?.isSelectable = false
-
-        findPreference<Preference>("about_upstream")?.setOnPreferenceClickListener {
-            showCredits()
-            true
-        }
-
-        findPreference<Preference>("check_update")?.apply {
-            summary = getString(R.string.check_update_summary, UpdateChecker.currentVersion(requireContext()))
-            setOnPreferenceClickListener {
-                UpdateChecker.check(requireActivity())
-                true
             }
         }
-
-        findPreference<Preference>("footer_contact")?.setOnPreferenceClickListener {
-            openLink("mailto:$CONTACT_EMAIL")
-            true
-        }
+        return outFile
     }
 
-    // Upstream projects this build is based on, grouped by what they provide.
+    private fun shareLogFile(file: File) {
+        val context = requireContext()
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "SwiftSpace debug logs")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(sendIntent, getString(R.string.share_logs_chooser_title)))
+    }
+
+    private fun getDeviceInfoString(): String = buildString {
+        append("DEVICE INFORMATION\n------------------\n")
+        append("Android Version: ").append(Build.VERSION.RELEASE).append("\n")
+        append("SDK Level: ").append(Build.VERSION.SDK_INT).append("\n")
+        append("Build ID: ").append(Build.ID).append("\n")
+        append("Manufacturer: ").append(Build.MANUFACTURER).append("\n")
+        append("Model: ").append(Build.MODEL).append("\n")
+        append("ABIs: ").append(Build.SUPPORTED_ABIS.joinToString()).append("\n")
+    }
+
     private fun showCredits() {
         val sections = listOf(
             R.string.about_this_project_title to listOf(
@@ -485,7 +869,6 @@ class SettingFragment : PreferenceFragmentCompat() {
                 Triple(R.string.about_ai_note_summary, 0, null)
             )
         )
-
         val dialog = BottomSheetDialog(requireContext())
         val sheet = SheetCreditsBinding.inflate(layoutInflater)
         val rows = mutableListOf<View>()
@@ -516,24 +899,23 @@ class SettingFragment : PreferenceFragmentCompat() {
                 view.alpha = 0f
                 view.translationY = 24f
                 view.animate().alpha(1f).translationY(0f)
-                    .setStartDelay(60L + i * 25L).setDuration(260)
+                    .setStartDelay(50L + i * 20L).setDuration(240)
                     .setInterpolator(DecelerateInterpolator()).start()
             }
         }
         dialog.show()
     }
 
-    // Notices of the bundled third-party code, shipped in the APK as Apache-2.0 and MIT require.
     private fun showLicenses() {
         val context = requireContext()
         val text = runCatching {
             context.assets.open("THIRD_PARTY_NOTICES.txt").bufferedReader().use { it.readText() }
         }.getOrDefault("")
         MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.about_licenses_title)
-                .setMessage(getString(R.string.about_licenses_header) + "\n\n" + text)
-                .setPositiveButton(R.string.done, null)
-                .show()
+            .setTitle(R.string.about_licenses_title)
+            .setMessage(getString(R.string.about_licenses_header) + "\n\n" + text)
+            .setPositiveButton(R.string.done, null)
+            .show()
     }
 
     private fun openLink(url: String) {
@@ -544,109 +926,10 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        listView.layoutAnimation = AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_slide_in)
-    }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun buildShareableLogFile(): File {
-        val context = requireContext()
-        val outDir = File(context.cacheDir, "shared_logs")
-        if (!outDir.exists()) {
-            outDir.mkdirs()
-        }
-
-        val fileName = "swiftspace_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
-        val outFile = File(outDir, fileName)
-        FileOutputStream(outFile).use { fos ->
-            val header = buildString {
-                append("Caption: Manual Log Share from Settings\n\n")
-                append(getDeviceInfoString())
-                append("\n")
-            }
-            fos.write(header.toByteArray(StandardCharsets.UTF_8))
-
-            // Engine logs mirrored to files by FileLog; logcat alone loses them on ROMs
-            // that filter app logs below ERROR.
-            val engineLogs = FileLog.getLogDir(context).listFiles()
-                ?.sortedWith(compareBy({ it.name.removeSuffix(".old") }, { !it.name.endsWith(".old") }))
-                .orEmpty()
-            for (logFile in engineLogs) {
-                fos.write("\n--- ENGINE LOG: ${logFile.name} ---\n".toByteArray(StandardCharsets.UTF_8))
-                logFile.inputStream().use { it.copyTo(fos) }
-            }
-            fos.write("\n--- LOGCAT (system) ---\n".toByteArray(StandardCharsets.UTF_8))
-
-            val process = Runtime.getRuntime().exec("logcat -d -v threadtime")
-            process.inputStream.use { input ->
-                val buffer = ByteArray(8192)
-                while (true) {
-                    val len = input.read(buffer)
-                    if (len <= 0) break
-                    fos.write(buffer, 0, len)
-                }
-            }
-        }
-        return outFile
-    }
-
-    private fun shareLogFile(file: File) {
-        val context = requireContext()
-        val authority = context.packageName + ".fileprovider"
-        val uri = FileProvider.getUriForFile(context, authority, file)
-
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "SwiftSpace debug logs")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        startActivity(Intent.createChooser(sendIntent, getString(R.string.share_logs_chooser_title)))
-    }
-
-    override fun onResume() {
-        super.onResume()
-        refreshProxyEntry()
-        refreshSecuritySummary()
-        refreshFavoritesSummary()
-    }
-
-    private fun refreshProxyEntry() {
-        val pref = findPreference<Preference>("proxy_subscriptions") ?: return
-        val sources = runCatching { ProxyConfig.sources() }.getOrElse {
-            toast(R.string.proxy_save_failed)
-            return
-        }
-        val empty = sources.isEmpty()
-        pref.setTitle(if (empty) R.string.proxy_import_title else R.string.proxy_mine)
-        pref.summary = if (empty) getString(R.string.proxy_import_hint)
-                else getString(R.string.proxy_catalog_count, sources.size, sources.sumOf { it.count })
-        pref.setOnPreferenceClickListener {
-            if (empty) editProxySource(null) { refreshProxyEntry() }
-            else SettingActivity.openProxies(requireContext())
-            true
-        }
-    }
-
-    private fun getDeviceInfoString(): String {
-        return buildString {
-            append("DEVICE INFORMATION\n")
-            append("------------------\n")
-            append("Android Version: ").append(Build.VERSION.RELEASE).append("\n")
-            append("SDK Level: ").append(Build.VERSION.SDK_INT).append("\n")
-            append("Build ID: ").append(Build.ID).append("\n")
-            append("Build Display: ").append(Build.DISPLAY).append("\n")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                append("Security Patch: ").append(Build.VERSION.SECURITY_PATCH).append("\n")
-            }
-            append("Manufacturer: ").append(Build.MANUFACTURER).append("\n")
-            append("Brand: ").append(Build.BRAND).append("\n")
-            append("Model: ").append(Build.MODEL).append("\n")
-            append("Device: ").append(Build.DEVICE).append("\n")
-            append("Product: ").append(Build.PRODUCT).append("\n")
-            append("Board: ").append(Build.BOARD).append("\n")
-            append("Hardware: ").append(Build.HARDWARE).append("\n")
-            append("Supported ABIs: ").append(Build.SUPPORTED_ABIS.joinToString()).append("\n")
-        }
+    companion object {
+        private const val CONTACT_EMAIL = "support@lqstudio.uk"
+        private const val LICENSES = "licenses"
     }
 }
