@@ -84,22 +84,16 @@ public final class EngineHealthRegistry {
     public static String toDiagnosticReport() {
         StringBuilder sb = new StringBuilder();
         sb.append("api: ").append(Build.VERSION.SDK_INT)
-                .append(" (Android ").append(Build.VERSION.RELEASE).append(")
-");
-        sb.append("native_jni_hook: ").append(getNativeJniHookStatus()).append('
-');
-        sb.append("hooks_installed: ").append(sInstalledCount.get()).append('
-');
-        sb.append("hooks_recovered: ").append(sRecoveredCount.get()).append('
-');
+                .append(" (Android ").append(Build.VERSION.RELEASE).append(")\n");
+        sb.append("native_jni_hook: ").append(getNativeJniHookStatus()).append('\n');
+        sb.append("hooks_installed: ").append(sInstalledCount.get()).append('\n');
+        sb.append("hooks_recovered: ").append(sRecoveredCount.get()).append('\n');
         sb.append("hooks_failed: ").append(sFailedCount.get());
         Map<String, String> failures = getFailures();
         if (!failures.isEmpty()) {
-            sb.append("
-failed_details:");
+            sb.append("\nfailed_details:");
             for (Map.Entry<String, String> entry : failures.entrySet()) {
-                sb.append("
-  - ").append(entry.getKey()).append(": ").append(entry.getValue());
+                sb.append("\n  - ").append(entry.getKey()).append(": ").append(entry.getValue());
             }
         }
         return sb.toString();
