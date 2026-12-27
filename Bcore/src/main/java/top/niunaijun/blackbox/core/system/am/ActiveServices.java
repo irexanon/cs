@@ -39,7 +39,7 @@ public class ActiveServices {
 
     public void startService(Intent intent, String resolvedType, boolean requireForeground, int userId) {
         ResolveInfo resolveInfo = resolveService(intent, resolvedType, userId);
-        if (resolveInfo == null)
+        if (resolveInfo == null || resolveInfo.serviceInfo == null)
             return;
 
         ServiceInfo serviceInfo = resolveInfo.serviceInfo;
@@ -77,7 +77,7 @@ public class ActiveServices {
             }
             runningServiceRecord.mStartId.set(0);
             ResolveInfo resolveInfo = resolveService(intent, resolvedType, userId);
-            if (resolveInfo == null)
+            if (resolveInfo == null || resolveInfo.serviceInfo == null)
                 return 0;
             ServiceInfo serviceInfo = resolveInfo.serviceInfo;
             ProcessRecord processRecord = BProcessManagerService.get().startProcessLocked(serviceInfo.packageName, serviceInfo.processName, userId, -1, Binder.getCallingPid());
@@ -94,7 +94,7 @@ public class ActiveServices {
 
     public Intent bindService(Intent intent, final IBinder binder, String resolvedType, int userId) {
         ResolveInfo resolveInfo = resolveService(intent, resolvedType, userId);
-        if (resolveInfo == null)
+        if (resolveInfo == null || resolveInfo.serviceInfo == null)
             return intent;
         ServiceInfo serviceInfo = resolveInfo.serviceInfo;
         ProcessRecord processRecord = BProcessManagerService.get().startProcessLocked(

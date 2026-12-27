@@ -66,9 +66,15 @@ object GmsRepository {
             try {
                 when (action) {
                     Action.ENABLE -> {
-                        val result = core.installGms(id)
-                        if (!result.success || !core.isInstallGms(id))
+                        var result = core.installGms(id)
+                        if (!result.success || !core.isInstallGms(id)) {
+                            android.util.Log.w("GmsRepository", "installGms first attempt failed for userId=$id: ${result.msg}, retrying")
+                            result = core.installGms(id)
+                        }
+                        if (!result.success || !core.isInstallGms(id)) {
+                            android.util.Log.e("GmsRepository", "installGms failed for userId=$id: ${result.msg}")
                             failure = result.msg?.takeIf { it.isNotBlank() } ?: getString(R.string.gms_apply_failed)
+                        }
                     }
                     Action.DISABLE -> if (core.hasGmsTraces(id) && !core.uninstallGms(id))
                         failure = getString(R.string.gms_apply_failed)

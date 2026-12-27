@@ -151,7 +151,12 @@ public class CrashMonitor {
                     try {
                         String pkg = getCurrentPackageName();
                         String hostPkg = BlackBoxCore.getHostPkg();
-                        boolean isGuestApp = pkg != null && hostPkg != null && !hostPkg.equals(pkg);
+                        boolean isVirtualProc = false;
+                        try {
+                            isVirtualProc = BlackBoxCore.get().isVirtualProcess();
+                        } catch (Throwable ignored) {
+                        }
+                        boolean isGuestApp = isVirtualProc || (pkg != null && hostPkg != null && !hostPkg.equals(pkg));
                         if (isGuestApp) {
                             // Log full stack to logcat for debugging (file log may be hard to fetch).
                             try {
@@ -553,13 +558,8 @@ public class CrashMonitor {
         
         @Override
         public boolean attemptRecovery(CrashInfo crashInfo) {
-            try {
-                
-                return true; 
-            } catch (Exception e) {
-                Slog.w(TAG, "Java exception recovery failed: " + e.getMessage());
-                return false;
-            }
+            // Do not falsely report recovery on uncaught Java exceptions; let normal crash termination run.
+            return false;
         }
         
         @Override

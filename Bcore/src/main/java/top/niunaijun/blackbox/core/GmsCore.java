@@ -2,11 +2,15 @@ package top.niunaijun.blackbox.core;
 
 import android.content.pm.PackageManager;
 
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.entity.pm.InstallResult;
+import top.niunaijun.blackbox.utils.Slog;
 
 
 public class GmsCore {
@@ -18,13 +22,18 @@ public class GmsCore {
     public static final String GSF_PKG = "com.google.android.gsf";
     public static final String VENDING_PKG = "com.android.vending";
 
+    private static final List<String> CORE_PACKAGES = Arrays.asList(
+            GMS_PKG,
+            GSF_PKG,
+            VENDING_PKG
+    );
+
     static {
         GOOGLE_APP.add(VENDING_PKG);
         GOOGLE_APP.add("com.google.android.play.games");
         GOOGLE_APP.add("com.google.android.wearable.app");
         GOOGLE_APP.add("com.google.android.wearable.app.cn");
 
-        
         GOOGLE_SERVICE.add(GMS_PKG);
         GOOGLE_SERVICE.add(GSF_PKG);
         GOOGLE_SERVICE.add("com.google.android.gsf.login");
@@ -47,47 +56,89 @@ public class GmsCore {
         return GOOGLE_APP.contains(str) || GOOGLE_SERVICE.contains(str);
     }
 
-    private static InstallResult installPackages(Set<String> list, int userId, Set<String> added) {
-        BlackBoxCore blackBoxCore = BlackBoxCore.get();
-        for (String packageName : list) {
-            if (blackBoxCore.isInstalled(packageName, userId)) {
-                continue;
-            }
-            try {
-                BlackBoxCore.getContext().getPackageManager().getApplicationInfo(packageName, 0);
-            } catch (PackageManager.NameNotFoundException e) {
-                
-                continue;
-            }
-            InstallResult installResult = blackBoxCore.installPackageAsUser(packageName, userId);
-            if (!installResult.success) {
-                return installResult;
-            }
-            added.add(packageName);
+    private static boolean isHostPackagePresent(String packageName) {
+        try {
+            BlackBoxCore.getContext().getPackageManager().getApplicationInfo(packageName, 0);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
         }
-        return new InstallResult();
     }
 
     private static void uninstallPackages(Set<String> list, int userId) {
         BlackBoxCore blackBoxCore = BlackBoxCore.get();
         for (String packageName : list) {
-            if (blackBoxCore.isInstalled(packageName, userId)) blackBoxCore.uninstallPackageAsUser(packageName, userId);
+            try {
+                if (blackBoxCore.isInstalled(packageName, userId)) {
+                    blackBoxCore.uninstallPackageAsUser(packageName, userId);
+                }
+            } catch (Throwable t) {
+                Slog.w(TAG, "uninstallPackages failed for " + packageName + " userId=" + userId + ": " + t.getMessage());
+            }
         }
     }
 
     public static InstallResult installGApps(int userId) {
-        Set<String> googleApps = new HashSet<>();
+        BlackBoxCore blackBoxCore = BlackBoxCore.get();
+        Set<String> added = new LinkedHashSet<>();
 
-        googleApps.addAll(GOOGLE_SERVICE);
-        googleApps.addAll(GOOGLE_APP);
-
-        Set<String> added = new HashSet<>();
-        InstallResult installResult = installPackages(googleApps, userId, added);
-        if (!installResult.success) {
-            uninstallPackages(added, userId);
-            return installResult;
+        // 1) Core GMS package is strictly required.
+        if (!blackBoxCore.isInstalled(GMS_PKG, userId)) {
+            if (!isHostPackagePresent(GMS_PKG)) {
+                return new InstallResult().installError("Google Play services is not installed on this device.");
+            }
+            InstallResult gmsResult = blackBoxCore.installPackageAsUser(GMS_PKG, userId);
+            if (gmsResult == null || !gmsResult.success) {
+                String msg = (gmsResult != null && gmsResult.msg != null && !gmsResult.msg.isEmpty())
+                        ? gmsResult.msg
+                        : "Failed to install " + GMS_PKG;
+                Slog.e(TAG, "installGApps: core GMS failed for userId=" + userId + ": " + msg);
+                return new InstallResult().installError(GMS_PKG, msg);
+            }
+            added.add(GMS_PKG);
         }
-        return installResult;
+
+        // 2) Install remaining core companions (GSF + Play Store) and optional helpers as best-effort.
+        // Never abort or roll back working GMS if an optional OEM/legacy helper package cannot be parsed.
+        Set<String> remaining = new LinkedHashSet<>();
+        for (String corePkg : CORE_PACKAGES) {
+            if (!GMS_PKG.equals(corePkg)) {
+                remaining.add(corePkg);
+            }
+        }
+        remaining.addAll(GOOGLE_SERVICE);
+        remaining.addAll(GOOGLE_APP);
+        remaining.remove(GMS_PKG);
+
+        for (String packageName : remaining) {
+            if (blackBoxCore.isInstalled(packageName, userId)) {
+                continue;
+            }
+            if (!isHostPackagePresent(packageName)) {
+                continue;
+            }
+            try {
+                InstallResult res = blackBoxCore.installPackageAsUser(packageName, userId);
+                if (res != null && res.success) {
+                    added.add(packageName);
+                } else {
+                    String err = res != null ? res.msg : "null result";
+                    Slog.w(TAG, "installGApps: skipping companion " + packageName
+                            + " for userId=" + userId + ": " + err);
+                }
+            } catch (Throwable t) {
+                Slog.w(TAG, "installGApps: exception installing companion " + packageName
+                        + " for userId=" + userId + ": " + t.getMessage());
+            }
+        }
+
+        if (!blackBoxCore.isInstalled(GMS_PKG, userId)) {
+            uninstallPackages(added, userId);
+            return new InstallResult().installError(GMS_PKG, "GMS not registered after install");
+        }
+        InstallResult ok = new InstallResult();
+        ok.packageName = GMS_PKG;
+        return ok;
     }
 
     public static void uninstallGApps(int userId) {

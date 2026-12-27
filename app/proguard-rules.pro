@@ -42,3 +42,6 @@
     @top.niunaijun.blackreflection.annotation.BConstructor.* <methods>;
     @top.niunaijun.blackreflection.annotation.BConstructorNotProcess.* <methods>;
 }
+# Keep WorkManager reflection entry points used by WorkManagerProxy
+-keep class androidx.work.WorkManager { *; }
+-keep class androidx.work.Configuration** { *; }

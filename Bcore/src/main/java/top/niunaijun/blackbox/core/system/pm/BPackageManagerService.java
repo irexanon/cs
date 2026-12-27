@@ -760,6 +760,36 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             if (packageName.equals(hostPackageName)) {
                 return result.installError("Cannot clone BlackBox app from within BlackBox. This would create infinite recursion and is not allowed for security reasons.");
             }
+
+            if (option.isFlag(InstallOption.FLAG_SYSTEM)) {
+                BPackageSettings existing;
+                synchronized (mPackages) {
+                    existing = mPackages.get(packageName);
+                }
+                if (existing != null
+                        && existing.pkg != null
+                        && existing.installOption != null
+                        && existing.installOption.isFlag(InstallOption.FLAG_SYSTEM)
+                        && apkFile.getAbsolutePath().equals(existing.pkg.baseCodePath)) {
+                    result.packageName = packageName;
+                    if (!existing.getInstalled(userId)) {
+                        BProcessManagerService.get().killPackageAsUser(packageName, userId);
+                        int exec = new top.niunaijun.blackbox.core.system.pm.installer.CreateUserExecutor()
+                                .exec(existing, option, userId);
+                        if (exec < 0) {
+                            return result.installError("create user dir error for " + packageName);
+                        }
+                        synchronized (mPackages) {
+                            existing.setInstalled(true, userId);
+                            existing.save();
+                        }
+                        onPackageInstalled(packageName, userId);
+                    }
+                    Slog.d(TAG, "installPackageAsUserLocked: fast-path reused system pkg="
+                            + packageName + " userId=" + userId);
+                    return result;
+                }
+            }
             
             
             if (packageName.contains("blackbox") || packageName.contains("niunaijun") || 

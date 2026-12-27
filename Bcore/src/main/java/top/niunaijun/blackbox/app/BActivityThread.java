@@ -205,13 +205,35 @@ public class BActivityThread extends IBActivityThread.Stub {
     }
 
     public Service createService(ServiceInfo serviceInfo, IBinder token) {
+        if (serviceInfo == null || serviceInfo.packageName == null || serviceInfo.name == null) {
+            Slog.w(TAG, "createService: invalid serviceInfo, skipping");
+            return null;
+        }
         if (!BActivityThread.currentActivityThread().isInit()) {
-            BActivityThread.currentActivityThread().bindApplication(serviceInfo.packageName, serviceInfo.processName);
+            try {
+                BActivityThread.currentActivityThread().bindApplication(serviceInfo.packageName, serviceInfo.processName);
+            } catch (Throwable t) {
+                Slog.e(TAG, "createService: bindApplication failed for " + serviceInfo.packageName + "/" + serviceInfo.name, t);
+                return null;
+            }
+        }
+        if (mBoundApplication == null || mBoundApplication.info == null) {
+            Slog.w(TAG, "createService: mBoundApplication not initialized for " + serviceInfo.packageName + "/" + serviceInfo.name + ", skipping");
+            return null;
         }
         ClassLoader classLoader = BRLoadedApk.get(mBoundApplication.info).getClassLoader();
+        if (classLoader == null) {
+            Slog.w(TAG, "createService: classLoader is null for " + serviceInfo.packageName + "/" + serviceInfo.name);
+            return null;
+        }
         Service service;
         try {
-            service = (Service) classLoader.loadClass(serviceInfo.name).newInstance();
+            Object instance = classLoader.loadClass(serviceInfo.name).newInstance();
+            if (!(instance instanceof Service)) {
+                Slog.w(TAG, "createService: " + serviceInfo.name + " is not a Service, skipping");
+                return null;
+            }
+            service = (Service) instance;
         } catch (ClassNotFoundException e) {
             
             if (serviceInfo.name.contains("google.android.gms") || 
@@ -260,13 +282,35 @@ public class BActivityThread extends IBActivityThread.Stub {
     }
 
     public JobService createJobService(ServiceInfo serviceInfo) {
+        if (serviceInfo == null || serviceInfo.packageName == null || serviceInfo.name == null) {
+            Slog.w(TAG, "createJobService: invalid serviceInfo, skipping");
+            return null;
+        }
         if (!BActivityThread.currentActivityThread().isInit()) {
-            BActivityThread.currentActivityThread().bindApplication(serviceInfo.packageName, serviceInfo.processName);
+            try {
+                BActivityThread.currentActivityThread().bindApplication(serviceInfo.packageName, serviceInfo.processName);
+            } catch (Throwable t) {
+                Slog.e(TAG, "createJobService: bindApplication failed for " + serviceInfo.packageName + "/" + serviceInfo.name, t);
+                return null;
+            }
+        }
+        if (mBoundApplication == null || mBoundApplication.info == null) {
+            Slog.w(TAG, "createJobService: mBoundApplication not initialized for " + serviceInfo.packageName + "/" + serviceInfo.name + ", skipping");
+            return null;
         }
         ClassLoader classLoader = BRLoadedApk.get(mBoundApplication.info).getClassLoader();
+        if (classLoader == null) {
+            Slog.w(TAG, "createJobService: classLoader is null for " + serviceInfo.packageName + "/" + serviceInfo.name);
+            return null;
+        }
         JobService service;
         try {
-            service = (JobService) classLoader.loadClass(serviceInfo.name).newInstance();
+            Object instance = classLoader.loadClass(serviceInfo.name).newInstance();
+            if (!(instance instanceof JobService)) {
+                Slog.w(TAG, "createJobService: " + serviceInfo.name + " is not a JobService (" + instance.getClass().getName() + "), skipping");
+                return null;
+            }
+            service = (JobService) instance;
         } catch (ClassNotFoundException e) {
             
             if (serviceInfo.name.contains("google.android.gms") || 

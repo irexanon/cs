@@ -234,11 +234,20 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                         || auth.equals("com.google.android.gms.chimera")
                         || auth.equals("com.huawei.android.launcher.settings")
                         || auth.equals("com.hihonor.android.launcher.settings")) {
-                    content = method.invoke(who, args);
-                    if (content != null) {
-                        ContentProviderDelegate.update(content, (String) auth);
+                    try {
+                        content = method.invoke(who, args);
+                        if (content != null) {
+                            ContentProviderDelegate.update(content, (String) auth);
+                        }
+                        return content;
+                    } catch (java.lang.reflect.InvocationTargetException ite) {
+                        Throwable cause = ite.getCause();
+                        if (cause instanceof SecurityException) {
+                            Slog.w(TAG, "Host provider denied (" + auth + "), returning null safely: " + cause.getMessage());
+                            return null;
+                        }
+                        throw cause != null ? cause : ite;
                     }
-                    return content;
                 } else {
                     
 

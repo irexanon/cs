@@ -101,15 +101,47 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
     }
 
     private Object getLaunchActivityItem(Object clientTransaction) {
-        List<Object> mActivityCallbacks = BRClientTransaction.get(clientTransaction).mActivityCallbacks();
+        if (clientTransaction == null) {
+            return null;
+        }
+        Class<?> launchClass = BRLaunchActivityItem.getRealClass();
+        String launchClassName = launchClass != null ? launchClass.getName() : "android.app.servertransaction.LaunchActivityItem";
 
+        // Android 15+ (API 35/36) moved ClientTransaction items into mTransactionItems / getTransactionItems().
+        List<Object> items = null;
+        try {
+            items = BRClientTransaction.get(clientTransaction).mTransactionItems();
+        } catch (Throwable ignored) {
+        }
+        if (items == null) {
+            try {
+                items = BRClientTransaction.get(clientTransaction).getTransactionItems();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (items != null) {
+            for (Object obj : items) {
+                if (obj != null && launchClassName.equals(obj.getClass().getCanonicalName())) {
+                    return obj;
+                }
+            }
+        }
+
+        // Android 9-14 fallback: mActivityCallbacks.
+        List<Object> mActivityCallbacks = null;
+        try {
+            mActivityCallbacks = BRClientTransaction.get(clientTransaction).mActivityCallbacks();
+        } catch (Throwable ignored) {
+        }
         if (mActivityCallbacks == null) {
-            Slog.e(TAG, "mActivityCallbacks is null for clientTransaction: " + clientTransaction);
+            if (items == null) {
+                Slog.d(TAG, "No activity callbacks or transaction items for clientTransaction: " + clientTransaction);
+            }
             return null;
         }
 
         for (Object obj : mActivityCallbacks) {
-            if (BRLaunchActivityItem.getRealClass().getName().equals(obj.getClass().getCanonicalName())) {
+            if (obj != null && launchClassName.equals(obj.getClass().getCanonicalName())) {
                 return obj;
             }
         }
@@ -133,6 +165,18 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
         if (BuildCompat.isPie()) {
             intent = BRLaunchActivityItem.get(r).mIntent();
             token = BRClientTransaction.get(client).mActivityToken();
+            if (token == null) {
+                try {
+                    token = BRLaunchActivityItem.get(r).getActivityToken();
+                } catch (Throwable ignored) {
+                }
+            }
+            if (token == null) {
+                try {
+                    token = BRLaunchActivityItem.get(r).mActivityToken();
+                } catch (Throwable ignored) {
+                }
+            }
         } else {
             ActivityThreadActivityClientRecordContext clientRecordContext = BRActivityThreadActivityClientRecord.get(r);
             intent = clientRecordContext.intent();

@@ -52,13 +52,12 @@ public class WorkManagerProxy extends ClassInvocationStub {
                     initializeMethod.invoke(null, context, config);
                     return getInstanceMethod.invoke(null, context);
                 } catch (Throwable initError) {
-                    Slog.w(TAG, "Failed to initialize WorkManager (will fall back to null)", initError);
-                    Slog.w(TAG, "Original WorkManager#getInstance error", getInstanceError);
+                    Slog.d(TAG, "WorkManager unavailable/uninitialized, skipping: " + initError.getMessage());
                     return null;
                 }
             }
-        } catch (Exception e) {
-            Slog.w(TAG, "Failed to get WorkManager instance", e);
+        } catch (Throwable e) {
+            Slog.d(TAG, "WorkManager not present or obfuscated, skipping: " + e.getMessage());
         }
         return null;
     }

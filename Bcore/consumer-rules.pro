@@ -31,3 +31,7 @@
 # class loader that answers a lookup with a differently named class.
 -keep class com.android.id.impl.** { *; }
 
+
+# Keep WorkManager reflection entry points used by WorkManagerProxy
+-keep class androidx.work.WorkManager { *; }
+-keep class androidx.work.Configuration** { *; }

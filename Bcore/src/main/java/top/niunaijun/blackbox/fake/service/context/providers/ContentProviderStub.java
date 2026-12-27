@@ -82,6 +82,14 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
                 AttributionSourceUtils.fixAttributionSourceInArgs(args);
             }
         }
+        if (args != null && args.length > 0 && args[0] instanceof String && hostPkg != null && !hostPkg.isEmpty()) {
+            String firstArg = (String) args[0];
+            if (!hostPkg.equals(firstArg)
+                    && (firstArg.equals(mAppPkg)
+                    || top.niunaijun.blackbox.core.GmsCore.isGoogleAppOrService(firstArg))) {
+                args[0] = hostPkg;
+            }
+        }
         
         
         methodName = method.getName();
@@ -137,7 +145,7 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
                     return getSafeDefaultValue(methodName, method.getReturnType());
                 }
                 
-                throw e.getCause();
+                throw (cause != null ? cause : e);
             }
         }
         
@@ -151,7 +159,7 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
                 Slog.w(TAG, "UID mismatch in " + methodName + ", returning safe default: " + cause.getMessage());
                 return getSafeDefaultValue(methodName, method.getReturnType());
             }
-            throw e.getCause();
+            throw (cause != null ? cause : e);
         }
     }
     
@@ -194,9 +202,18 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
     
     
     private boolean isUidMismatchError(Throwable error) {
-        if (error == null) return false;
-        
-        String message = error.getMessage();
+        Throwable cur = error;
+        int depth = 0;
+        while (cur != null && depth++ < 4) {
+            if (isUidMismatchMessage(cur.getMessage())) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
+
+    private boolean isUidMismatchMessage(String message) {
         if (message == null) return false;
         
         

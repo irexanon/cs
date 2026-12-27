@@ -28,6 +28,7 @@ import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.core.env.SpacePolicyBridge;
 import top.niunaijun.blackbox.core.env.AppSystemEnv;
+import top.niunaijun.blackbox.core.GmsCore;
 import top.niunaijun.blackbox.core.env.SamsungHealthCompat;
 import top.niunaijun.blackbox.fake.FakeCore;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
@@ -344,22 +345,23 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             }
             
             
-            if ("com.android.vending".equals(packageName)) {
-                PackageInfo fake = createFakeGooglePlayServicesPackageInfo();
-                // Privacy-first (OG): by default keep Play Store fully fake.
-                // If needed for compatibility, allow an explicit opt-in fallback.
-                if (shouldAttachSigningInfo(flags) && isHostSigningFallbackEnabled()) {
+            int currentUserId = BlackBoxCore.getUserId();
+            boolean gmsEnabled = GmsCore.isInstalledGoogleService(currentUserId);
+
+            // Always check virtual BPackageManager first so installed Play Store / GMS return
+            // their real PackageInfo (including valid Google certificates) instead of an unsigned fake.
+            PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, flags, currentUserId);
+            if (packageInfo != null) {
+                boolean missingSigningInfo = BuildCompat.isPie() && packageInfo.signingInfo == null;
+                boolean missingSignatures = packageInfo.signatures == null || packageInfo.signatures.length == 0;
+                if (shouldAttachSigningInfo(flags)
+                        && (GmsCore.GMS_PKG.equals(packageName) || GmsCore.VENDING_PKG.equals(packageName))
+                        && (missingSigningInfo || missingSignatures)) {
                     PackageInfo real = tryGetRealHostPackageInfo(who, method, args);
                     if (real != null) {
-                        attachSigningInfo(fake, real);
+                        attachSigningInfo(packageInfo, real);
                     }
                 }
-                return fake;
-            }
-            
-            PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, flags, BlackBoxCore.getUserId());
-            if (packageInfo != null) {
-                
                 if (packageInfo.requestedPermissions != null && packageInfo.requestedPermissionsFlags != null) {
                     for (int i = 0; i < packageInfo.requestedPermissions.length; i++) {
                         String perm = packageInfo.requestedPermissions[i];
@@ -372,6 +374,23 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                     }
                 }
                 return packageInfo;
+            }
+
+            if (GmsCore.VENDING_PKG.equals(packageName)) {
+                if (gmsEnabled) {
+                    PackageInfo real = tryGetRealHostPackageInfo(who, method, args);
+                    if (real != null) {
+                        return real;
+                    }
+                }
+                PackageInfo fake = createFakeGooglePlayServicesPackageInfo();
+                if (shouldAttachSigningInfo(flags) && (gmsEnabled || isHostSigningFallbackEnabled())) {
+                    PackageInfo real = tryGetRealHostPackageInfo(who, method, args);
+                    if (real != null) {
+                        attachSigningInfo(fake, real);
+                    }
+                }
+                return fake;
             }
             if (AppSystemEnv.isOpenPackage(packageName)) {
                 MethodParameterUtils.replaceUserIdIfNeeded(args, args.length - 1);
@@ -449,6 +468,67 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             
             Slog.d(TAG, "GetPackageInfo: Providing fake Google Play Services info");
             return packageInfo;
+        }
+    }
+
+    @ProxyMethod("getPackageInfoVersioned")
+    public static class GetPackageInfoVersioned extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            if (args != null && args.length >= 2 && args[0] != null) {
+                String packageName = null;
+                try {
+                    Object vp = args[0];
+                    Method getPkg = vp.getClass().getMethod("getPackageName");
+                    Object nameObj = getPkg.invoke(vp);
+                    if (nameObj instanceof String) {
+                        packageName = (String) nameObj;
+                    }
+                } catch (Throwable ignored) {
+                }
+                if (packageName != null) {
+                    if (shouldHideHostSamsungAccountForSamsungHealth(packageName)) {
+                        return null;
+                    }
+                    int flags = MethodParameterUtils.toInt(args[1]);
+                    int currentUserId = BlackBoxCore.getUserId();
+                    PackageInfo packageInfo = BlackBoxCore.getBPackageManager().getPackageInfo(packageName, flags, currentUserId);
+                    if (packageInfo != null) {
+                        boolean missingSigningInfo = BuildCompat.isPie() && packageInfo.signingInfo == null;
+                        boolean missingSignatures = packageInfo.signatures == null || packageInfo.signatures.length == 0;
+                        if ((flags & (0x00000040 | 0x08000000)) != 0
+                                && (GmsCore.GMS_PKG.equals(packageName) || GmsCore.VENDING_PKG.equals(packageName))
+                                && (missingSigningInfo || missingSignatures)) {
+                            try {
+                                Object[] argsCopy = args.clone();
+                                MethodParameterUtils.replaceUserIdIfNeeded(argsCopy, argsCopy.length - 1);
+                                Object realObj = method.invoke(who, argsCopy);
+                                if (realObj instanceof PackageInfo) {
+                                    PackageInfo real = (PackageInfo) realObj;
+                                    if (BuildCompat.isPie() && real.signingInfo != null) packageInfo.signingInfo = real.signingInfo;
+                                    if (real.signatures != null && real.signatures.length > 0) packageInfo.signatures = real.signatures;
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        return packageInfo;
+                    }
+                    if (GmsCore.VENDING_PKG.equals(packageName) && GmsCore.isInstalledGoogleService(currentUserId)) {
+                        try {
+                            MethodParameterUtils.replaceUserIdIfNeeded(args, args.length - 1);
+                            return method.invoke(who, args);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (AppSystemEnv.isOpenPackage(packageName)) {
+                        MethodParameterUtils.replaceUserIdIfNeeded(args, args.length - 1);
+                        return method.invoke(who, args);
+                    }
+                    return null;
+                }
+            }
+            MethodParameterUtils.replaceUserIdIfNeeded(args, args.length - 1);
+            return method.invoke(who, args);
         }
     }
 

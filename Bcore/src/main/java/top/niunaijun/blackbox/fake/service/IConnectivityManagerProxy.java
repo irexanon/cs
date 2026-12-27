@@ -34,15 +34,29 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
         if (args == null) return;
         String hostPkg = BlackBoxCore.getHostPkg();
         String appPkg = null;
+        int userId = 0;
         try {
             appPkg = BActivityThread.getAppPackageName();
+            userId = BActivityThread.getUserId();
         } catch (Throwable ignored) {
         }
         if (hostPkg != null && !hostPkg.isEmpty()) {
             for (int i = 0; i < args.length; i++) {
                 Object arg = args[i];
-                if (arg instanceof String && appPkg != null && appPkg.equals(arg)) {
-                    args[i] = hostPkg;
+                if (arg instanceof String) {
+                    String s = (String) arg;
+                    if (hostPkg.equals(s)) continue;
+                    boolean shouldRewrite = (appPkg != null && appPkg.equals(s))
+                            || top.niunaijun.blackbox.core.GmsCore.isGoogleAppOrService(s);
+                    if (!shouldRewrite && s.contains(".")) {
+                        try {
+                            shouldRewrite = BlackBoxCore.get().isInstalled(s, userId);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (shouldRewrite) {
+                        args[i] = hostPkg;
+                    }
                 }
             }
         }
@@ -715,7 +729,15 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     public static class GetNetworkInfoForUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteCallingPackageForHost(args);
             try {
+                if (args != null && args.length > 1 && args[1] instanceof Integer) {
+                    int passedUid = (Integer) args[1];
+                    int hostUid = BlackBoxCore.getHostUid();
+                    if (passedUid != hostUid && passedUid >= 10000) {
+                        args[1] = hostUid;
+                    }
+                }
                 Object result = method.invoke(who, args);
                 if (result != null) {
                     return result;
@@ -727,6 +749,60 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                 Slog.w(TAG, "getNetworkInfoForUid failed, returning fallback: " + t.getMessage());
             }
             return createNetworkInfo(ConnectivityManager.TYPE_WIFI, 0, "WIFI", "");
+        }
+    }
+
+    @ProxyMethod("pendingListenForNetwork")
+    public static class PendingListenForNetwork extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteCallingPackageForHost(args);
+            try {
+                return method.invoke(who, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                Throwable cause = e.getCause();
+                if (cause instanceof SecurityException) {
+                    Slog.w(TAG, "pendingListenForNetwork SecurityException suppressed: " + cause.getMessage());
+                    return null;
+                }
+                throw cause != null ? cause : e;
+            }
+        }
+    }
+
+    @ProxyMethod("pendingRequestForNetwork")
+    public static class PendingRequestForNetwork extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteCallingPackageForHost(args);
+            try {
+                return method.invoke(who, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                Throwable cause = e.getCause();
+                if (cause instanceof SecurityException) {
+                    Slog.w(TAG, "pendingRequestForNetwork SecurityException suppressed: " + cause.getMessage());
+                    return null;
+                }
+                throw cause != null ? cause : e;
+            }
+        }
+    }
+
+    @ProxyMethod("registerDefaultNetworkCallbackForUid")
+    public static class RegisterDefaultNetworkCallbackForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteCallingPackageForHost(args);
+            try {
+                return method.invoke(who, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                Throwable cause = e.getCause();
+                if (cause instanceof SecurityException) {
+                    Slog.w(TAG, "registerDefaultNetworkCallbackForUid SecurityException suppressed: " + cause.getMessage());
+                    return null;
+                }
+                throw cause != null ? cause : e;
+            }
         }
     }
 
