@@ -91,7 +91,7 @@ class AutoTestEngine(
     fun run(): AutoTestProgress {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(startedAtMs))
         val sessionDir = File(appContext.cacheDir, "autotest_tmp_$stamp").apply { mkdirs() }
-        val gmsRepo = GmsRepository()
+        val gmsRepo = GmsRepository
         val originalGmsPolicy = CloneStore.currentGroup().gmsEnabled
 
         try {
