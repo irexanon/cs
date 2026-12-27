@@ -44,6 +44,33 @@ public class BAccountManager extends BlackManager<IBAccountManagerService> {
         return null;
     }
 
+    public AuthenticatorDescription[] getAuthenticatorTypesForUser(int userId) {
+        try {
+            return getService().getAuthenticatorTypes(userId);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public Account[] getAccountsForUser(String type, int userId) {
+        try {
+            return getService().getAccountsAsUser(type, userId);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public boolean removeAccountExplicitlyForUser(Account account, int userId) {
+        try {
+            return getService().removeAccountExplicitly(account, userId);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public AuthenticatorDescription[] getAuthenticatorTypes() {
         try {
             return getService().getAuthenticatorTypes(BActivityThread.getUserId());

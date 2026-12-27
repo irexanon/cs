@@ -579,4 +579,45 @@
     <string name="root_hide">Hide root</string>
     <string name="fake_location_favorites_title">Saved locations</string>
     <string name="fake_location_joystick_default_title">Joystick on launch</string>
+
+    <!-- SwiftSpace v1.3.0 AppTwin full port -->
+    <string name="space_details_title">Space Details</string>
+    <string name="space_details_settings_subtitle">Storage usage, reset data, accounts &amp; ZIP backups</string>
+    <string name="space_hero_meta">%1$d app(s) · %2$s</string>
+    <string name="space_tab_storage">Storage</string>
+    <string name="space_tab_perms">Perms</string>
+    <string name="space_tab_accounts">Accounts</string>
+    <string name="space_tab_backups">Backups</string>
+    <string name="space_btn_rename">Rename</string>
+    <string name="space_btn_clear">Reset Data</string>
+    <string name="space_btn_delete">Delete</string>
+    <string name="space_empty_clones">No cloned apps in this space yet.</string>
+    <string name="space_empty_accounts">No virtual accounts in this space yet.</string>
+    <string name="space_empty_backups">No ZIP backups created for this space yet.</string>
+    <string name="space_open_host_perms">Open Host Permissions Manager</string>
+    <string name="space_perm_allowed">Allowed in this space</string>
+    <string name="space_perm_denied">Denied in this space</string>
+    <string name="space_create_zip_backup">Create Full ZIP Backup</string>
+    <string name="space_clear_clone_title">Reset %1$s data?</string>
+    <string name="space_clear_clone_message">Clears this clone\'s saved data and cache while keeping it installed in the space.</string>
+    <string name="space_clear_all_title">Reset all data in %1$s?</string>
+    <string name="space_clear_all_message">Clears data for every clone in this space. Apps remain installed.</string>
+    <string name="space_clear_done">Data cleared</string>
+    <string name="space_remove_account_title">Remove account?</string>
+    <string name="space_remove_account_msg">Removes %1$s from this space. Other spaces are unaffected.</string>
+    <string name="space_backup_created">ZIP backup saved (%1$s)</string>
+    <string name="space_backup_restore">Restore from backup</string>
+    <string name="space_backup_restored">Restored %1$d file(s)</string>
+    <string name="space_backup_export_file">Export ZIP file</string>
+    <string name="space_backup_delete">Delete backup</string>
+    <string name="onboarding_menu_title">How SwiftSpace works</string>
+    <string name="onboarding_title">Isolated spaces, zero mess</string>
+    <string name="onboarding_subtitle">Every space keeps its own logins, app data, and settings completely separate.</string>
+    <string name="onboarding_point1_title">Separate Identities</string>
+    <string name="onboarding_point1_desc">Run multiple accounts side by side with isolated storage and accounts.</string>
+    <string name="onboarding_point2_title">Original Apps Stay Safe</string>
+    <string name="onboarding_point2_desc">Creating, resetting, or deleting clones never touches your real phone apps.</string>
+    <string name="onboarding_point3_title">Full Control &amp; Backups</string>
+    <string name="onboarding_point3_desc">Manage clone permissions, per-app logs, and SHA-256 verified ZIP backups.</string>
+    <string name="onboarding_cta">Get Started</string>
 </resources>

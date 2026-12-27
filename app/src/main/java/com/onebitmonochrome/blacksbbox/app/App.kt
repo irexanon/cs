@@ -7,6 +7,9 @@ import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
 import top.niunaijun.blackbox.BlackBoxCore
+import com.onebitmonochrome.blacksbbox.util.GuestCrashJournal
+import com.onebitmonochrome.blacksbbox.util.OperationJournal
+import com.onebitmonochrome.blacksbbox.util.ShortcutReconciler
 import com.onebitmonochrome.blacksbbox.util.ThemeManager
 
 
@@ -80,7 +83,12 @@ class App : Application() {
                 Log.e("App", "Error applying dark mode: ${e.message}")
             }
 
+            GuestCrashJournal.install(this)
             AppManager.doOnCreate(mContext)
+            Thread {
+                runCatching { OperationJournal.recoverPending(this) }
+                runCatching { ShortcutReconciler.reconcile(this) }
+            }.start()
         } catch (e: Exception) {
             Log.e("App", "Error in onCreate: ${e.message}")
         }

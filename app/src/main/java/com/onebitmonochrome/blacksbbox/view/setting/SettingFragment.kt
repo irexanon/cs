@@ -48,7 +48,11 @@ import com.onebitmonochrome.blacksbbox.view.fake.FakeManagerActivity
 import com.onebitmonochrome.blacksbbox.view.gms.GmsManagerActivity
 import com.onebitmonochrome.blacksbbox.view.lock.LockActivity
 import com.onebitmonochrome.blacksbbox.view.log.LogActivity
+import com.onebitmonochrome.blacksbbox.util.GuestCrashJournal
+import com.onebitmonochrome.blacksbbox.util.GuestCrashRedactor
+import com.onebitmonochrome.blacksbbox.util.OnboardingSheet
 import com.onebitmonochrome.blacksbbox.view.permissions.PermissionsActivity
+import com.onebitmonochrome.blacksbbox.view.space.SpaceDetailsActivity
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.fake.network.ProxyConfig
 import top.niunaijun.blackbox.utils.FileLog
@@ -300,6 +304,17 @@ class SettingFragment : Fragment() {
                     badgeColor = if (notifOk) R.color.primary_container else R.color.error_container,
                     badgeTextColor = if (notifOk) R.color.on_primary_container else R.color.on_error_container,
                     onClick = { ClonePermissionManager.openNotificationSettings(ctx) }
+                ),
+                RowSpec(
+                    title = getString(R.string.space_details_title),
+                    subtitle = getString(R.string.space_details_settings_subtitle),
+                    icon = R.drawable.ic_folder_storage,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    onClick = {
+                        val gid = CloneStore.groups().firstOrNull()?.id ?: return@RowSpec
+                        SpaceDetailsActivity.start(ctx, gid)
+                    }
                 ),
                 RowSpec(
                     title = getString(R.string.album_management),
@@ -609,6 +624,14 @@ class SettingFragment : Fragment() {
                     onClick = { UpdateChecker.check(requireActivity()) }
                 ),
                 RowSpec(
+                    title = getString(R.string.onboarding_menu_title),
+                    subtitle = getString(R.string.onboarding_subtitle),
+                    icon = R.drawable.ic_update_spark,
+                    badgeBg = R.color.primary_container,
+                    iconTint = R.color.on_primary_container,
+                    onClick = { OnboardingSheet.show(ctx) }
+                ),
+                RowSpec(
                     title = getString(R.string.settings_contact_title),
                     subtitle = CONTACT_EMAIL,
                     icon = R.drawable.ic_mail_contact,
@@ -806,6 +829,10 @@ class SettingFragment : Fragment() {
             for (logFile in engineLogs) {
                 fos.write("\n--- ENGINE LOG: ${logFile.name} ---\n".toByteArray(StandardCharsets.UTF_8))
                 logFile.inputStream().use { it.copyTo(fos) }
+            }
+            val crashes = GuestCrashJournal.exportText(context, redact = true)
+            if (crashes.isNotBlank()) {
+                fos.write(("\n--- CRASH JOURNAL (REDACTED) ---\n" + crashes + "\n").toByteArray(StandardCharsets.UTF_8))
             }
             fos.write("\n--- LOGCAT (system) ---\n".toByteArray(StandardCharsets.UTF_8))
             val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-v", "threadtime"))

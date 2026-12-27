@@ -27,6 +27,8 @@ import com.onebitmonochrome.blacksbbox.databinding.ActivityLogBinding
 import com.onebitmonochrome.blacksbbox.databinding.ItemLogEntryBinding
 import com.onebitmonochrome.blacksbbox.databinding.ItemLogFindingBinding
 import com.onebitmonochrome.blacksbbox.util.ExpressiveMotion
+import com.onebitmonochrome.blacksbbox.util.GuestCrashJournal
+import com.onebitmonochrome.blacksbbox.util.GuestCrashRedactor
 import com.onebitmonochrome.blacksbbox.util.inflate
 import com.onebitmonochrome.blacksbbox.util.toast
 import com.onebitmonochrome.blacksbbox.view.base.BaseActivity
@@ -79,7 +81,7 @@ class LogActivity : BaseActivity() {
         if (uri == null) return@registerForActivityResult
         runCatching {
             contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(currentFilteredText.ifBlank { fullRawText }.toByteArray(Charsets.UTF_8))
+                out.write(GuestCrashRedactor.redact(currentFilteredText.ifBlank { fullRawText }).toByteArray(Charsets.UTF_8))
             }
             toast(R.string.log_export_done)
         }.onFailure {
@@ -246,6 +248,11 @@ class LogActivity : BaseActivity() {
         binding.statusStrip.text = getString(R.string.self_check_running)
         thread {
             val sb = StringBuilder()
+            val crashText = GuestCrashJournal.exportText(this, redact = true)
+            if (crashText.isNotBlank()) {
+                sb.appendLine("=== PERSISTENT CRASH JOURNAL ===")
+                sb.appendLine(crashText)
+            }
             val engineFiles = runCatching {
                 FileLog.getLogDir(this).listFiles()
                     ?.sortedByDescending { it.lastModified() }
@@ -405,7 +412,7 @@ class LogActivity : BaseActivity() {
             val dir = File(cacheDir, "shared_logs").apply { mkdirs() }
             val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
             val outFile = File(dir, "swiftspace_${selectedFilterId.replace(Regex("[^a-zA-Z0-9_]"), "_")}_$stamp.txt")
-            outFile.writeText(text, Charsets.UTF_8)
+            outFile.writeText(GuestCrashRedactor.redact(text), Charsets.UTF_8)
             val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", outFile)
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"

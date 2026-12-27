@@ -26,6 +26,7 @@ import com.onebitmonochrome.blacksbbox.databinding.ViewGroupTitleBinding
 import com.onebitmonochrome.blacksbbox.util.AppLockManager
 import com.onebitmonochrome.blacksbbox.util.ExpressiveMotion
 import com.onebitmonochrome.blacksbbox.util.ExpressiveSheet
+import com.onebitmonochrome.blacksbbox.util.OnboardingSheet
 import com.onebitmonochrome.blacksbbox.util.RamBoostHelper
 import com.onebitmonochrome.blacksbbox.util.Resolution
 import com.onebitmonochrome.blacksbbox.util.SwiftSpaceBackup
@@ -128,7 +129,10 @@ class MainActivity : LoadingActivity() {
             initFab()
             initFreezeFab()
 
-            if (savedInstanceState == null) UpdateChecker.checkQuietly(this)
+            if (savedInstanceState == null) {
+                UpdateChecker.checkQuietly(this)
+                window.decorView.post { if (!isFinishing && !isDestroyed) OnboardingSheet.showIfNeeded(this) }
+            }
 
             try {
                 BlackBoxCore.get().onAfterMainActivityOnCreate(this)

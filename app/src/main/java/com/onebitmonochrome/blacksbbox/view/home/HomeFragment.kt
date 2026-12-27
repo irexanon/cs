@@ -55,6 +55,7 @@ import com.onebitmonochrome.blacksbbox.view.fake.FollowMyLocationOverlay
 import com.onebitmonochrome.blacksbbox.view.gallery.BlackBoxGalleryActivity
 import com.onebitmonochrome.blacksbbox.view.lock.LockActivity
 import com.onebitmonochrome.blacksbbox.view.log.LogActivity
+import com.onebitmonochrome.blacksbbox.view.space.SpaceDetailsActivity
 import com.onebitmonochrome.blacksbbox.view.main.MainActivity
 import com.onebitmonochrome.blacksbbox.view.spoof.DeviceSpoofingActivity
 import kotlinx.coroutines.Dispatchers
@@ -341,6 +342,9 @@ class HomeFragment : Fragment(), DragLayer.Listener {
                     viewModel.refreshLayout()
                 }
             }
+        }
+        sheet.action(R.string.space_details_title, R.drawable.ic_folder_storage) {
+            group?.let { SpaceDetailsActivity.start(requireContext(), it.id) }
         }
         sheet.action(R.string.blackbox_gallery_menu, R.drawable.ic_gallery_photo) {
             group?.let { BlackBoxGalleryActivity.start(requireContext(), it.id) }
