@@ -11,7 +11,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -56,6 +55,10 @@ jobs:
           keyPassword=swiftspace2026
           EOF
 
+      - name: Run Bcore Unit Tests
+        run: |
+          ./gradlew :Bcore:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build SwiftSpace Release APKs
         run: |
           ./gradlew :app:assembleRelease --no-daemon --stacktrace
@@ -66,6 +69,35 @@ jobs:
           cp app/build/outputs/apk/release/*.apk release_apks/
           ls -lh release_apks/
 
+      - name: Audit 16 KB ELF Alignment (arm64-v8a)
+        run: |
+          READELF="$ANDROID_HOME/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          APK="release_apks/SwiftSpace_1.6.0_arm64-v8a-release.apk"
+          TMP_SO="$RUNNER_TEMP/so_audit"
+          rm -rf "$TMP_SO" && mkdir -p "$TMP_SO"
+          unzip -q -o "$APK" "lib/arm64-v8a/*.so" -d "$TMP_SO"
+          echo "=== 16 KB ELF Page-Alignment Report ==="
+          FAIL_COUNT=0
+          PASS_COUNT=0
+          for so in "$TMP_SO"/lib/arm64-v8a/*.so; do
+            ALIGNS=$("$READELF" -lW "$so" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ' ')
+            OK=1
+            for a in $ALIGNS; do
+              case "$a" in
+                0x4000|0x10000|0x20000|0x40000|0x100000) ;;
+                *) OK=0 ;;
+              esac
+            done
+            if [ "$OK" -eq 1 ]; then
+              echo "PASS  $(basename "$so") -> LOAD align: $ALIGNS"
+              PASS_COUNT=$((PASS_COUNT + 1))
+            else
+              echo "WARN  $(basename "$so") -> LOAD align: $ALIGNS (< 16 KB)"
+              FAIL_COUNT=$((FAIL_COUNT + 1))
+            fi
+          done
+          echo "Summary: PASS=$PASS_COUNT WARN=$FAIL_COUNT"
+
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -75,14 +107,14 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5.0-engine
-          name: SwiftSpace v1.5.0 (Core Engine Upgrades)
+          tag_name: v1.6.0-hardening
+          name: SwiftSpace v1.6.0 (Hardening, Telemetry & CI Audit)
           body: |
-            ## SwiftSpace v1.5.0 — `:Bcore` Engine Upgrades
-            Real runtime enforcement & critical virtualization fixes inside `:Bcore`:
-            - **Recommended APK:** `SwiftSpace_1.5.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.5.0_universal-release.apk` (all devices)
-            - **Per-Clone Permission Enforcement (`SpacePolicyBridge`)**: Toggles in **Space Details → Perms** are now enforced inside `IPermissionManagerProxy`, `IAppOpsManagerProxy` (with Android 12+ `SyncNotedAppOp`), `IActivityManagerProxy` (Android 15+ `checkPermissionForDevice`), `IPackageManagerProxy`, and `ILocationManagerProxy`.
-            - **Per-Space Clipboard Isolation**: When **Clipboard Isolation Guard** is ON, `IClipboardManagerProxy` isolates copied clips per virtual `userId` so spaces cannot read each other's clipboard or leak to the host.
-            - **Fake GPS Engine Bug Fixes (`BLocation`)**: Fixed scrambled IPC `Parcel` order (`speed`/`bearing`/`accuracy`), added `altitude` + `elapsedRealtimeNanos`, realistic default accuracy (`6.5m` instead of `40m`), and Android 12+ `setMock(false)`.
+            ## SwiftSpace v1.6.0 — Hardening, Self-Debug Telemetry & Automated CI Audit
+            - **Recommended APK:** `SwiftSpace_1.6.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.6.0_universal-release.apk` (all devices)
+            - **Native C++ Memory Safety (`:Bcore/src/main/cpp`)**: Fixed uninitialized-`malloc` UB and leaks in `IO.cpp`, JNI `GetStringUTFChars` leak in `BoxCore.cpp`, null-safety in `DexFileHook.cpp`/`VMClassLoaderHook.cpp`, global-ref safety in `JniHook.cpp`, and removed dead `FileSystemHook.cpp` & `AntiDetection.cpp`.
+            - **Android 14/15/16 Compatibility & Privacy**: Fixed `BuildCompat.isU()` (API 34, not 33) + added `isV()`/`isBaklava()`; fixed `BroadcastManager` and `BPackageManagerService` receiver export flags for API 33+; disabled hardcoded 3rd-party `LogSender` Vercel endpoint.
+            - **Self-Debuggable Engine Telemetry**: Added `EngineHealthRegistry` + native `getJniHookStatus()`, removed duplicate `IJobServiceProxy` registration, wired into `HookManager`, guest `CrashMonitor` logs, and `SelfCheck` diagnostics.
+            - **Automated CI Verification**: Runs `:Bcore:testDebugUnitTest` and audits every `arm64-v8a` `.so` for 16 KB ELF `LOAD` page alignment via `llvm-readelf`.
           files: release_apks/*.apk
           make_latest: true

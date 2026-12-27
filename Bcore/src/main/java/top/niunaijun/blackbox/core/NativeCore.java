@@ -27,6 +27,7 @@ public class NativeCore {
     }
 
     public static native void init(int apiLevel);
+    public static native String getJniHookStatus();
 
     public static native void enableIO();
     public static native long socketOwner(int type, String src, int sp, String dst, int dp);

@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.core.env.EngineHealthRegistry;
 import top.niunaijun.blackbox.fake.delegate.AppInstrumentation;
 
 import top.niunaijun.blackbox.fake.service.HCallbackProxy;
@@ -239,9 +240,6 @@ public class HookManager {
                 addInjector(new IGraphicsStatsProxy());
             }
             
-            if (BuildCompat.isL()) {
-                addInjector(new IJobServiceProxy());
-            }
         }
         injectAll();
     }
@@ -269,13 +267,15 @@ public class HookManager {
     }
 
     void injectAll() {
+        EngineHealthRegistry.reset();
         for (IInjectHook value : mInjectors.values()) {
+            String hookName = value.getClass().getSimpleName();
             try {
                 Slog.d(TAG, "hook: " + value);
                 value.injectHook();
+                EngineHealthRegistry.recordInstalled(hookName);
             } catch (Exception e) {
                 Slog.d(TAG, "hook error: " + value);
-                
                 handleHookError(value, e);
             }
         }
@@ -284,27 +284,30 @@ public class HookManager {
     
     private void handleHookError(IInjectHook hook, Exception e) {
         String hookName = hook.getClass().getSimpleName();
-        
-        
-        Slog.e(TAG, "Hook failed: " + hookName + " - " + e.getMessage(), e);
-        
-        
-        if (hookName.contains("ActivityManager") || 
-            hookName.contains("PackageManager") ||
-            hookName.contains("WebView") ||
-            hookName.contains("ContentProvider")) {
-            
+        String reason = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+        Slog.e(TAG, "Hook failed: " + hookName + " - " + reason, e);
+        boolean recovered = false;
+        if (hookName.contains("ActivityManager") ||
+                hookName.contains("PackageManager") ||
+                hookName.contains("WebView") ||
+                hookName.contains("ContentProvider")) {
             Slog.w(TAG, "Critical hook failed: " + hookName + ", attempting recovery");
-            
             try {
-                
                 if (hook.isBadEnv()) {
                     Slog.d(TAG, "Attempting to recover hook: " + hookName);
                     hook.injectHook();
+                    recovered = true;
                 }
             } catch (Exception recoveryException) {
+                String recMsg = recoveryException.getMessage();
+                reason = recMsg != null ? recMsg : recoveryException.getClass().getSimpleName();
                 Slog.e(TAG, "Hook recovery failed: " + hookName, recoveryException);
             }
+        }
+        if (recovered) {
+            EngineHealthRegistry.recordRecovered(hookName);
+        } else {
+            EngineHealthRegistry.recordFailed(hookName, reason);
         }
     }
 

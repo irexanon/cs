@@ -1,114 +1,80 @@
-
-
-
-
 #include "IO.h"
 #include "Log.h"
+#include <cstring>
+#include <mutex>
+#include <string>
+#include <vector>
 
 jmethodID getAbsolutePathMethodId;
+static std::mutex g_rule_mutex;
+static std::vector<IO::RelocateInfo> relocate_rule;
 
-list<IO::RelocateInfo> relocate_rule;
-
-char *replace(const char *str, const char *src, const char *dst) {
-    const char *pos = str;
-    int count = 0;
-    while ((pos = strstr(pos, src))) {
-        count++;
-        pos += strlen(src);
+namespace {
+std::string replaceAll(const std::string &input, const std::string &src, const std::string &dst) {
+    if (src.empty()) return input;
+    std::string out;
+    out.reserve(input.size() + 32);
+    size_t pos = 0;
+    size_t found;
+    while ((found = input.find(src, pos)) != std::string::npos) {
+        out.append(input, pos, found - pos);
+        out.append(dst);
+        pos = found + src.size();
     }
-
-    size_t result_len = strlen(str) + (strlen(dst) - strlen(src)) * count + 1;
-    char *result = (char *) malloc(result_len);
-    memset(result, 0, strlen(result));
-
-    const char *left = str;
-    const char *right = nullptr;
-
-    while ((right = strstr(left, src))) {
-        strncat(result, left, right - left);
-        strcat(result, dst);
-        right += strlen(src);
-        left = right;
-    }
-    strcat(result, left);
-    return result;
+    out.append(input, pos, std::string::npos);
+    return out;
+}
 }
 
 const char *IO::redirectPath(const char *__path) {
-    
-    if (strstr(__path, "resource-cache")) {
-        ALOGD("Blocking resource-cache path: %s", __path);
-        return "/dev/null";
-    }
-    
-    
-    if (strstr(__path, "@idmap")) {
-        ALOGD("Blocking idmap path: %s", __path);
-        return "/dev/null";
-    }
-    
-    
-    if (strstr(__path, "systemui") && (strstr(__path, ".frro") || strstr(__path, "-accent-") || strstr(__path, "-dynamic-") || strstr(__path, "-neutral-"))) {
-        ALOGD("Blocking systemui problematic path: %s", __path);
-        return "/dev/null";
-    }
-    
-    
-    if (strstr(__path, "data@resource-cache@")) {
-        ALOGD("Blocking data@resource-cache@ pattern: %s", __path);
-        return "/dev/null";
-    }
-    
-    
-    if (strstr(__path, ".frro")) {
-        ALOGD("Blocking .frro file: %s", __path);
-        return "/dev/null";
-    }
-    
-    
-    if (strstr(__path, "systemui")) {
-        ALOGD("Blocking systemui path: %s", __path);
+    if (__path == nullptr) return nullptr;
+
+    if (strstr(__path, "resource-cache") != nullptr ||
+        strstr(__path, "@idmap") != nullptr ||
+        strstr(__path, "data@resource-cache@") != nullptr ||
+        strstr(__path, ".frro") != nullptr ||
+        strstr(__path, "systemui") != nullptr) {
         return "/dev/null";
     }
 
-    list<IO::RelocateInfo>::iterator iterator;
-    for (iterator = relocate_rule.begin(); iterator != relocate_rule.end(); ++iterator) {
-        IO::RelocateInfo info = *iterator;
-        if (strstr(__path, info.targetPath) && !strstr(__path, "/blackbox/")) {
-            char *ret = replace(__path, info.targetPath, info.relocatePath);
-            
-            return ret;
+    if (strstr(__path, "/blackbox/") != nullptr) {
+        return __path;
+    }
+
+    std::lock_guard<std::mutex> guard(g_rule_mutex);
+    for (const auto &info : relocate_rule) {
+        if (!info.targetPath.empty() && strstr(__path, info.targetPath.c_str()) != nullptr) {
+            // Thread-local buffer avoids both uninitialized-malloc UB and per-call heap leaks.
+            thread_local std::string t_redirected;
+            t_redirected = replaceAll(__path, info.targetPath, info.relocatePath);
+            return t_redirected.c_str();
         }
     }
     return __path;
 }
 
 jstring IO::redirectPath(JNIEnv *env, jstring path) {
-
-
-
-
     return BoxCore::redirectPathString(env, path);
 }
 
 jobject IO::redirectPath(JNIEnv *env, jobject path) {
-
-
-
-
-
-
     return BoxCore::redirectPathFile(env, path);
 }
 
 void IO::addRule(const char *targetPath, const char *relocatePath) {
-    IO::RelocateInfo info{};
-    info.targetPath = targetPath;
-    info.relocatePath = relocatePath;
-    relocate_rule.push_back(info);
+    if (targetPath == nullptr || relocatePath == nullptr || targetPath[0] == '\0') {
+        return;
+    }
+    std::lock_guard<std::mutex> guard(g_rule_mutex);
+    IO::RelocateInfo info{targetPath, relocatePath};
+    relocate_rule.push_back(std::move(info));
 }
 
 void IO::init(JNIEnv *env) {
+    if (env == nullptr) return;
     jclass tmpFile = env->FindClass("java/io/File");
-    getAbsolutePathMethodId = env->GetMethodID(tmpFile, "getAbsolutePath", "()Ljava/lang/String;");
+    if (tmpFile != nullptr) {
+        getAbsolutePathMethodId = env->GetMethodID(tmpFile, "getAbsolutePath", "()Ljava/lang/String;");
+        env->DeleteLocalRef(tmpFile);
+    }
 }

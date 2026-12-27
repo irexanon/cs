@@ -8,6 +8,7 @@ import com.onebitmonochrome.blacksbbox.data.CloneStore
 import com.onebitmonochrome.blacksbbox.view.log.LogAnalyzer
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.GmsCore
+import top.niunaijun.blackbox.core.env.EngineHealthRegistry
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager
 import top.niunaijun.blackbox.utils.FileLog
 import java.text.SimpleDateFormat
@@ -78,6 +79,10 @@ object SelfCheck {
             }
             out.appendLine("  $line")
         }
+
+        out.appendLine()
+        out.appendLine("== Engine Hook Health ==")
+        out.appendLine(EngineHealthRegistry.toDiagnosticReport().prependIndent("  "))
 
         out.appendLine()
         out.appendLine("== Recent Engine & Logcat Findings ==")

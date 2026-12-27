@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.core.env.EngineHealthRegistry;
 
 
 public class CrashMonitor {
@@ -410,6 +411,7 @@ public class CrashMonitor {
                 writer.println("Package: " + crashInfo.packageName);
                 writer.println("Error: " + crashInfo.errorMessage);
                 writer.println("Recovered: " + crashInfo.wasRecovered);
+                writer.println("Engine Health: " + EngineHealthRegistry.formatSummary());
                 writer.println("=== STACK TRACE ===");
                 writer.println(crashInfo.stackTrace);
                 writer.println("=== END ===");

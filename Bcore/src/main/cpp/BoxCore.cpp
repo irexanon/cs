@@ -9,7 +9,6 @@
 #include <JniHook/JniHook.h>
 #include <Hook/VMClassLoaderHook.h>
 #include <Hook/UnixFileSystemHook.h>
-#include <Hook/FileSystemHook.h>
 #include <Hook/BinderHook.h>
 #include <Hook/DexFileHook.h>
 #include <Hook/RuntimeHook.h>
@@ -76,7 +75,6 @@ JavaVM *BoxCore::getJavaVM() {
 void nativeHook(JNIEnv *env) {
     BaseHook::init(env);
     UnixFileSystemHook::init(env);
-    FileSystemHook::init();
     VMClassLoaderHook::init(env);
 
     BinderHook::init(env);
@@ -105,9 +103,19 @@ void init(JNIEnv *env, jobject clazz, jint api_level) {
 
 void addIORule(JNIEnv *env, jclass clazz, jstring target_path,
                jstring relocate_path) {
-    ALOGD("set addIORule");
-    IO::addRule(env->GetStringUTFChars(target_path, JNI_FALSE),
-                env->GetStringUTFChars(relocate_path, JNI_FALSE));
+    if (target_path == nullptr || relocate_path == nullptr) return;
+    const char *cTarget = env->GetStringUTFChars(target_path, nullptr);
+    const char *cReloc = env->GetStringUTFChars(relocate_path, nullptr);
+    if (cTarget != nullptr && cReloc != nullptr) {
+        IO::addRule(cTarget, cReloc);
+    }
+    if (cTarget != nullptr) env->ReleaseStringUTFChars(target_path, cTarget);
+    if (cReloc != nullptr) env->ReleaseStringUTFChars(relocate_path, cReloc);
+}
+
+jstring getJniHookStatus(JNIEnv *env, jclass clazz) {
+    const char *status = JniHook::GetStatus();
+    return env->NewStringUTF(status != nullptr ? status : "unknown");
 }
 
 void enableIO(JNIEnv *env, jclass clazz) {
@@ -201,6 +209,7 @@ static JNINativeMethod gMethods[] = {
         {"addIORule",  "(Ljava/lang/String;Ljava/lang/String;)V", (void *) addIORule},
         {"enableIO",   "()V",                                     (void *) enableIO},
         {"init",       "(I)V",                                    (void *) init},
+        {"getJniHookStatus", "()Ljava/lang/String;",              (void *) getJniHookStatus},
         {"setPropOverrides", "([Ljava/lang/String;[Ljava/lang/String;)V", (void *) setPropOverrides},
         {"installCrashLog", "(Ljava/lang/String;)V",              (void *) nativeInstallCrashLog},
         {"setProxy",   "(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V", (void *) setProxy},

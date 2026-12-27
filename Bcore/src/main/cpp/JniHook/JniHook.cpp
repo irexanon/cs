@@ -1,3 +1,4 @@
+#include <cstring>
 
 
 
@@ -219,6 +220,16 @@ void registerNative(JNIEnv *env) {
     }
 }
 
+static const char *g_jni_hook_status = "uninitialized";
+
+const char *JniHook::GetStatus() {
+    return g_jni_hook_status;
+}
+
+bool JniHook::IsHealthy() {
+    return g_jni_hook_status != nullptr && strcmp(g_jni_hook_status, "ok") == 0;
+}
+
 void JniHook::InitJniHook(JNIEnv *env, int api_level) {
     registerNative(env);
     HookEnv.api_level = api_level;
@@ -250,6 +261,7 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
         }
     }
     if(i == HookEnv.art_method_size){
+        g_jni_hook_status = "art_method_native_offset_missing";
         ALOGE("init jni hook error. art_method_native_offset not found!");
         return;
     }
@@ -276,6 +288,7 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
         }
     }
     if(i == HookEnv.art_method_size){
+        g_jni_hook_status = "art_method_flags_offset_missing";
         ALOGE("init jni hook error. art_method_flags_offset not found!");
         return;
     }
@@ -296,11 +309,17 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
         }
     }
     if(i == HookEnv.art_field_size){
+        g_jni_hook_status = "art_field_flags_offset_missing";
         ALOGE("init jni hook error. art_field_flags_offset not found!");
         return;
     }
 
-    HookEnv.method_utils_class = env->FindClass("top/niunaijun/jnihook/MethodUtils");
+    jclass muLocal = env->FindClass("top/niunaijun/jnihook/MethodUtils");
+    if (muLocal != nullptr) {
+        HookEnv.method_utils_class = (jclass) env->NewGlobalRef(muLocal);
+        env->DeleteLocalRef(muLocal);
+    }
+    if (HookEnv.method_utils_class == nullptr) { g_jni_hook_status = "method_utils_missing"; return; }
     HookEnv.get_method_desc_id = env->GetStaticMethodID(HookEnv.method_utils_class, "getDesc",
                                                         "(Ljava/lang/reflect/Method;)Ljava/lang/String;");
     HookEnv.get_method_declaring_class_id = env->GetStaticMethodID(HookEnv.method_utils_class,
@@ -308,5 +327,6 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
                                                                    "(Ljava/lang/reflect/Method;)Ljava/lang/String;");
     HookEnv.get_method_name_id = env->GetStaticMethodID(HookEnv.method_utils_class, "getMethodName",
                                                         "(Ljava/lang/reflect/Method;)Ljava/lang/String;");
+    g_jni_hook_status = "ok";
 }
 

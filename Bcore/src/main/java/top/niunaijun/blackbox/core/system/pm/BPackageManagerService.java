@@ -76,8 +76,13 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         filter.addAction("android.intent.action.PACKAGE_ADDED");
         filter.addAction("android.intent.action.PACKAGE_REMOVED");
         filter.addDataScheme("package");
-        BlackBoxCore.getContext()
-                .registerReceiver(mPackageChangedHandler, filter);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            BlackBoxCore.getContext()
+                    .registerReceiver(mPackageChangedHandler, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            BlackBoxCore.getContext()
+                    .registerReceiver(mPackageChangedHandler, filter);
+        }
     }
 
     private final BroadcastReceiver mPackageChangedHandler = new BroadcastReceiver() {
