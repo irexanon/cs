@@ -153,7 +153,7 @@ public class CrashMonitor {
                         String hostPkg = BlackBoxCore.getHostPkg();
                         boolean isVirtualProc = false;
                         try {
-                            isVirtualProc = BlackBoxCore.get().isVirtualProcess();
+                            isVirtualProc = BlackBoxCore.get().isBlackProcess();
                         } catch (Throwable ignored) {
                         }
                         boolean isGuestApp = isVirtualProc || (pkg != null && hostPkg != null && !hostPkg.equals(pkg));
