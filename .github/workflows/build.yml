@@ -72,7 +72,7 @@ jobs:
       - name: Audit 16 KB ELF Alignment (arm64-v8a)
         run: |
           READELF="$ANDROID_HOME/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          APK="release_apks/SwiftSpace_1.6.0_arm64-v8a-release.apk"
+          APK="release_apks/SwiftSpace_1.6.1_arm64-v8a-release.apk"
           TMP_SO="$RUNNER_TEMP/so_audit"
           rm -rf "$TMP_SO" && mkdir -p "$TMP_SO"
           unzip -q -o "$APK" "lib/arm64-v8a/*.so" -d "$TMP_SO"
@@ -107,11 +107,11 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.0-hardening
-          name: SwiftSpace v1.6.0 (Hardening, Telemetry & CI Audit)
+          tag_name: v1.6.1-final
+          name: SwiftSpace v1.6.1 (Final Clean Release)
           body: |
-            ## SwiftSpace v1.6.0 — Hardening, Self-Debug Telemetry & Automated CI Audit
-            - **Recommended APK:** `SwiftSpace_1.6.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.6.0_universal-release.apk` (all devices)
+            ## SwiftSpace v1.6.1 — Final Clean Production Release (Frozen)
+            - **Recommended APK:** `SwiftSpace_1.6.1_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.6.1_universal-release.apk` (all devices)
             - **Native C++ Memory Safety (`:Bcore/src/main/cpp`)**: Fixed uninitialized-`malloc` UB and leaks in `IO.cpp`, JNI `GetStringUTFChars` leak in `BoxCore.cpp`, null-safety in `DexFileHook.cpp`/`VMClassLoaderHook.cpp`, global-ref safety in `JniHook.cpp`, and removed dead `FileSystemHook.cpp` & `AntiDetection.cpp`.
             - **Android 14/15/16 Compatibility & Privacy**: Fixed `BuildCompat.isU()` (API 34, not 33) + added `isV()`/`isBaklava()`; fixed `BroadcastManager` and `BPackageManagerService` receiver export flags for API 33+; disabled hardcoded 3rd-party `LogSender` Vercel endpoint.
             - **Self-Debuggable Engine Telemetry**: Added `EngineHealthRegistry` + native `getJniHookStatus()`, removed duplicate `IJobServiceProxy` registration, wired into `HookManager`, guest `CrashMonitor` logs, and `SelfCheck` diagnostics.

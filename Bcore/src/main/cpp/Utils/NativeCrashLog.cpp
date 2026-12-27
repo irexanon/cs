@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "NativeCrashLog.h"
 
 #include <atomic>
@@ -332,7 +333,7 @@ void handler(int sig, siginfo_t *info, void *context) {
 
 void installNativeCrashLog(const char *path) {
     if (path == nullptr || strlen(path) >= sizeof(g_path)) return;
-    strcpy(g_path, path);
+    snprintf(g_path, sizeof(g_path), "%s", path);
     time_t now = time(nullptr);
     tm local{};
     localtime_r(&now, &local);

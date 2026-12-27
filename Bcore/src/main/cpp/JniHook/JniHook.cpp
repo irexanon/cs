@@ -1,4 +1,5 @@
 #include <cstring>
+#include <string>
 
 
 
@@ -26,25 +27,36 @@ static struct {
 
 } HookEnv;
 
-static const char *GetMethodDesc(JNIEnv *env, jobject javaMethod) {
+static std::string CopyAndReleaseJString(JNIEnv *env, jstring str) {
+    if (str == nullptr) return "";
+    const char *chars = env->GetStringUTFChars(str, nullptr);
+    std::string result = chars != nullptr ? chars : "";
+    if (chars != nullptr) {
+        env->ReleaseStringUTFChars(str, chars);
+    }
+    env->DeleteLocalRef(str);
+    return result;
+}
+
+static std::string GetMethodDesc(JNIEnv *env, jobject javaMethod) {
     auto desc = reinterpret_cast<jstring>(env->CallStaticObjectMethod(HookEnv.method_utils_class,
                                                                       HookEnv.get_method_desc_id,
                                                                       javaMethod));
-    return env->GetStringUTFChars(desc, JNI_FALSE);
+    return CopyAndReleaseJString(env, desc);
 }
 
-static const char *GetMethodDeclaringClass(JNIEnv *env, jobject javaMethod) {
+static std::string GetMethodDeclaringClass(JNIEnv *env, jobject javaMethod) {
     auto desc = reinterpret_cast<jstring>(env->CallStaticObjectMethod(HookEnv.method_utils_class,
                                                                       HookEnv.get_method_declaring_class_id,
                                                                       javaMethod));
-    return env->GetStringUTFChars(desc, JNI_FALSE);
+    return CopyAndReleaseJString(env, desc);
 }
 
-static const char *GetMethodName(JNIEnv *env, jobject javaMethod) {
+static std::string GetMethodName(JNIEnv *env, jobject javaMethod) {
     auto desc = reinterpret_cast<jstring>(env->CallStaticObjectMethod(HookEnv.method_utils_class,
                                                                       HookEnv.get_method_name_id,
                                                                       javaMethod));
-    return env->GetStringUTFChars(desc, JNI_FALSE);
+    return CopyAndReleaseJString(env, desc);
 }
 
 inline static uint32_t GetAccessFlags(const char *art_method) {
@@ -129,10 +141,13 @@ bool CheckFlags(void *artMethod) {
 
 void JniHook::HookJniFun(JNIEnv *env, jobject java_method, void *new_fun,
                          void **orig_fun, bool is_static) {
-    const char *class_name = GetMethodDeclaringClass(env, java_method);
-    const char *method_name = GetMethodName(env, java_method);
-    const char *sign = GetMethodDesc(env, java_method);
-    HookJniFun(env, class_name, method_name, sign, new_fun, orig_fun, is_static);
+    std::string class_name = GetMethodDeclaringClass(env, java_method);
+    std::string method_name = GetMethodName(env, java_method);
+    std::string sign = GetMethodDesc(env, java_method);
+    if (class_name.empty() || method_name.empty() || sign.empty()) {
+        return;
+    }
+    HookJniFun(env, class_name.c_str(), method_name.c_str(), sign.c_str(), new_fun, orig_fun, is_static);
 }
 
 void
