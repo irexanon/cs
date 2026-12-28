@@ -261,13 +261,7 @@ class ListActivity : BaseActivity() {
         return true
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.list_choose_local) {
-            openDocumentedResult.launch("application/vnd.android.package-archive")
-            return true
-        }
-        return super.onOptionsItemSelected(item)
-    }
+
 
     companion object {
         const val EXTRA_SOURCES = "sources"

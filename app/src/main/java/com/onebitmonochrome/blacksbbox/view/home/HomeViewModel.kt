@@ -16,11 +16,9 @@ import com.onebitmonochrome.blacksbbox.util.LocationMotionPrefs
 import com.onebitmonochrome.blacksbbox.view.base.BaseViewModel
 import top.niunaijun.blackbox.BlackBoxCore
 import android.net.Uri
-import com.onebitmonochrome.blacksbbox.util.CloneCustomization
 import top.niunaijun.blackbox.fake.device.DevicePresets
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import top.niunaijun.blackbox.core.GmsCore
-import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager
 import java.util.Locale
 
@@ -130,7 +128,7 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
                     }
                 }
                 load()
-                onInstalled?.invoke(userId, pkg, finalLabel)
+                onInstalled?.invoke(userId, pkg, finalLabel ?: baseName)
             } else {
                 load()
             }

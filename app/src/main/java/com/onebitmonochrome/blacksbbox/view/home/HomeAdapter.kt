@@ -132,7 +132,6 @@ class HomeAdapter(
         fun bind(item: HomeItem.CloneItem) {
             setIcon(binding.icon, item)
             binding.name.text = item.name
-            binding.cornerLabel.visibility = View.INVISIBLE
             binding.lockBadge.visibility = if (item.isLocked) View.VISIBLE else View.GONE
             if (!item.locationBadge.isNullOrBlank()) {
                 binding.locationPill.visibility = View.VISIBLE

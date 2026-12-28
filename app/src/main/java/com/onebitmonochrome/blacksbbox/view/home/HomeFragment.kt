@@ -261,7 +261,7 @@ class HomeFragment : Fragment(), DragLayer.Listener {
         showLoading()
         viewModel.installWithOptions(
             source = source,
-            groupId = groupId(),
+            groupId = CloneStore.currentGroup().id,
             customName = customName,
             customIconUri = customIconUri,
             devicePresetIndex = devicePresetIndex
