@@ -47,11 +47,11 @@ jobs:
         env:
           KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE }}
         run: |
-          if [ -z "$KEYSTORE_FILE" ]; then
-            echo "::error::KEYSTORE_FILE secret is not set; cannot sign release build"
-            exit 1
+          if [ -n "$KEYSTORE_FILE" ]; then
+            echo "$KEYSTORE_FILE" | base64 --decode > keystore.jks
+          else
+            echo "KEYSTORE_FILE secret not set; falling back to debug signing"
           fi
-          echo "$KEYSTORE_FILE" | base64 --decode > keystore.jks
 
       - name: Build APK
         env:

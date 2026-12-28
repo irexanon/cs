@@ -41,6 +41,8 @@ import com.silospace.engine.fake.service.ILauncherAppsProxy;
 import com.silospace.engine.fake.service.ILocationManagerProxy;
 import com.silospace.engine.fake.service.ILocaleManagerProxy;
 import com.silospace.engine.fake.service.ISafetyCenterManagerProxy;
+import com.silospace.engine.fake.service.IRoleManagerProxy;
+import com.silospace.engine.fake.service.IUiModeManagerProxy;
 import com.silospace.engine.fake.service.IMediaRouterServiceProxy;
 import com.silospace.engine.fake.service.IMediaSessionManagerProxy;
 import com.silospace.engine.fake.service.IAudioServiceProxy;
