@@ -43,8 +43,8 @@ class AutoTestService : Service() {
                 if (!isRunningFlag.compareAndSet(false, true)) {
                     return START_NOT_STICKY
                 }
-                val modeOrdinal = intent.getIntExtra(EXTRA_MODE, TestMode.QUICK.ordinal)
-                val mode = TestMode.values().getOrElse(modeOrdinal) { TestMode.QUICK }
+                val modeOrdinal = intent.getIntExtra(EXTRA_MODE, TestMode.ALL_APPS.ordinal)
+                val mode = TestMode.values().getOrElse(modeOrdinal) { TestMode.ALL_APPS }
                 val captureShots = intent.getBooleanExtra(EXTRA_SCREENSHOTS, true)
                 val testGms = intent.getBooleanExtra(EXTRA_GMS_CYCLE, true)
                 val autoClean = intent.getBooleanExtra(EXTRA_AUTO_CLEAN, true)

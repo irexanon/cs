@@ -107,17 +107,14 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.8.0
-          name: SwiftSpace v1.8.0 (Autonomous On-Device Auto-Test & QA Suite)
+          tag_name: v1.8.1
+          name: SwiftSpace v1.8.1 (All-Apps Fast Rolling Auto-Test & Full Subsystem QA)
           body: |
-            ## SwiftSpace v1.8.0 — Autonomous On-Device Full-App Auto-Test Suite
-            - **Recommended APK:** `SwiftSpace_1.8.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.8.0_universal-release.apk` (all devices)
-            - **One-Tap Autonomous Full-App QA (`Settings -> Auto-Test Suite`):** Runs completely hands-free on your phone and builds a full diagnostic report + ZIP bundle:
-              - **Stage 1 (Environment & Store Audit):** Verifies BlackBoxCore binder services, storage headroom, host GMS packages, JNI hooks, and CloneStore single-space / duplicate invariants.
-              - **Stage 2 (Auto-Discover & Clone):** Automatically picks real installed apps (social/GMS, split-APK, lightweight) and clones them into isolated temporary test slots with timing & ABI/split telemetry.
-              - **Stage 3 (GMS Engine & Concurrency Stress):** Verifies exact clone counts, installs core GMS (`gms`, `gsf`, `vending`), runs a concurrent UI snapshot deadlock test, and runs a full disable -> re-enable GMS cycle.
-              - **Stage 4 (Live Launch, Screenshot Capture, Logcat & Force-Stop):** Automatically launches every clone, monitors `:pN` PIDs & peak RAM (MB), captures JPEG screenshots via Android 14/15-safe `MediaProjection` + blank/black-screen pixel detection, grabs per-app logcat & crash traces, returns to SwiftSpace, stops each clone cleanly, and verifies termination.
-              - **Stage 5 (Feature Round-Trips & Guaranteed Cleanup):** Tests Fake GPS set/read/restore, Backup JSON round-trip, CloneStore reconcile idempotency, and automatically removes ONLY temporary test clones (leaving your real clones untouched).
-              - **One-Tap Export:** Copy full report, share `.txt` report, or share a complete `.zip` bundle (`report.txt` + all app screenshots + `engine_logs/` + `guest_crashes.txt` + `session_timeline.log`).
+            ## SwiftSpace v1.8.1 — All-Apps Rolling Auto-Test Suite (3x Faster)
+            - **Recommended APK:** `SwiftSpace_1.8.1_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.8.1_universal-release.apk` (all devices)
+            - **New Default `All Phone Apps` Mode:** Removes the 3/6-app cap — automatically discovers and tests **EVERY installed user app on your phone** plus all existing clones in storage-safe rolling waves of 5 (so even 60+ apps never fill up storage).
+            - **3x Faster Adaptive Launch & Capture:** As soon as a launched app renders real UI (`UI_RENDERED`, ~2.2s) or crashes early (`<1.2s`), captures screenshot + logcat + peak RAM and moves to the next app immediately instead of sitting idle for 9+ seconds.
+            - **Full 8-Subsystem Audit:** Tests Fake GPS IPC, Location Favorites, Clone Badges, App Lock clone policy, Isolation/Privacy bridge, Backup JSON round-trip, CloneStore reconcile/dedup, and Zero-Zombie `:pN` process hygiene.
+            - **1-Line-Per-App Master Scorecard:** Top of the report lists every tested app in one scannable table (`PASS`/`WARN`/`FAIL`, clone ms, GMS, dwell ms, RAM, verdict) followed by full stacktraces & a shareable ZIP with all screenshots and engine logs.
           files: release_apks/*.apk
           make_latest: true

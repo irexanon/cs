@@ -3,9 +3,10 @@ package com.onebitmonochrome.blacksbbox.autotest
 import java.io.File
 
 enum class TestMode(val label: String, val maxNewClones: Int, val maxExistingLaunches: Int) {
-    QUICK("Quick (3 new + up to 4 existing)", 3, 4),
-    DEEP("Deep (6 new + all existing)", 6, 15),
-    EXISTING_ONLY("Existing Clones Only", 0, 15)
+    ALL_APPS("All Phone Apps (Every App)", Int.MAX_VALUE, Int.MAX_VALUE),
+    DEEP("Deep (12 Apps + All Existing)", 12, Int.MAX_VALUE),
+    QUICK("Quick (5 Apps + Existing)", 5, 5),
+    EXISTING_ONLY("Existing Clones Only", 0, Int.MAX_VALUE)
 }
 
 enum class CheckStatus(val badge: String) {
@@ -16,11 +17,13 @@ enum class CheckStatus(val badge: String) {
 }
 
 data class AutoTestConfig(
-    val mode: TestMode = TestMode.QUICK,
+    val mode: TestMode = TestMode.ALL_APPS,
     val captureScreenshots: Boolean = true,
     val testGmsCycle: Boolean = true,
     val autoCleanTempClones: Boolean = true,
-    val launchDwellMs: Long = 6_500L
+    val minDwellMs: Long = 2_200L,
+    val maxDwellMs: Long = 4_500L,
+    val waveSize: Int = 5
 )
 
 data class CheckResult(
@@ -71,6 +74,8 @@ data class AutoTestProgress(
     val stageTitle: String = "",
     val stepDetail: String = "",
     val percent: Int = 0,
+    val appsCompleted: Int = 0,
+    val appsTotal: Int = 0,
     val startedAtMs: Long = 0L,
     val finishedAtMs: Long = 0L,
     val liveLog: List<String> = emptyList(),
@@ -84,6 +89,9 @@ data class AutoTestProgress(
     val passCount: Int get() = checks.count { it.status == CheckStatus.PASS }
     val warnCount: Int get() = checks.count { it.status == CheckStatus.WARN }
     val failCount: Int get() = checks.count { it.status == CheckStatus.FAIL }
+    val appsPassed: Int get() = appReports.count { it.status == CheckStatus.PASS }
+    val appsWarned: Int get() = appReports.count { it.status == CheckStatus.WARN }
+    val appsFailed: Int get() = appReports.count { it.status == CheckStatus.FAIL }
     val totalScored: Int get() = passCount + warnCount + failCount
     val scorePercent: Int
         get() = if (totalScored == 0) 0 else ((passCount * 100.0 + warnCount * 50.0) / totalScored).toInt()

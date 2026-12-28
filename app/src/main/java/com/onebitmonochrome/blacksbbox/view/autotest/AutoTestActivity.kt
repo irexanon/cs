@@ -124,8 +124,9 @@ class AutoTestActivity : BaseActivity() {
     private fun currentConfig(): AutoTestConfig {
         val mode = when (binding.modeChipGroup.checkedChipId) {
             R.id.chipDeep -> TestMode.DEEP
+            R.id.chipQuick -> TestMode.QUICK
             R.id.chipExisting -> TestMode.EXISTING_ONLY
-            else -> TestMode.QUICK
+            else -> TestMode.ALL_APPS
         }
         return AutoTestConfig(
             mode = mode,
@@ -155,6 +156,7 @@ class AutoTestActivity : BaseActivity() {
     private fun renderState(state: AutoTestProgress) {
         val running = state.running
         binding.btnStartTest.isEnabled = !running
+        binding.chipAllApps.isEnabled = !running
         binding.chipQuick.isEnabled = !running
         binding.chipDeep.isEnabled = !running
         binding.chipExisting.isEnabled = !running
@@ -168,6 +170,11 @@ class AutoTestActivity : BaseActivity() {
             binding.stepDetail.text = state.stepDetail
             binding.percentBadge.text = "${state.percent}%"
             binding.progressBar.setProgressCompat(state.percent.coerceIn(0, 100), true)
+            binding.liveStats.text = if (state.appsTotal > 0) {
+                "Apps ${state.appsCompleted}/${state.appsTotal} · PASS ${state.appsPassed} · WARN ${state.appsWarned} · FAIL ${state.appsFailed} · Shots ${state.screenshotCount}"
+            } else {
+                "Checks: PASS ${state.passCount} · WARN ${state.warnCount} · FAIL ${state.failCount}"
+            }
         }
 
         val showScore = state.completed && !running

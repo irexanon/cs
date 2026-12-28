@@ -80,13 +80,13 @@
                         app:singleSelection="true">
 
                         <com.google.android.material.chip.Chip
-                            android:id="@+id/chipQuick"
+                            android:id="@+id/chipAllApps"
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:checked="true"
                             android:minHeight="48dp"
-                            android:text="@string/auto_test_mode_quick" />
+                            android:text="@string/auto_test_mode_all" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipDeep"
@@ -95,6 +95,15 @@
                             android:layout_height="wrap_content"
                             android:minHeight="48dp"
                             android:text="@string/auto_test_mode_deep" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipQuick"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:text="@string/auto_test_mode_quick" />
+
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipExisting"
@@ -204,6 +213,15 @@
                         android:layout_marginTop="4dp"
                         android:textColor="@color/secondary_text"
                         android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/liveStats"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/primary"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
 
                     <com.google.android.material.progressindicator.LinearProgressIndicator
                         android:id="@+id/progressBar"

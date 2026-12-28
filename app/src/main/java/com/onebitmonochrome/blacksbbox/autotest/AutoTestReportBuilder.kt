@@ -23,8 +23,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * Generates the comprehensive plain-text Auto-Test master report and packages
- * report + screenshots + engine logs + crash journal into a shareable ZIP bundle.
+ * Generates the comprehensive plain-text Auto-Test master report (with a quick 1-line-per-app
+ * matrix up top + full failure traces below) and packages report + screenshots + logs into a ZIP.
  */
 object AutoTestReportBuilder {
 
@@ -48,6 +48,9 @@ object AutoTestReportBuilder {
         val skip = checks.count { it.status == CheckStatus.SKIP }
         val totalScored = pass + warn + fail
         val score = if (totalScored == 0) 0 else ((pass * 100.0 + warn * 50.0) / totalScored).toInt()
+        val appsPass = appReports.count { it.status == CheckStatus.PASS }
+        val appsWarn = appReports.count { it.status == CheckStatus.WARN }
+        val appsFail = appReports.count { it.status == CheckStatus.FAIL }
         val shotCount = appReports.count { it.screen.captured }
 
         out.appendLine("====================================================")
@@ -60,10 +63,38 @@ object AutoTestReportBuilder {
         out.appendLine("mode:         ${config.mode.label}")
         out.appendLine("options:      screenshots=${config.captureScreenshots}, gmsCycle=${config.testGmsCycle}, autoClean=${config.autoCleanTempClones}")
         out.appendLine("scorecard:    SCORE=$score% | PASS=$pass | WARN=$warn | FAIL=$fail | SKIP=$skip")
-        out.appendLine("apps tested:  ${appReports.size} (screenshots captured: $shotCount)")
+        out.appendLine("apps tested:  ${appReports.size} total (PASS=$appsPass, WARN=$appsWarn, FAIL=$appsFail, shots=$shotCount)")
         out.appendLine()
 
-        out.appendLine("== 1. DEVICE & ENGINE ENVIRONMENT ==")
+        // Fast 1-line-per-app master matrix right at top so all 50+ apps are scannable in 2 seconds
+        out.appendLine("== 1. ALL APPS QUICK SCORECARD (${appReports.size} APPS) ==")
+        if (appReports.isEmpty()) {
+            out.appendLine("  (No apps were launched.)")
+        } else {
+            appReports.forEachIndexed { idx, app ->
+                val cloneTxt = app.cloneDurationMs?.let { "${it}ms" } ?: "existing"
+                val ramTxt = String.format(Locale.US, "%.0fMB", app.peakPssMb)
+                val gmsTxt = if (app.gmsInstalled) "GMS=Y" else "GMS=N"
+                val note = if (app.status == CheckStatus.PASS) app.screen.verdict else (app.errorHighlights.firstOrNull() ?: app.summary)
+                out.appendLine(
+                    String.format(
+                        Locale.US,
+                        "  %2d. [%s] %-22s | clone=%-7s | %s | %4dms | %5s | %s",
+                        idx + 1,
+                        app.status.badge,
+                        app.label.take(22),
+                        cloneTxt,
+                        gmsTxt,
+                        app.dwellObservedMs,
+                        ramTxt,
+                        note.take(85)
+                    )
+                )
+            }
+        }
+        out.appendLine()
+
+        out.appendLine("== 2. DEVICE & ENGINE ENVIRONMENT ==")
         out.appendLine("app version:  ${UpdateChecker.currentVersion(context)}")
         out.appendLine("device:       ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
         out.appendLine("abis:         ${Build.SUPPORTED_ABIS.joinToString()}")
@@ -92,7 +123,7 @@ object AutoTestReportBuilder {
         out.appendLine(EngineHealthRegistry.toDiagnosticReport().prependIndent("  "))
         out.appendLine()
 
-        out.appendLine("== 2. STAGE CHECK RESULTS (${checks.size} CHECKS) ==")
+        out.appendLine("== 3. STAGE & SUBSYSTEM CHECK RESULTS (${checks.size} CHECKS) ==")
         val byStage = checks.groupBy { it.stage }
         for ((stage, list) in byStage) {
             out.appendLine("[$stage]")
@@ -102,43 +133,37 @@ object AutoTestReportBuilder {
         }
         out.appendLine()
 
-        out.appendLine("== 3. PER-APP LIVE LAUNCH & CAPTURE MATRIX (${appReports.size} APPS) ==")
-        if (appReports.isEmpty()) {
-            out.appendLine("  (No apps were launched during this run.)")
+        out.appendLine("== 4. DETAILED FAIL / WARN APP DIAGNOSTICS ==")
+        val problematic = appReports.filter { it.status == CheckStatus.FAIL || it.status == CheckStatus.WARN }
+        if (problematic.isEmpty()) {
+            out.appendLine("  ZERO failed or warned apps! Every single tested app passed cleanly.")
         } else {
-            appReports.forEachIndexed { idx, app ->
+            problematic.forEachIndexed { idx, app ->
                 val tag = if (app.isTempClone) "AUTO-CLONED" else "EXISTING"
                 out.appendLine("--- #${idx + 1} [${app.status.badge}] ${app.label} (${app.packageName}) ---")
-                out.appendLine("  type:       $tag | userId=u${app.userId} | ver=${app.versionName} | splits=${app.splitCount}")
-                if (app.cloneDurationMs != null) {
-                    out.appendLine("  clone time: ${app.cloneDurationMs}ms")
-                }
+                out.appendLine("  type:       $tag | u${app.userId} | ver=${app.versionName} | splits=${app.splitCount}")
                 out.appendLine("  gms:        installed=${app.gmsInstalled} (${app.gmsCoreFlags})")
                 out.appendLine(
                     "  launch:     launchOk=${app.launchReturned} | survived=${app.survivedDwell} " +
-                        "(${app.dwellObservedMs}ms) | pids=${app.detectedPids} | peakRAM=${String.format(Locale.US, "%.1fMB", app.peakPssMb)}"
+                        "(${app.dwellObservedMs}ms) | pids=${app.detectedPids} | peakRAM=${String.format(Locale.US, "%.1fMB", app.peakPssMb)} | cleanStop=${app.stopVerified}"
                 )
-                out.appendLine("  stop:       cleanStop=${app.stopVerified}")
                 out.appendLine(
                     "  screen:     ${app.screen.verdict}" +
-                        if (app.screen.captured) {
-                            " (${app.screen.width}x${app.screen.height}, luma=${app.screen.avgLuma}, var=${String.format(Locale.US, "%.1f", app.screen.variance)}, file=${app.screen.file?.name})"
-                        } else ""
+                        if (app.screen.captured) " (luma=${app.screen.avgLuma}, var=${String.format(Locale.US, "%.1f", app.screen.variance)}, file=${app.screen.file?.name})" else ""
                 )
-                out.appendLine("  verdict:    ${app.summary}")
                 if (app.errorHighlights.isNotEmpty()) {
                     out.appendLine("  findings:")
                     app.errorHighlights.forEach { out.appendLine("    * $it") }
                 }
                 if (app.rawErrorLines.isNotEmpty()) {
                     out.appendLine("  error trace excerpt:")
-                    app.rawErrorLines.take(12).forEach { out.appendLine("    | $it") }
+                    app.rawErrorLines.take(10).forEach { out.appendLine("    | $it") }
                 }
             }
         }
         out.appendLine()
 
-        out.appendLine("== 4. DEDUPLICATED ENGINE & LOGCAT ERROR DIGEST ==")
+        out.appendLine("== 5. DEDUPLICATED ENGINE & LOGCAT ERROR DIGEST ==")
         val combined = StringBuilder()
         combined.appendLine(allCapturedLogcat)
         runCatching {
@@ -154,23 +179,14 @@ object AutoTestReportBuilder {
         out.appendLine()
 
         val issues = checks.filter { it.status == CheckStatus.FAIL || it.status == CheckStatus.WARN }
-        val appIssues = appReports.filter { it.status == CheckStatus.FAIL || it.status == CheckStatus.WARN }
-        out.appendLine("== 5. PRIORITY FIX LIST (${issues.size} CHECK ISSUES, ${appIssues.size} APP ISSUES) ==")
-        if (issues.isEmpty() && appIssues.isEmpty()) {
+        out.appendLine("== 6. PRIORITY FIX LIST (${issues.size} ISSUES) ==")
+        if (issues.isEmpty()) {
             out.appendLine("  ALL CHECKS PASSED WITH ZERO FAILURES OR WARNINGS!")
         } else {
             issues.forEach { c ->
                 out.appendLine("  [${c.status.badge}] (${c.stage}) ${c.name}: ${c.detail}")
             }
-            appIssues.forEach { a ->
-                val topErr = a.errorHighlights.firstOrNull() ?: a.summary
-                out.appendLine("  [${a.status.badge}] (App: ${a.packageName}) $topErr")
-            }
         }
-        out.appendLine()
-
-        out.appendLine("== 6. EXECUTION TIMELINE (LAST 80 EVENTS) ==")
-        liveLog.takeLast(80).forEach { out.appendLine("  $it") }
         out.appendLine("====================== END REPORT ======================")
         return out.toString()
     }
@@ -190,13 +206,9 @@ object AutoTestReportBuilder {
         val zipFile = File(sharedDir, "SwiftSpace_AutoTest_$stamp.zip")
         val zipOk = runCatching {
             ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zos ->
-                // 1. Master report
                 addBytesEntry(zos, "report.txt", reportText.toByteArray(Charsets.UTF_8))
-
-                // 2. Timeline log
                 addBytesEntry(zos, "session_timeline.log", liveLog.joinToString("\n").toByteArray(Charsets.UTF_8))
 
-                // 3. Captured screenshots
                 appReports.forEachIndexed { idx, app ->
                     val shot = app.screen.file
                     if (shot != null && shot.exists() && shot.length() > 0L) {
@@ -212,13 +224,11 @@ object AutoTestReportBuilder {
                     }
                 }
 
-                // 4. GuestCrashJournal
                 val crashes = runCatching { GuestCrashJournal.exportText(context, redact = true) }.getOrDefault("")
                 if (crashes.isNotBlank()) {
                     addBytesEntry(zos, "guest_crashes.txt", crashes.toByteArray(Charsets.UTF_8))
                 }
 
-                // 5. Latest 3 engine logs (capped to 150KB each to keep ZIP fast & lightweight)
                 val logFiles = runCatching {
                     FileLog.getLogDir(context).listFiles()
                         ?.filter { it.isFile }
@@ -236,9 +246,7 @@ object AutoTestReportBuilder {
             true
         }.getOrDefault(false)
 
-        // Clean temporary raw session folder once zipped (reportFile & zipFile stay in shared_logs)
         runCatching { sessionDir.deleteRecursively() }
-
         return reportFile to (if (zipOk && zipFile.exists()) zipFile else null)
     }
 
