@@ -1,0 +1,26 @@
+# Third-party notices
+
+CloneSpace is licensed under the Apache License, Version 2.0 (see LICENSE).
+It is based on BlackBox / NewBlackbox (Apache-2.0, see NOTICE) and includes
+or depends on the following third-party components. Licenses below are as
+recorded in our 2026-12-20 audit of the upstream tree; entries marked
+"unverified" still need confirmation against the component's own repository
+before redistribution beyond this repository.
+
+## Vendored / linked native code
+
+- Dobby (inline-hook library, prebuilt static lib
+  `engine/src/main/cpp/Dobby/arm64-v8a/libdobby.a`) — Apache-2.0 (per audit;
+  to be replaced by a from-source build, see README roadmap).
+- xDL (vendored source under `engine/src/main/cpp/xdl/`) — MIT (per audit).
+
+## Gradle dependencies
+
+- FreeReflection `com.github.tiann:FreeReflection:3.2.2` (via JitPack) —
+  Apache-2.0 (per audit).
+- toml4j `com.moandjiezana.toml:toml4j:0.7.2` — license unverified in audit.
+- AndroidX / Material Components libraries — Apache-2.0.
+- UI libraries used by the current interface (osmdroid, material-dialogs,
+  RVAdapter, CornerLabelView, SimpleSearchView, dotsindicator) — licenses
+  unverified in audit; several are expected to be removed with the planned
+  UI replacement.

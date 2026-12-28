@@ -1,5 +1,8 @@
 pluginManagement {
     repositories {
+        maven { url "https://www.jitpack.io" }
+
+        google()
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -9,31 +12,21 @@ pluginManagement {
         }
         mavenCentral()
         gradlePluginPortal()
-        maven { url "https://www.jitpack.io" }
     }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven { url "https://www.jitpack.io" }
         google()
         mavenCentral()
-        maven { url "https://www.jitpack.io" }
-        maven {
-            url 'https://maven.aliyun.com/repository/public'
-            content {
-                includeGroup "com.github.nukc.stateview"
-                includeGroup "com.github.Othershe"
-                includeGroup "com.gitee.cbfg5210"
-            }
-        }
     }
 }
 
-rootProject.name = "SwiftSpace"
+rootProject.name = "SiloSpace"
 
 include ':app'
-include ':blackbox-gallery-stub'
-include ':network-guard'
-include(":black-reflection")
+include(":reflection")
 include(":compiler")
-include ':Bcore'
+include ':engine'
+include ':shell'

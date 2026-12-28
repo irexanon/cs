@@ -1,90 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/app_card"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_margin="2dp"
-    app:cardBackgroundColor="@android:color/transparent"
-    app:cardCornerRadius="18dp"
-    app:cardElevation="0dp"
-    app:rippleColor="#33FFFFFF"
-    app:strokeColor="@android:color/transparent"
-    app:strokeWidth="0dp">
-
-    <LinearLayout
+<!-- Clean launcher-style clone tile: tap icon to launch, long-press for management menu. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:id="@+id/appItemRoot"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="98dp"
+        android:background="@drawable/bg_app_item_ripple"
+        android:clickable="true"
+        android:focusable="true"
         android:gravity="center_horizontal"
-        android:minHeight="100dp"
+        android:longClickable="true"
         android:orientation="vertical"
         android:paddingStart="4dp"
-        android:paddingTop="10dp"
         android:paddingEnd="4dp"
-        android:paddingBottom="10dp">
+        android:paddingTop="6dp"
+        android:paddingBottom="4dp">
 
-        <FrameLayout
-            android:id="@+id/icon_frame"
-            android:layout_width="58dp"
-            android:layout_height="58dp">
+    <!-- 64dp icon frame around the 60dp rounded-square logo. -->
+    <FrameLayout
+            android:id="@+id/iconFrame"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:clickable="false"
+            android:focusable="false">
 
-            <com.google.android.material.imageview.ShapeableImageView
+        <ImageView
                 android:id="@+id/icon"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="@style/ShapeAppearance.SwiftSpace.AppIcon" />
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_gravity="center"
+                android:clipToOutline="true"
+                android:contentDescription="@null"
+                android:padding="0dp"
+                android:scaleType="centerCrop" />
 
-            <ImageView
-                android:id="@+id/lock_badge"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_gravity="top|end"
-                android:background="@drawable/bg_m3e_icon_circle"
-                android:backgroundTint="@color/surface"
-                android:contentDescription="@string/app_lock_title"
-                android:padding="3dp"
-                android:src="@drawable/ic_lock_shield"
-                android:visibility="gone"
-                app:tint="@color/primary" />
-        </FrameLayout>
-
+        <!-- Mode pill: solid indigo "Shell" for independent installs,
+             pale "Virtual" for virtual clones, orange when update available. -->
         <TextView
+                android:id="@+id/independentBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_badge_virtual"
+                android:gravity="center"
+                android:minWidth="26dp"
+                android:paddingStart="4.5dp"
+                android:paddingEnd="4.5dp"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:text="@string/virtual_badge"
+                android:textColor="@color/white"
+                android:textSize="8.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+        <!-- Live running green dot while this clone process is alive. -->
+        <View
+                android:id="@+id/runningDot"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="1dp"
+                android:layout_marginBottom="1dp"
+                android:background="@drawable/bg_running_dot"
+                android:contentDescription="@string/running"
+                android:visibility="gone" />
+    </FrameLayout>
+
+    <TextView
             android:id="@+id/name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="7dp"
+            android:layout_marginTop="5dp"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta_sans"
             android:gravity="center"
             android:maxLines="1"
-            android:paddingStart="3dp"
-            android:paddingEnd="3dp"
-            android:shadowColor="#33000000"
-            android:shadowDx="0"
-            android:shadowDy="1"
-            android:shadowRadius="2"
-            android:singleLine="true"
-            android:textColor="@color/white"
+            android:textColor="@color/primary_text"
             android:textSize="12.5sp" />
 
-        <TextView
-            android:id="@+id/location_pill"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:background="@drawable/bg_pill_tonal"
-            android:backgroundTint="#40FFFFFF"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:maxWidth="76dp"
-            android:paddingStart="6dp"
-            android:paddingTop="1dp"
-            android:paddingEnd="6dp"
-            android:paddingBottom="1dp"
-            android:textColor="@color/white"
-            android:textSize="9.5sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-    </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+</LinearLayout>

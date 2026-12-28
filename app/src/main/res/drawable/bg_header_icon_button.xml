@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solid cream circle so header actions stand out against the indigo banner. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#334C5CA4">
+    <item android:id="@android:id/mask">
+        <shape android:shape="oval">
+            <solid android:color="@android:color/white" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/brand_cream" />
+            <stroke
+                android:width="1dp"
+                android:color="#D9CFE8" />
+        </shape>
+    </item>
+</ripple>

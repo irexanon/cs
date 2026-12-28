@@ -3,6 +3,15 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     
+    <!-- OEM launchers only expose their "create desktop shortcut"
+         permission toggle to apps declaring this, and the legacy
+         INSTALL_SHORTCUT broadcast requires it. -->
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
+
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
@@ -10,11 +19,6 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="com.samsung.android.samsungaccount.permission.ACCOUNT_MANAGER" />
 
 
     <application
@@ -22,171 +26,90 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:largeHeap="true"
         android:networkSecurityConfig="@xml/network_security_config"
+        android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BlackBox"
+        android:theme="@style/Theme.SiloSpace"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="n">
         <activity
-            android:name=".view.fake.FollowMyLocationOverlay"
-            android:exported="false" />
-        <activity
-            android:name=".view.shealth.SaSdkRedirectActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.NoDisplay">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:host="samsunghealthhybridweb"
-                    android:scheme="sasdk" />
-            </intent-filter>
-        </activity>
-        <activity android:name=".view.setting.SettingActivity" />
-        <activity
-            android:name=".view.permissions.PermissionsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".view.space.SpaceDetailsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".view.updates.UpdateHistoryActivity"
-            android:exported="false" />
-        <service
-            android:name=".service.FloatingSwitcherService"
-            android:exported="false" />
-        <receiver
-            android:name=".receiver.BootRecoveryReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
-        <activity android:name=".view.gms.GmsManagerActivity" />
-        <activity android:name=".view.spoof.DeviceSpoofingActivity" />
-        <activity
-            android:name=".view.gallery.BlackBoxGalleryPreviewActivity"
-            android:exported="false" />
-        <activity
-            android:name=".view.gallery.BlackBoxGalleryActivity"
-            android:exported="false" />
-        <activity
-            android:name=".view.gallery.BlackBoxGalleryImportActivity"
-            android:exported="true"
-            android:label="@string/blackbox_gallery_share_label">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="image/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="video/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="image/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="video/*" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".view.install.ApkInstallImportActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:label="@string/apk_install_share_label">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data
-                    android:mimeType="application/vnd.android.package-archive"
-                    android:scheme="content" />
-                <data
-                    android:mimeType="application/vnd.android.package-archive"
-                    android:scheme="file" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/vnd.android.package-archive" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="application/vnd.android.package-archive" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".view.main.WelcomeActivity"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:theme="@style/WelcomeTheme" />
-        <activity-alias
-            android:name=".WelcomeAliasDefault"
-            android:enabled="true"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_round"
-            android:targetActivity=".view.main.WelcomeActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".WelcomeAliasBeta"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher_beta"
-            android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_round_beta"
-            android:targetActivity=".view.main.WelcomeActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity android:name=".view.list.ListActivity" />
-        <activity
-            android:name=".view.clone.CloneSetupActivity"
-            android:exported="false" />
-        <activity
-            android:name=".view.clone.CloneManagementActivity"
-            android:exported="false" />
-        <activity android:name=".view.fake.FakeManagerActivity" />
-        <activity
-            android:name=".view.lock.LockActivity"
-            android:exported="false" />
-        <activity
-            android:name=".view.setting.SelfCheckActivity"
-            android:exported="false" />
+            android:name=".view.fake.FakeManagerActivity"
+            android:exported="false"
+            android:taskAffinity="com.silospace.app.host" />
+        <activity android:name=".view.setting.SettingActivity"
+            android:taskAffinity="com.silospace.app.host" />
         <activity
             android:name=".view.log.LogActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:taskAffinity="com.silospace.app.host" />
+        <activity
+            android:name=".view.log.LogSessionsActivity"
+            android:exported="false"
+            android:taskAffinity="com.silospace.app.host" />
+        <activity
+            android:name=".view.lock.LockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.silospace.app.host" />
+        <activity android:name=".view.gms.GmsServicesActivity" android:exported="false"
+            android:taskAffinity="com.silospace.app.host" />
+        <activity
+            android:name=".view.setting.SelfCheckActivity"
+            android:exported="false"
+            android:taskAffinity="com.silospace.app.host" />
+        <activity
+            android:name=".view.setting.DeviceProfileEditorActivity"
+            android:exported="false"
+            android:taskAffinity="com.silospace.app.host" />
+
+        <!-- Host gets its own recents card, separate from every clone
+             document task (stub affinity is engine.task_affinity). -->
+        <activity
+            android:name=".view.main.WelcomeActivity"
+            android:resizeableActivity="true"
+            android:documentLaunchMode="never"
+            android:excludeFromRecents="false"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.silospace.app.host"
+            android:theme="@style/WelcomeTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".view.list.ListActivity"
+            android:taskAffinity="com.silospace.app.host" />
 
         <activity
             android:name=".view.main.ShortcutActivity"
             android:excludeFromRecents="true"
-            android:exported="true" />
-        <activity
-            android:name=".view.main.MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:taskAffinity="com.silospace.app.host"
+            android:theme="@style/ShortcutTheme" />
+        <receiver
+            android:name=".util.ShortcutResultReceiver"
+            android:exported="false" />
+
+        <activity android:name=".view.main.MainActivity"
+            android:resizeableActivity="true"
+            android:documentLaunchMode="never"
+            android:excludeFromRecents="false"
+            android:exported="true"
+            android:taskAffinity="com.silospace.app.host">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>
         </activity>
 
+        <!-- Exposes files copied out of a clone space for external
+             sharing (see ExternalIntentForwarder in engine). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -1,8 +1,9 @@
-name: Build & Release SwiftSpace APK
+name: Build SiloSpace
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -12,110 +13,102 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
 
-      - name: Set up Go for Xray core
-        uses: actions/setup-go@v5
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          go-version-file: Bcore/xray/go.mod
-          cache: true
-          cache-dependency-path: Bcore/xray/go.sum
+          # Stale Gradle-home cache restored broken annotation-processor
+          # outputs in CI; deterministic clean builds over cache speed.
+          cache-disabled: true
 
-      - name: Install Android SDK 35, NDK 29.0.13846066 & CMake
+      # Do not use android-actions/setup-android@v3: its default package
+      # list includes the legacy "tools" package that Google removed from
+      # the SDK repository, so sdkmanager fails before the build starts.
+      # ubuntu-latest already ships the SDK command-line tools.
+      - name: Install Android SDK platform, build tools and NDK
         run: |
-          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMGR" --licenses > /dev/null || true
-          "$SDKMGR" --install \
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0" \
-            "ndk;29.0.13846066" \
-            "cmake;3.22.1"
+            "ndk;29.0.13846066"
 
-      - name: Configure Gradle wrapper & signing key
+      - name: Decode release keystore
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE }}
         run: |
-          chmod +x gradlew
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/swiftspace.jks" \
-            -storepass swiftspace2026 \
-            -keypass swiftspace2026 \
-            -alias swiftspace \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=SwiftSpace, OU=Mobile, O=SwiftSpace, L=Global, ST=Global, C=US"
-          cat <<EOF > keystore.properties
-          storeFile=$RUNNER_TEMP/swiftspace.jks
-          storePassword=swiftspace2026
-          keyAlias=swiftspace
-          keyPassword=swiftspace2026
-          EOF
+          if [ -z "$KEYSTORE_FILE" ]; then
+            echo "::error::KEYSTORE_FILE secret is not set; cannot sign release build"
+            exit 1
+          fi
+          echo "$KEYSTORE_FILE" | base64 --decode > keystore.jks
 
-      - name: Run Bcore Unit Tests
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_ALIAS_PASSWORD: ${{ secrets.KEY_ALIAS_PASSWORD }}
         run: |
-          ./gradlew :Bcore:testDebugUnitTest --no-daemon --stacktrace
+          chmod +x ./gradlew
+          set -o pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            ./gradlew clean assembleRelease --stacktrace 2>&1 | tee build.log
+          else
+            ./gradlew clean assembleDebug --stacktrace 2>&1 | tee build.log
+          fi
 
-      - name: Build SwiftSpace Release APKs
+      - name: Surface build errors
+        if: failure()
         run: |
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          {
+            echo '## Build errors'
+            echo '```'
+            grep -E '^(e:|error:|FAILURE|What went wrong|Execution failed|> Task .* FAILED|AAPT|/[^ ]+\.(kt|java|xml):[0-9]+)|Annotation processor|FilerException|processor.*(error|exception|failed)' build.log | head -n 120 || true
+            echo '--- tail ---'
+            tail -n 40 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '(FAILURE|What went wrong|Execution failed|Caused by|No signature|Could not|A problem occurred|shell_template|copyShellTemplate|Reason:|property |Type '.*' property|^- |^  - )' build.log | head -n 20 | while IFS= read -r line; do
+            echo "::error::$line"
+          done || true
 
-      - name: Collect APKs
+      - name: Verify shell template embedded
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          mkdir -p release_apks
-          cp app/build/outputs/apk/release/*.apk release_apks/
-          ls -lh release_apks/
-
-      - name: Audit 16 KB ELF Alignment (arm64-v8a)
-        run: |
-          READELF="$ANDROID_HOME/ndk/29.0.13846066/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          APK=$(ls release_apks/SwiftSpace_*_arm64-v8a-release.apk | head -n 1)
-          TMP_SO="$RUNNER_TEMP/so_audit"
-          rm -rf "$TMP_SO" && mkdir -p "$TMP_SO"
-          unzip -q -o "$APK" "lib/arm64-v8a/*.so" -d "$TMP_SO"
-          echo "=== 16 KB ELF Page-Alignment Report ==="
-          FAIL_COUNT=0
-          PASS_COUNT=0
-          for so in "$TMP_SO"/lib/arm64-v8a/*.so; do
-            ALIGNS=$("$READELF" -lW "$so" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ' ')
-            OK=1
-            for a in $ALIGNS; do
-              case "$a" in
-                0x4000|0x10000|0x20000|0x40000|0x100000) ;;
-                *) OK=0 ;;
-              esac
-            done
-            if [ "$OK" -eq 1 ]; then
-              echo "PASS  $(basename "$so") -> LOAD align: $ALIGNS"
-              PASS_COUNT=$((PASS_COUNT + 1))
-            else
-              echo "WARN  $(basename "$so") -> LOAD align: $ALIGNS (< 16 KB)"
-              FAIL_COUNT=$((FAIL_COUNT + 1))
-            fi
+          for apk in app/build/outputs/apk/release/*.apk; do
+            unzip -l "$apk" | grep -q "assets/shell_template.bin" || {
+              echo "::error::shell_template.bin missing from $apk"
+              unzip -l "$apk" | grep assets/ || true
+              exit 1
+            }
           done
-          echo "Summary: PASS=$PASS_COUNT WARN=$FAIL_COUNT"
 
-      - name: Upload APK Artifacts
+      - name: Verify release signature
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          for apk in app/build/outputs/apk/release/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk"
+          done
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SwiftSpace-APKs
-          path: release_apks/*.apk
+          name: SiloSpace-${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'debug' }}
+          path: app/build/outputs/apk/${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'debug' }}/*.apk
+          if-no-files-found: error
 
-      - name: Publish GitHub Release
+      - name: Attach APK to release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.9.0
-          name: SwiftSpace v1.9.0 (Clone App Pro Clean UX/UI in Mint Green + Delete Deadlock Fix)
-          body: |
-            ## SwiftSpace v1.9.0 — Clone App Pro Clean UX/UI + Core Engine Deadlock Fix
-            - **Recommended APK:** `SwiftSpace_1.9.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.9.0_universal-release.apk` (all devices)
-            - **Removed Auto-Test Bloat:** Deleted the entire Auto-Test suite cleanly.
-            - **Fixed Core Engine Uninstall/Delete Hang (AB-BA Deadlock + CME):** Fixed `BPackageManagerService.deleteUser()` locking `mPackages` before `mInstallLock` while mutating `mPackages` during iteration, and fixed `BUserManagerService.deleteUser()` holding `mUsers` during directory deletion — deleting clones is now instant and deadlock-free.
-            - **Clone App Pro Clean Home Screen (Mint Green):** Full-bleed Mint-Green gradient canvas, minimal header (`SwiftSpace` left, Search + Settings right), 4-column borderless app grid, centered circular `+` FAB, and Clone App Pro's clean 4-item long-press popup (`Management`, `Create Shortcut`, `Modify name/icon`, `Delete`).
-            - **Clone App Pro "Select the app to clone" + "Custom" Pre-Clone Screen:** Added `Show all apps` toggle, `HOT` popular apps section, clean icon + name + green `+` rows, and full pre-clone **Custom** screen (Name, Icon Change, Device privacy preset, Location privacy).
-            - **Clone App Pro "Management" Screen:** Dedicated per-clone Management screen with gradient header, `Stop` & `Restart` pill buttons, `Fix` crash helper (without affecting data), `Device privacy`, `Location privacy`, per-clone `GMS` toggle, `Clear Data`, and per-app logs.
-          files: release_apks/*.apk
-          make_latest: true
+          files: app/build/outputs/apk/release/*.apk

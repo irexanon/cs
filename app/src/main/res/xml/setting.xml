@@ -2,159 +2,156 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
-
-
-    <PreferenceCategory app:title="@string/appearance">
-
-        <ListPreference
-                app:key="theme_mode"
-                app:title="@string/theme"
-                app:entries="@array/theme_entries"
-                app:entryValues="@array/theme_values"
-                app:defaultValue="system"
-                app:useSimpleSummaryProvider="true" />
-
-        <ListPreference
-                app:key="app_language"
-                app:title="@string/language"
-                app:entries="@array/language_entries"
-                app:entryValues="@array/language_values"
-                app:defaultValue="system"
-                app:useSimpleSummaryProvider="true" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/settings_cat_security">
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_current_space">
 
         <Preference
-                app:key="app_lock_manage"
-                app:title="@string/app_lock_title"
-                app:summary="@string/app_lock_off_summary" />
+                android:key="device_profile"
+                app:icon="@drawable/ic_set_phone"
+                app:layout="@layout/preference_item_group"
+                app:title="@string/device_profile"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="device_profile_editor"
+                android:summary="@string/device_profile_editor_summary"
+                android:title="@string/device_profile_editor_title"
+                app:icon="@drawable/ic_set_key"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="device_profile_regenerate"
+                android:summary="@string/device_profile_regenerate_summary"
+                android:title="@string/device_profile_regenerate"
+                app:icon="@drawable/ic_set_refresh"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="ram_cleaner"
+                android:title="@string/ram_cleaner_title"
+                app:icon="@drawable/ic_stop_app"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="one_key_repair"
+                android:summary="@string/one_key_repair_summary"
+                android:title="@string/one_key_repair_title"
+                app:icon="@drawable/ic_set_shield"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
 
         <SwitchPreferenceCompat
-                app:key="app_lock_biometric"
-                app:title="@string/app_lock_biometric_title"
-                app:summary="@string/app_lock_biometric_summary"
-                app:defaultValue="false" />
+                android:key="gms_enable"
+                android:persistent="false"
+                android:title="@string/gms_group_title"
+                app:icon="@drawable/ic_set_gms"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
 
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="@string/settings_cat_location">
-
-        <Preference
-                app:key="fake_location_manager"
-                app:title="@string/fake_location_manager_title"
-                app:summary="@string/fake_location_manager_summary" />
-
-        <Preference
-                app:key="location_favorites_manage"
-                app:title="@string/fake_location_favorites"
-                app:summary="@string/fake_location_favorites_summary" />
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_security">
 
         <SwitchPreferenceCompat
-                app:key="global_joystick_default"
-                app:title="@string/settings_joystick_default_title"
-                app:summary="@string/settings_joystick_default_summary"
-                app:defaultValue="false" />
+                android:key="app_lock_enable"
+                android:persistent="false"
+                android:summary="@string/app_lock_summary"
+                android:title="@string/app_lock"
+                app:icon="@drawable/ic_set_lock"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
+
+        <Preference
+                android:key="app_lock_change"
+                android:summary="@string/app_lock_change_summary"
+                android:title="@string/app_lock_change"
+                app:icon="@drawable/ic_set_key"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <SwitchPreferenceCompat
+                android:key="app_lock_biometric"
+                android:persistent="false"
+                android:summary="@string/app_lock_biometric_summary"
+                android:title="@string/app_lock_biometric"
+                app:icon="@drawable/ic_fingerprint"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
 
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="@string/settings_cat_backup_diag">
-
-        <Preference
-                app:key="backup_export_json"
-                app:title="@string/backup_export_title"
-                app:summary="@string/backup_export_summary" />
-
-        <Preference
-                app:key="backup_import_json"
-                app:title="@string/backup_import_title"
-                app:summary="@string/backup_import_summary" />
-
-        <Preference
-                app:key="self_check_diagnostics"
-                app:title="@string/self_check_title"
-                app:summary="@string/self_check_summary" />
-
-        <Preference
-                app:key="log_viewer"
-                app:title="@string/log_viewer_title"
-                app:summary="@string/log_viewer_summary" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="@string/other">
-
-        <Preference
-                android:key="gms_manager"
-                android:title="@string/gms_manager"
-                android:summary="@string/jump_gms"/>
-
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_clone">
 
 
         <SwitchPreferenceCompat
+                app:icon="@drawable/ic_set_shield"
+                android:persistent="false"
                 app:key="root_hide"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
+                app:summary="@string/hide_root_summary"
                 app:title="@string/hide_root" />
 
         <SwitchPreferenceCompat
+                app:icon="@drawable/ic_set_bell"
+                android:persistent="false"
                 app:key="daemon_enable"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
+                app:summary="@string/daemon_enable_summary"
                 app:title="@string/daemon_enable" />
 
-        <Preference
-                app:key="proxy_subscriptions"
-                app:title="@string/proxy_import_title"
-                app:summary="@string/proxy_import_hint" />
-
-        <Preference
-                app:key="album_management"
-                app:title="@string/album_management"
-                app:summary="@string/album_management_summary" />
-
         <SwitchPreferenceCompat
+                app:icon="@drawable/ic_set_camera"
+                android:persistent="false"
                 app:key="disable_flag_secure"
-                app:title="@string/disable_flag_secure"
-                app:summary="@string/disable_flag_secure_summary" />
-
-        <SwitchPreferenceCompat
-                app:key="host_signing_fallback"
-                app:title="@string/host_signing_fallback_title"
-                app:summary="@string/host_signing_fallback_summary"
-                app:defaultValue="false" />
-
-        <SwitchPreferenceCompat
-                app:key="freeze_app_instantly"
-                app:title="@string/freeze_app_instantly_title"
-                app:summary="@string/freeze_app_instantly_summary"
-                app:defaultValue="false" />
-
-        <Preference
-                android:key="send_logs"
-                android:title="@string/send_logs_title"
-                android:summary="@string/send_logs_summary" />
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
+                app:summary="@string/disable_flag_secure_summary"
+                app:title="@string/disable_flag_secure" />
 
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="@string/about_title">
+
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/about">
 
         <Preference
-                android:key="about_authors"
-                android:title="@string/about_authors_title"
-                android:summary="@string/about_authors_summary" />
+                android:key="about_version"
+                android:selectable="false"
+                android:title="@string/current_version"
+                app:icon="@drawable/ic_set_info"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_value" />
 
-        <Preference
-                android:key="about_upstream"
-                android:title="@string/about_upstream_title"
-                android:summary="@string/about_upstream_summary" />
 
         <Preference
                 android:key="check_update"
-                android:title="@string/check_update" />
+                android:summary="@string/check_update_summary"
+                android:title="@string/check_update"
+                app:icon="@drawable/ic_set_download"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+
+        <Preference
+                android:key="developer_options"
+                android:summary="@string/developer_options_summary"
+                android:title="@string/developer_options"
+                app:icon="@drawable/ic_set_shield"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
 
     </PreferenceCategory>
-
-    <Preference
-            android:key="footer_contact"
-            android:layout="@layout/preference_footer"
-            android:title="@string/footer_contact" />
 
 </PreferenceScreen>

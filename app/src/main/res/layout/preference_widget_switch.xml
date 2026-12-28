@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explicit switch widget for SwitchPreferenceCompat rows, with explicit
+     thumb/track tints (indigo on, gray off) so state is clear on white cards.
+     The id must stay switchWidget so SwitchPreferenceCompat binds state.
+     NOTE: this widget only appears if the row layout's container uses the
+     framework id @android:id/widget_frame; with an app id the adapter never
+     inflates it (the real cause of invisible switches in v0.7.1-v0.8.0). -->
+<androidx.appcompat.widget.SwitchCompat xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:id="@+id/switchWidget"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clickable="false"
+        android:focusable="false"
+        android:minWidth="52dp"
+        app:thumbTint="@color/switch_thumb_tint"
+        app:trackTint="@color/switch_track_tint" />

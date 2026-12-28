@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <cache-path name="network_guard" path="network-guard/" />
-    <cache-path name="shared_logs" path="shared_logs/" />
+<paths>
+    <cache-path
+        name="external_share"
+        path="external_share/" />
+    <cache-path
+        name="updates"
+        path="updates/" />
 </paths>

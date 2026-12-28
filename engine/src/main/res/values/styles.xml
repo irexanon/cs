@@ -1,0 +1,24 @@
+<resources>
+    <style name="BTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="BTranslucentTheme" parent="@android:style/Theme.Translucent">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <!-- Bridge trampoline must be invisible: translucent, no preview,
+         no window animation, so host -> bridge -> clone task reads as
+         one direct switch instead of stacked page transitions. -->
+    <style name="BridgeTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <style name="LauncherTheme" parent="Theme.AppCompat.Light.NoActionBar">
+    </style>
+</resources>

@@ -1,16 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.appbar.MaterialToolbar xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/toolbar"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:minHeight="64dp"
-    android:background="@android:color/transparent"
-    android:elevation="0dp"
-    android:paddingStart="6dp"
-    android:paddingEnd="6dp"
-    android:theme="@style/ToolBarColorStyle"
-    app:title="@string/app_name"
-    app:titleTextAppearance="@style/TextAppearance.SwiftSpace.ToolbarTitle"
-    app:subtitleTextColor="@color/secondary_text"
-    app:titleTextColor="@color/on_surface" />
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="56dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:theme="@style/ToolBarColorStyle"
+        android:background="@android:color/transparent"
+        app:titleTextColor="@color/primary_text"
+        app:titleTextAppearance="@style/ToolbarTitle"
+        app:subtitleTextColor="@color/secondary_text">
+
+    <TextView
+            android:id="@+id/toolbarTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/primary_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+</com.google.android.material.appbar.MaterialToolbar>

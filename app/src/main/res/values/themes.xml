@@ -1,154 +1,99 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-
-    <style name="Theme.BlackBox" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.SiloSpace" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorPrimaryContainer">@color/primary_container</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
-
-        <item name="colorSecondary">@color/secondary</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorSecondaryVariant">@color/primary</item>
         <item name="colorOnSecondary">@color/white</item>
-        <item name="colorSecondaryContainer">@color/secondary_container</item>
-        <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
-
-        <item name="colorTertiary">@color/tertiary</item>
-        <item name="colorOnTertiary">@color/white</item>
-        <item name="colorTertiaryContainer">@color/tertiary_container</item>
-        <item name="colorOnTertiaryContainer">@color/on_tertiary_container</item>
-
-        <item name="colorError">@color/error_red</item>
-        <item name="colorErrorContainer">@color/error_container</item>
-        <item name="colorOnErrorContainer">@color/on_error_container</item>
-
-        <item name="android:colorBackground">@color/background</item>
         <item name="colorSurface">@color/surface</item>
-        <item name="colorSurfaceVariant">@color/surface_variant</item>
-        <item name="colorSurfaceContainerLowest">@color/surface</item>
-        <item name="colorSurfaceContainerLow">@color/background</item>
-        <item name="colorSurfaceContainer">@color/surface_container</item>
-        <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
-        <item name="colorSurfaceContainerHighest">@color/surface_variant</item>
-        <item name="colorOnSurface">@color/on_surface</item>
-        <item name="colorOnSurfaceVariant">@color/secondary_text</item>
-        <item name="colorOutline">@color/secondary_text</item>
-        <item name="colorOutlineVariant">@color/outline_soft</item>
-
-        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
-        <item name="fontFamily">@font/plus_jakarta_sans</item>
-
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowBackground">@color/background</item>
+        <item name="colorOnSurface">@color/primary_text</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="colorControlActivated">@color/primary</item>
+        <item name="colorControlNormal">@color/secondary_text</item>
+        <item name="colorSwitchThumbNormal">@color/white</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor" tools:targetApi="l">@color/bg</item>
+        <item name="android:navigationBarColor" tools:targetApi="l">@color/bg</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
-
-        <item name="actionMenuTextColor">@color/on_surface</item>
-        <item name="android:windowAnimationStyle">@style/WindowAnimation.Smooth</item>
-
-        <!-- Material 3 Expressive rounded dialogs and bottom sheets -->
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.SwiftSpace.MaterialAlertDialog</item>
-        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.SwiftSpace.BottomSheetDialog</item>
-        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.SwiftSpace.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.SwiftSpace.Medium</item>
-        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.SwiftSpace.Large</item>
+        <item name="actionMenuTextColor">@color/primary_text</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.SiloSpace.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.SiloSpace.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.SiloSpace.Large</item>
+        <item name="android:windowAnimationStyle">@style/Animation.SiloSpace.Activity</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.SiloSpace.Dialog</item>
     </style>
 
-    <style name="ShapeAppearance.SwiftSpace.Small" parent="ShapeAppearance.Material3.SmallComponent">
+    <!-- In-app page transition: plain horizontal slide, so moving
+         between host pages (home -> settings -> back) reads as page
+         navigation, not an app/task switch. Task animations are
+         left at the platform default on purpose. -->
+    <style name="Animation.SiloSpace.Activity" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/activity_slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/activity_slide_out_left</item>
+        <item name="android:activityCloseEnterAnimation">@anim/activity_slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@anim/activity_slide_out_right</item>
+    </style>
+
+    <style name="ShapeAppearance.SiloSpace.Small" parent="ShapeAppearance.MaterialComponents.SmallComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">14dp</item>
+        <item name="cornerSize">12dp</item>
     </style>
-
-    <style name="ShapeAppearance.SwiftSpace.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+    <style name="ShapeAppearance.SiloSpace.Medium" parent="ShapeAppearance.MaterialComponents.MediumComponent">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">22dp</item>
+        <item name="cornerSize">20dp</item>
     </style>
-
-    <style name="ShapeAppearance.SwiftSpace.Large" parent="ShapeAppearance.Material3.LargeComponent">
+    <style name="ShapeAppearance.SiloSpace.Large" parent="ShapeAppearance.MaterialComponents.LargeComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">28dp</item>
     </style>
 
-    <style name="ShapeAppearance.SwiftSpace.AppIcon" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">16dp</item>
+    <!-- Cream rounded dialogs, matching the bottom sheets. -->
+    <style name="ThemeOverlay.SiloSpace.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/primary_text</item>
+        <item name="colorPrimary">@color/brand_indigo</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.SiloSpace.Large</item>
     </style>
 
-    <style name="ShapeAppearance.SwiftSpace.MiniIcon" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">7dp</item>
+    <style name="ToolBarColorStyle" parent="ThemeOverlay.AppCompat.ActionBar">
+        <item name="actionMenuTextColor">@color/primary_text</item>
+        <item name="colorControlNormal">@color/primary_text</item>
     </style>
 
-    <style name="ShapeAppearance.SwiftSpace.SquircleFab" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">20dp</item>
+    <!-- Desktop-shortcut trampoline: invisible, no page transition.
+         Parent stays AppCompat (ShortcutActivity is AppCompatActivity);
+         without this it inherits the in-app slide and flashes a blank
+         page over the launcher before the clone task appears. -->
+    <style name="ShortcutTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
     </style>
 
-    <style name="ShapeAppearance.SwiftSpace.Pill" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
-    </style>
-
-    <style name="ShapeAppearance.SwiftSpace.BottomSheet" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">32dp</item>
-        <item name="cornerSizeTopRight">32dp</item>
-        <item name="cornerSizeBottomLeft">0dp</item>
-        <item name="cornerSizeBottomRight">0dp</item>
-    </style>
-
-    <style name="ThemeOverlay.SwiftSpace.BottomSheetDialog" parent="ThemeOverlay.Material3.DayNight.BottomSheetDialog">
-        <item name="bottomSheetStyle">@style/Widget.SwiftSpace.BottomSheet</item>
-    </style>
-
-    <style name="Widget.SwiftSpace.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="shapeAppearance">@style/ShapeAppearance.SwiftSpace.BottomSheet</item>
-        <item name="backgroundTint">@color/surface</item>
-    </style>
-
-    <style name="ThemeOverlay.SwiftSpace.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.SwiftSpace.Large</item>
-        <item name="android:background">@color/surface</item>
-    </style>
-
-    <style name="WindowAnimation.Smooth" parent="@android:style/Animation.Activity">
-        <item name="android:activityOpenEnterAnimation">@anim/activity_open_enter</item>
-        <item name="android:activityOpenExitAnimation">@anim/activity_open_exit</item>
-        <item name="android:activityCloseEnterAnimation">@anim/activity_close_enter</item>
-        <item name="android:activityCloseExitAnimation">@anim/activity_close_exit</item>
-    </style>
-
-    <style name="ToolBarColorStyle" parent="ThemeOverlay.Material3.ActionBar">
-        <item name="actionMenuTextColor">@color/on_surface</item>
-        <item name="colorControlNormal">@color/on_surface</item>
-        <item name="android:textColorPrimary">@color/on_surface</item>
-    </style>
-
-    <style name="TextAppearance.SwiftSpace.ToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">@font/fredoka</item>
-        <item name="fontFamily">@font/fredoka</item>
-        <item name="android:textSize">21sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/on_surface</item>
-    </style>
-
-    <style name="WelcomeTheme" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="WelcomeTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/splash</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor" tools:targetApi="l">@color/brand_indigo</item>
+        <item name="android:navigationBarColor" tools:targetApi="l">@color/brand_indigo</item>
     </style>
 
     <style name="LockKeypadKey">
-        <item name="android:layout_width">70dp</item>
-        <item name="android:layout_height">70dp</item>
+        <item name="android:layout_width">72dp</item>
+        <item name="android:layout_height">72dp</item>
         <item name="android:layout_margin">8dp</item>
         <item name="android:background">@drawable/bg_keypad_key</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:fontFamily">@font/fredoka</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">@color/primary_text</item>
-        <item name="android:textSize">24sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">26sp</item>
     </style>
 
+    <style name="ToolbarTitle" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/primary_text</item>
+    </style>
 </resources>

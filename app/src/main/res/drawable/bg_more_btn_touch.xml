@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 48dp touch target; visible 24dp circle sits in the top-end corner
+     so it does not cover the clone icon on the compact 4-column card. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+        android:drawable="@drawable/bg_more_btn"
+        android:insetLeft="20dp"
+        android:insetTop="4dp"
+        android:insetRight="4dp"
+        android:insetBottom="20dp" />

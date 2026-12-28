@@ -8,8 +8,6 @@ java {
 
 dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
-    annotationProcessor("com.google.auto.service:auto-service:1.1.1")
-    compileOnly("com.google.auto.service:auto-service:1.1.1")
     implementation("com.squareup:javapoet:1.13.0")
-    implementation(project(":black-reflection"))
+    implementation(project(":reflection"))
 }

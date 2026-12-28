@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grouped-card preference row: one white card per category, rows split by a
+     hairline divider inset past the icon. Row background (top/middle/bottom/
+     single corners + ripple) and divider visibility are set per position in
+     SettingFragment's adapter. Keeps the ids AndroidX Preference binds:
+     icon_frame, android:id/icon, android:id/title, android:id/summary,
+     android:id/widget_frame.
+     WARNING: widget_frame MUST be the framework id @android:id/widget_frame.
+     PreferenceGroupAdapter inflates each row's widgetLayout (switch/chevron/
+     value) into view.findViewById(android.R.id.widget_frame); an app id
+     @+id/widget_frame is a different value, the lookup returns null and the
+     widget is silently never inflated (switches invisible in v0.7.1-v0.8.0).
+     icon_frame is the opposite: a library id, so @+id/icon_frame is right. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_pref_row_middle"
+        android:orientation="vertical">
+
+    <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="68dp"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
+
+        <LinearLayout
+                android:id="@+id/icon_frame"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_set_icon_indigo"
+                android:gravity="center"
+                android:orientation="vertical">
+
+            <ImageView
+                    android:id="@android:id/icon"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp" />
+        </LinearLayout>
+
+        <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+            <TextView
+                    android:id="@android:id/title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/primary_text"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+            <TextView
+                    android:id="@android:id/summary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:lineSpacingMultiplier="1.15"
+                    android:maxLines="2"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+                android:id="@android:id/widget_frame"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:gravity="end|center_vertical"
+                android:orientation="vertical" />
+    </LinearLayout>
+
+    <View
+            android:id="@+id/pref_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="70dp"
+            android:layout_marginEnd="16dp"
+            android:background="@color/card_stroke" />
+</LinearLayout>

@@ -20,28 +20,25 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
--keep class top.niunaijun.blackbox.** {*; }
--keep class top.niunaijun.jnihook.** {*; }
+-keep class com.silospace.engine.** {*; }
+-keep class com.silospace.engine.jnihook.** {*; }
 -keep class mirror.** {*; }
 -keep class android.** {*; }
 -keep class com.android.** {*; }
 
--keep class top.niunaijun.blackreflection.** {*; }
--keep @top.niunaijun.blackreflection.annotation.BClass class * {*;}
--keep @top.niunaijun.blackreflection.annotation.BClassName class * {*;}
--keep @top.niunaijun.blackreflection.annotation.BClassNameNotProcess class * {*;}
+-keep class com.silospace.reflection.** {*; }
+-keep @com.silospace.reflection.annotation.BClass class * {*;}
+-keep @com.silospace.reflection.annotation.BClassName class * {*;}
+-keep @com.silospace.reflection.annotation.BClassNameNotProcess class * {*;}
 -keepclasseswithmembernames class * {
-    @top.niunaijun.blackreflection.annotation.BField.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BFieldNotProcess.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BFieldSetNotProcess.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BFieldCheckNotProcess.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BMethod.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BStaticField.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BStaticMethod.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BMethodCheckNotProcess.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BConstructor.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BConstructorNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BField.* <methods>;
+    @com.silospace.reflection.annotation.BFieldNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BFieldSetNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BFieldCheckNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BMethod.* <methods>;
+    @com.silospace.reflection.annotation.BStaticField.* <methods>;
+    @com.silospace.reflection.annotation.BStaticMethod.* <methods>;
+    @com.silospace.reflection.annotation.BMethodCheckNotProcess.* <methods>;
+    @com.silospace.reflection.annotation.BConstructor.* <methods>;
+    @com.silospace.reflection.annotation.BConstructorNotProcess.* <methods>;
 }
-# Keep WorkManager reflection entry points used by WorkManagerProxy
--keep class androidx.work.WorkManager { *; }
--keep class androidx.work.Configuration** { *; }

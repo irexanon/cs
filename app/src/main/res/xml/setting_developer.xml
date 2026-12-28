@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Developer options: controls ordinary users do not need day to
+     day — self-check, log cleanup and the independent signing key. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_logs">
+
+        <SwitchPreferenceCompat
+                android:defaultValue="false"
+                android:key="log_entry_enable"
+                android:summary="@string/log_entry_enable_summary"
+                android:title="@string/log_entry_enable"
+                app:icon="@drawable/ic_log"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
+
+        <Preference
+                android:key="self_check"
+                android:summary="@string/self_check_summary"
+                android:title="@string/self_check_title"
+                app:icon="@drawable/ic_set_shield"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="log_clear_current_space"
+                app:icon="@drawable/ic_log"
+                app:layout="@layout/preference_item_group"
+                app:title="@string/log_clear_current_space"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="log_clear_all_spaces"
+                app:icon="@drawable/ic_trash"
+                app:layout="@layout/preference_item_group"
+                app:title="@string/log_clear_all_spaces"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_independent">
+
+        <Preference
+                android:key="independent_key_export"
+                android:summary="@string/independent_key_export_summary"
+                android:title="@string/independent_key_export"
+                app:icon="@drawable/ic_set_key"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="independent_key_import"
+                android:summary="@string/independent_key_import_summary"
+                android:title="@string/independent_key_import"
+                app:icon="@drawable/ic_set_download"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

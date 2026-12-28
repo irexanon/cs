@@ -1,0 +1,14 @@
+<resources>
+    <string name="clone_space_service_name">:engine</string>
+    <string name="app_icon">預設圖示</string>
+    <string name="daemon_notification_title">分身空間</string>
+    <string name="daemon_notification_text">守護程序執行中，分身保持背景執行</string>
+    <string name="daemon_channel_name">守護程序</string>
+    <string name="daemon_channel_description">保持分身空間在背景執行</string>
+    <string name="app_channel_name">分身空間通知</string>
+    <string name="core_channel_name">分身空間</string>
+    <string name="main_channel_name">分身空間</string>
+    <string name="main_channel_description">分身空間通知</string>
+    <string name="background_channel_name">分身空間背景</string>
+    <string name="background_channel_description">背景服務通知</string>
+</resources>

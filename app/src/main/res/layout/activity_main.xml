@@ -1,106 +1,239 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/main_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_clone_home_gradient">
-
-    <LinearLayout
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:background="@color/bg"
+        tools:context=".view.main.MainActivity">
 
-        <!-- Exact Clone App Pro Clean Top Header: Brand Left, Search + Settings Right -->
-        <LinearLayout
-            android:id="@+id/header_bar"
+    <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/appBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="60dp"
-            android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="8dp">
+            android:background="@color/bg"
+            android:elevation="0dp"
+            app:elevation="0dp">
 
-            <TextView
-                android:id="@+id/header_title"
-                android:layout_width="0dp"
+        <!-- Compact combined header banner: replaces the separate title bar + tall banner.
+             Settings button sits directly inside the top-right corner so it stays accessible. -->
+        <FrameLayout
+                android:id="@+id/headerCard"
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_header"
+                android:clipToOutline="true"
+                android:elevation="3dp"
+                android:outlineProvider="background">
+
+            <ImageView
+                    android:id="@+id/headerBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/header_banner" />
+
+            <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_header_scrim" />
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginEnd="66dp"
+                    android:orientation="vertical">
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/app_name"
+                        android:textColor="@color/brand_cream"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+
+                <TextView
+                        android:id="@+id/headerSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/home_slogan"
+                        android:textColor="#E6E9FA"
+                        android:textSize="12.5sp" />
+
+                <TextView
+                        android:id="@+id/headerCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_header_pill"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="11dp"
+                        android:paddingTop="3.5dp"
+                        android:paddingBottom="3.5dp"
+                        android:textColor="@color/brand_cream"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        tools:text="6 clones created" />
+            </LinearLayout>
+
+            <!-- 48dp touch target around the 38dp cream settings circle -->
+            <FrameLayout
+                    android:id="@+id/btnSettings"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:contentDescription="@string/setting"
+                    android:focusable="true">
+
+                <ImageView
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_header_icon_button"
+                        android:contentDescription="@null"
+                        android:elevation="2dp"
+                        android:padding="9dp"
+                        android:src="@drawable/ic_settings"
+                        app:tint="@color/brand_indigo" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- Space tabs row + fixed add-space button -->
+        <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="@font/plus_jakarta_sans"
-                android:maxLines="1"
-                android:text="@string/app_name"
-                android:textColor="@color/white"
-                android:textSize="22sp"
-                android:textStyle="normal" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="10dp"
+                android:paddingBottom="2dp">
 
-            <EditText
-                android:id="@+id/header_search_input"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_m3e_icon_circle"
-                android:backgroundTint="#33FFFFFF"
-                android:hint="@string/search_hint"
-                android:imeOptions="actionSearch"
-                android:importantForAutofill="no"
-                android:inputType="text"
-                android:maxLines="1"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:textColor="@color/white"
-                android:textColorHint="#CCFFFFFF"
-                android:textSize="15sp"
-                android:visibility="gone" />
+            <HorizontalScrollView
+                    android:id="@+id/spaceTabsScroll"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clipToPadding="false"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="8dp"
+                    android:scrollbars="none">
 
-            <ImageButton
-                android:id="@+id/btn_search"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/search_hint"
-                android:padding="12dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_search_round"
-                app:tint="@color/white" />
+                <LinearLayout
+                        android:id="@+id/spaceTabs"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+            </HorizontalScrollView>
 
-            <ImageButton
-                android:id="@+id/btn_settings"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/settings"
-                android:padding="12dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_settings_expressive"
-                app:tint="@color/white" />
+            <FrameLayout
+                    android:id="@+id/btnAddSpace"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="10dp"
+                    android:clickable="true"
+                    android:contentDescription="@string/new_space"
+                    android:focusable="true">
+
+                <ImageView
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_add_space"
+                        android:contentDescription="@null"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_add"
+                        app:tint="@color/brand_indigo" />
+            </FrameLayout>
         </LinearLayout>
 
-        <!-- Clean Open Borderless Grid Container -->
-        <FrameLayout
-            android:id="@+id/home_container"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-    </LinearLayout>
+        <!-- Compact section bar: title, count, and subtle long-press hint -->
+        <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-    <!-- Exact Clone App Pro Centered Circular '+' Button -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="26dp"
-        android:contentDescription="@string/clone_app_fab"
-        android:src="@drawable/ic_add"
-        app:backgroundTint="@color/primary_dark"
-        app:elevation="6dp"
-        app:fabCustomSize="60dp"
-        app:maxImageSize="28dp"
-        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
-        app:tint="@color/white" />
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/my_clones"
+                    android:textColor="@color/primary_text"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+            <TextView
+                    android:id="@+id/cloneCountText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_status_space"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:textColor="@color/brand_indigo"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    tools:text="6 total" />
+
+            <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+            <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/hold_for_options"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="11.5sp" />
+        </LinearLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/viewPager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+    <!-- Bottom centered floating add-clone button for thumb-friendly access -->
+    <FrameLayout
+            android:id="@+id/btnAddClone"
+            android:layout_width="58dp"
+            android:layout_height="58dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_fab_primary"
+            android:clickable="true"
+            android:contentDescription="@string/add_clone"
+            android:elevation="8dp"
+            android:focusable="true">
+
+        <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_add"
+                app:tint="@color/white" />
+    </FrameLayout>
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

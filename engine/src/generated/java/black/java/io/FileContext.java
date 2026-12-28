@@ -1,0 +1,7 @@
+package black.java.io;
+
+import com.silospace.reflection.annotation.BClassNameNotProcess;
+
+@BClassNameNotProcess("java.io.File")
+public interface FileContext {
+}
