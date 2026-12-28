@@ -737,4 +737,6 @@
     <string name="app_is_stop">%1$s stopped</string>
     <string name="launch_failed">Could not launch app</string>
     <string name="clear_app">Clear all data for %1$s?</string>
+    <string name="settings">Settings</string>
+    <string name="clone_app_fab">Clone App</string>
 </resources>
