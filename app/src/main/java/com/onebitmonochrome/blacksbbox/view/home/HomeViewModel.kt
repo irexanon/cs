@@ -15,6 +15,10 @@ import com.onebitmonochrome.blacksbbox.util.CloneCustomization
 import com.onebitmonochrome.blacksbbox.util.LocationMotionPrefs
 import com.onebitmonochrome.blacksbbox.view.base.BaseViewModel
 import top.niunaijun.blackbox.BlackBoxCore
+import android.net.Uri
+import com.onebitmonochrome.blacksbbox.util.CloneCustomization
+import top.niunaijun.blackbox.fake.device.DevicePresets
+import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import top.niunaijun.blackbox.core.GmsCore
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager
@@ -83,6 +87,55 @@ class HomeViewModel(private val repo: AppsRepository) : BaseViewModel() {
     }
 
     fun currentSearchQuery(): String = searchQuery
+
+    fun installWithOptions(
+        source: String,
+        groupId: Long,
+        customName: String? = null,
+        customIconUri: String? = null,
+        devicePresetIndex: Int = -1,
+        onInstalled: ((userId: Int, packageName: String, label: String) -> Unit)? = null
+    ) {
+        launchOnUI {
+            val core = BlackBoxCore.get()
+            val userId = CloneStore.allocateUserId(core.users.map { it.id })
+            val result = repo.installApk(source, userId, resultLiveData)
+            if (result != null && result.success && !result.packageName.isNullOrEmpty()) {
+                val pkg = result.packageName
+                val appInfo = core.getInstalledApplications(0, userId)?.firstOrNull { it.packageName == pkg }
+                val baseName = appInfo?.let { repo.safeLoadAppLabel(it) } ?: pkg
+                val finalLabel = customName?.trim()?.takeIf { it.isNotEmpty() } ?: numberedLabel(pkg, baseName)
+                GmsRepository.addClone(userId, pkg, finalLabel, groupId)
+                    ?.let { resultLiveData.postValue(it) }
+                if (!customIconUri.isNullOrBlank()) {
+                    runCatching {
+                        CloneCustomization.saveCustomIcon(App.getContext(), userId, pkg, Uri.parse(customIconUri))
+                    }
+                }
+                if (devicePresetIndex >= 0) {
+                    runCatching {
+                        val preset = DevicePresets.all().getOrNull(devicePresetIndex)
+                        if (preset != null) {
+                            val profile = DeviceSpoofManager.presetProfile(preset, DeviceSpoofManager.getProfile(userId))
+                            DeviceSpoofManager.saveUserProfile(
+                                userId,
+                                profile.marketName,
+                                profile.manufacturer,
+                                profile.model,
+                                profile.serial,
+                                profile.androidId,
+                                profile.oaid
+                            )
+                        }
+                    }
+                }
+                load()
+                onInstalled?.invoke(userId, pkg, finalLabel)
+            } else {
+                load()
+            }
+        }
+    }
 
     fun install(source: String, groupId: Long) {
         installBatch(listOf(source), groupId)

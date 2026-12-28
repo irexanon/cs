@@ -26,6 +26,8 @@ import com.onebitmonochrome.blacksbbox.util.inflate
 import com.onebitmonochrome.blacksbbox.view.base.LoadingActivity
 import com.onebitmonochrome.blacksbbox.view.home.HomeFragment
 import com.onebitmonochrome.blacksbbox.view.list.ListActivity
+import com.onebitmonochrome.blacksbbox.view.clone.CloneSetupActivity
+import androidx.core.view.WindowInsetsControllerCompat
 import com.onebitmonochrome.blacksbbox.view.setting.SettingActivity
 import top.niunaijun.blackbox.BlackBoxCore
 
@@ -61,6 +63,7 @@ class MainActivity : LoadingActivity() {
             }
 
             setContentView(viewBinding.root)
+            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
             applySystemBarInsets()
             initHeader()
             initHome()
@@ -189,7 +192,19 @@ class MainActivity : LoadingActivity() {
                     if (!batch.isNullOrEmpty()) {
                         homeFragment.installBatch(batch)
                     } else {
-                        it.data?.getStringExtra("source")?.let { source -> homeFragment.install(source) }
+                        val data = it.data
+                        val source = data?.getStringExtra("source")
+                        if (!source.isNullOrEmpty()) {
+                            val customName = data.getStringExtra(CloneSetupActivity.EXTRA_CUSTOM_NAME)
+                            val customIcon = data.getStringExtra(CloneSetupActivity.EXTRA_CUSTOM_ICON_URI)
+                            val presetIdx = data.getIntExtra(CloneSetupActivity.EXTRA_DEVICE_PRESET_INDEX, -1)
+                            val openLoc = data.getBooleanExtra(CloneSetupActivity.EXTRA_OPEN_LOCATION_AFTER, false)
+                            if (customName != null || customIcon != null || presetIdx >= 0 || openLoc) {
+                                homeFragment.installWithOptions(source, customName, customIcon, presetIdx, openLoc)
+                            } else {
+                                homeFragment.install(source)
+                            }
+                        }
                     }
                 }
             } catch (e: Exception) {

@@ -5,18 +5,15 @@ import com.onebitmonochrome.blacksbbox.bean.InstalledAppBean
 import com.onebitmonochrome.blacksbbox.data.AppsRepository
 import com.onebitmonochrome.blacksbbox.view.base.BaseViewModel
 
-
 class ListViewModel(private val repo: AppsRepository) : BaseViewModel() {
-
     val appsLiveData = MutableLiveData<List<InstalledAppBean>>()
-
     val loadingLiveData = MutableLiveData<Boolean>()
 
-    fun previewInstalledList() {
-        launchOnUI { repo.previewInstallList() }
+    fun previewInstalledList(includeSystem: Boolean = false) {
+        launchOnUI { repo.previewInstallList(includeSystem) }
     }
 
-    fun getInstallAppList(userID: Int) {
-        launchOnUI { repo.getInstalledAppList(userID, loadingLiveData, appsLiveData) }
+    fun getInstallAppList(userID: Int, includeSystem: Boolean = false) {
+        launchOnUI { repo.getInstalledAppList(userID, loadingLiveData, appsLiveData, includeSystem) }
     }
 }

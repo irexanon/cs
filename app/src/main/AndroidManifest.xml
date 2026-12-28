@@ -158,6 +158,12 @@
             </intent-filter>
         </activity-alias>
         <activity android:name=".view.list.ListActivity" />
+        <activity
+            android:name=".view.clone.CloneSetupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".view.clone.CloneManagementActivity"
+            android:exported="false" />
         <activity android:name=".view.fake.FakeManagerActivity" />
         <activity
             android:name=".view.lock.LockActivity"
@@ -165,14 +171,6 @@
         <activity
             android:name=".view.setting.SelfCheckActivity"
             android:exported="false" />
-        <activity
-            android:name=".view.autotest.AutoTestActivity"
-            android:exported="false"
-            android:launchMode="singleTop" />
-        <service
-            android:name=".autotest.AutoTestService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse|mediaProjection" />
         <activity
             android:name=".view.log.LogActivity"
             android:exported="false" />

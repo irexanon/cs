@@ -5,7 +5,7 @@
     android:id="@+id/list_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
+    android:background="@color/surface"
     tools:context=".view.list.ListActivity">
 
     <LinearLayout
@@ -30,8 +30,53 @@
                 android:background="@color/surface"
                 app:searchBackground="@color/surface"
                 app:type="card" />
-
         </FrameLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/outline_soft" />
+
+        <!-- Exact Clone App Pro "Show all apps" Toggle Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="56dp"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/plus_jakarta_sans"
+                android:text="@string/show_all_apps"
+                android:textColor="@color/on_surface"
+                android:textSize="16sp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switch_show_all"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp" />
+        </LinearLayout>
+
+        <!-- HOT Section Header -->
+        <TextView
+            android:id="@+id/hot_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/surface_container"
+            android:paddingStart="20dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="8dp"
+            android:text="@string/clone_picker_hot"
+            android:textColor="@color/primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <com.github.nukc.stateview.StateView
             android:id="@+id/stateView"
@@ -43,20 +88,17 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingStart="12dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="12dp"
             android:paddingBottom="92dp" />
     </LinearLayout>
 
-    <!-- Clone App Pro Batch Clone Floating Pill -->
+    <!-- Multi-select Batch Clone Floating Pill -->
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/batch_clone_fab"
         android:layout_width="wrap_content"
         android:layout_height="56dp"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="22dp"
-        android:fontFamily="@font/fredoka"
+        android:fontFamily="@font/plus_jakarta_sans"
         android:text="@string/batch_clone_cta"
         android:textAllCaps="false"
         android:textColor="@color/white"
@@ -68,5 +110,4 @@
         app:elevation="5dp"
         app:icon="@drawable/ic_add"
         app:iconTint="@color/white" />
-
 </FrameLayout>

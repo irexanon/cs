@@ -79,7 +79,7 @@ class AppsRepository {
         }
     }
 
-    fun previewInstallList() {
+    fun previewInstallList(includeSystem: Boolean = false) {
         try {
             synchronized(mInstalledList) {
                 val installedApplications: List<ApplicationInfo> =
@@ -90,7 +90,7 @@ class AppsRepository {
                     try {
                         val file = File(installedApplication.sourceDir)
 
-                        if ((installedApplication.flags and ApplicationInfo.FLAG_SYSTEM) != 0)
+                        if (!includeSystem && (installedApplication.flags and ApplicationInfo.FLAG_SYSTEM) != 0)
                                 continue
 
                         if (!AbiUtils.isSupport(file)) continue
@@ -135,14 +135,15 @@ class AppsRepository {
     fun getInstalledAppList(
             userID: Int,
             loadingLiveData: MutableLiveData<Boolean>,
-            appsLiveData: MutableLiveData<List<InstalledAppBean>>
+            appsLiveData: MutableLiveData<List<InstalledAppBean>>,
+            includeSystem: Boolean = false
     ) {
         try {
             loadingLiveData.postValue(true)
             synchronized(mInstalledList) {
                 // Reload every time the list is opened: the startup preload misses apps installed
                 // later, and returns nothing if the ROM's "read app list" permission was not granted yet.
-                previewInstallList()
+                previewInstallList(includeSystem)
                 val blackBoxCore = BlackBoxCore.get()
                 Log.d(TAG, mInstalledList.joinToString(","))
                 val newInstalledList =

@@ -81,14 +81,13 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
     @Override
     public void deleteUser(int userId) throws RemoteException {
         synchronized (mUserLock) {
+            BPackageManagerService.get().deleteUser(userId);
             synchronized (mUsers) {
-                BPackageManagerService.get().deleteUser(userId);
-
                 mUsers.remove(userId);
                 saveUserInfoLocked();
-                BzFileUtils.deleteDir(BEnvironment.getUserDir(userId));
-                BzFileUtils.deleteDir(BEnvironment.getExternalUserDir(userId));
             }
+            BzFileUtils.deleteDir(BEnvironment.getUserDir(userId));
+            BzFileUtils.deleteDir(BEnvironment.getExternalUserDir(userId));
         }
     }
 

@@ -59,6 +59,8 @@ import com.onebitmonochrome.blacksbbox.view.log.LogActivity
 import com.onebitmonochrome.blacksbbox.view.space.SpaceDetailsActivity
 import com.onebitmonochrome.blacksbbox.view.main.MainActivity
 import com.onebitmonochrome.blacksbbox.view.spoof.DeviceSpoofingActivity
+import com.onebitmonochrome.blacksbbox.view.clone.CloneManagementActivity
+import com.onebitmonochrome.blacksbbox.databinding.DialogClonePopupBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -247,6 +249,29 @@ class HomeFragment : Fragment(), DragLayer.Listener {
 
     fun refreshWorkspace() {
         if (::viewModel.isInitialized) viewModel.refreshLayout()
+    }
+
+    fun installWithOptions(
+        source: String,
+        customName: String?,
+        customIconUri: String?,
+        devicePresetIndex: Int,
+        openLocationAfter: Boolean
+    ) {
+        showLoading()
+        viewModel.installWithOptions(
+            source = source,
+            groupId = groupId(),
+            customName = customName,
+            customIconUri = customIconUri,
+            devicePresetIndex = devicePresetIndex
+        ) { userId, pkg, label ->
+            if (openLocationAfter && isAdded) {
+                requireActivity().runOnUiThread {
+                    FollowMyLocationOverlay.startForClone(requireContext(), userId, pkg, label)
+                }
+            }
+        }
     }
 
     fun install(source: String) {
@@ -855,97 +880,31 @@ class HomeFragment : Fragment(), DragLayer.Listener {
     }
 
     private fun showCloneMenu(item: HomeItem.CloneItem, anchor: View) {
+        val ctx = requireContext()
         val clone = item.clone
-        val inFolder = CloneStore.folderOf(clone.key) != null
-        val isLocked = AppLockManager.isCloneLocked(requireContext(), clone.key)
-        val sheet = ExpressiveSheet(
-            context = requireContext(),
-            title = item.name,
-            subtitle = clone.packageName,
-            headerIcon = item.icon
-        )
+        val popupBinding = DialogClonePopupBinding.inflate(layoutInflater)
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setView(popupBinding.root)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
-        sheet.section(R.string.section_customize)
-        sheet.action(R.string.clone_rename, R.drawable.ic_edit_round) {
-            onCloneMenuItem(R.id.clone_rename, item)
+        popupBinding.menuManagement.setOnClickListener {
+            dialog.dismiss()
+            CloneManagementActivity.start(ctx, clone.userId, clone.packageName, item.name)
         }
-        sheet.action(R.string.clone_customize_icon, R.drawable.ic_palette_badge) {
-            showCustomizeDialog(item)
-        }
-        sheet.action(
-            label = getString(R.string.fake_location_title),
-            iconRes = R.drawable.ic_location_pin,
-            badge = item.locationBadge ?: getString(R.string.status_off),
-            selected = item.locationBadge != null
-        ) {
-            FollowMyLocationOverlay.startForClone(
-                requireContext(),
-                clone.userId,
-                clone.packageName,
-                item.name
-            )
-        }
-        sheet.action(
-            label = getString(if (isLocked) R.string.clone_unlock_action else R.string.clone_lock_action),
-            iconRes = if (isLocked) R.drawable.ic_lock_open else R.drawable.ic_lock_shield,
-            badge = getString(if (isLocked) R.string.status_locked else R.string.status_off),
-            selected = isLocked
-        ) {
-            toggleCloneLock(item, isLocked)
-        }
-        sheet.action(R.string.clone_device, R.drawable.ic_phone_identity) {
-            onCloneMenuItem(R.id.clone_device, item)
-        }
-        sheet.action(R.string.clone_proxy, R.drawable.ic_proxy_node) {
-            onCloneMenuItem(R.id.clone_proxy, item)
-        }
-        sheet.action(R.string.blackbox_gallery_menu, R.drawable.ic_gallery_photo) {
-            onCloneMenuItem(R.id.clone_gallery, item)
-        }
-
-        sheet.section(R.string.section_organize)
-        if (inFolder) {
-            sheet.action(R.string.clone_move_out, R.drawable.ic_ungroup) {
-                onCloneMenuItem(R.id.clone_move_out, item)
-            }
-        } else {
-            sheet.action(R.string.clone_move_to_folder, R.drawable.ic_folder_move) {
-                onCloneMenuItem(R.id.clone_move_to_folder, item)
-            }
-        }
-
-        sheet.action(R.string.app_shortcut, R.drawable.ic_shortcut_add) {
+        popupBinding.menuShortcut.setOnClickListener {
+            dialog.dismiss()
             onCloneMenuItem(R.id.app_shortcut, item)
         }
-
-        sheet.section(R.string.section_controls)
-        sheet.action(R.string.clone_view_logs, R.drawable.ic_log_bug) {
-            LogActivity.startForApp(requireContext(), clone.packageName, item.name)
+        popupBinding.menuModify.setOnClickListener {
+            dialog.dismiss()
+            showCustomizeDialog(item)
         }
-        sheet.action(R.string.app_stop, R.drawable.ic_stop_circle) {
-            onCloneMenuItem(R.id.app_stop, item)
-        }
-        if (AppFreezeManager.isGlobalAutoFreezeEnabled()) {
-            sheet.action(R.string.app_freeze_options, R.drawable.ic_snowflake_tinted) {
-                onCloneMenuItem(R.id.app_freeze_options, item)
-            }
-        }
-        if (clone.packageName == SHEALTH_PACKAGE) {
-            val enabled = SamsungHealthCompat.isHostSamsungAccountFallbackEnabled(clone.userId, clone.packageName)
-            sheet.action(
-                if (enabled) R.string.shealth_login_fallback_disable else R.string.shealth_login_fallback_enable,
-                R.drawable.ic_phone_identity
-            ) {
-                onCloneMenuItem(R.id.app_shealth_login_fallback, item)
-            }
-        }
-        sheet.action(R.string.app_clear, R.drawable.ic_broom_clear) {
-            onCloneMenuItem(R.id.app_clear, item)
-        }
-        sheet.action(R.string.clone_delete, R.drawable.ic_delete_trash, destructive = true) {
+        popupBinding.menuDelete.setOnClickListener {
+            dialog.dismiss()
             onCloneMenuItem(R.id.app_remove, item)
         }
-        sheet.show()
+        dialog.show()
     }
 
     private fun toggleCloneLock(item: HomeItem.CloneItem, currentlyLocked: Boolean) {

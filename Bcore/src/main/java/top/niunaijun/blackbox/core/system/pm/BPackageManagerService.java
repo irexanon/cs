@@ -629,10 +629,12 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
 
     @Override
     public void deleteUser(int userId) throws RemoteException {
+        List<String> packageNames;
         synchronized (mPackages) {
-            for (BPackageSettings ps : mPackages.values()) {
-                uninstallPackageAsUser(ps.pkg.packageName, userId);
-            }
+            packageNames = new ArrayList<>(mPackages.keySet());
+        }
+        for (String pkgName : packageNames) {
+            uninstallPackageAsUser(pkgName, userId);
         }
     }
 

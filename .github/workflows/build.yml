@@ -107,14 +107,15 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.8.1
-          name: SwiftSpace v1.8.1 (All-Apps Fast Rolling Auto-Test & Full Subsystem QA)
+          tag_name: v1.9.0
+          name: SwiftSpace v1.9.0 (Clone App Pro Clean UX/UI in Mint Green + Delete Deadlock Fix)
           body: |
-            ## SwiftSpace v1.8.1 — All-Apps Rolling Auto-Test Suite (3x Faster)
-            - **Recommended APK:** `SwiftSpace_1.8.1_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.8.1_universal-release.apk` (all devices)
-            - **New Default `All Phone Apps` Mode:** Removes the 3/6-app cap — automatically discovers and tests **EVERY installed user app on your phone** plus all existing clones in storage-safe rolling waves of 5 (so even 60+ apps never fill up storage).
-            - **3x Faster Adaptive Launch & Capture:** As soon as a launched app renders real UI (`UI_RENDERED`, ~2.2s) or crashes early (`<1.2s`), captures screenshot + logcat + peak RAM and moves to the next app immediately instead of sitting idle for 9+ seconds.
-            - **Full 8-Subsystem Audit:** Tests Fake GPS IPC, Location Favorites, Clone Badges, App Lock clone policy, Isolation/Privacy bridge, Backup JSON round-trip, CloneStore reconcile/dedup, and Zero-Zombie `:pN` process hygiene.
-            - **1-Line-Per-App Master Scorecard:** Top of the report lists every tested app in one scannable table (`PASS`/`WARN`/`FAIL`, clone ms, GMS, dwell ms, RAM, verdict) followed by full stacktraces & a shareable ZIP with all screenshots and engine logs.
+            ## SwiftSpace v1.9.0 — Clone App Pro Clean UX/UI + Core Engine Deadlock Fix
+            - **Recommended APK:** `SwiftSpace_1.9.0_arm64-v8a-release.apk` (64-bit phones) or `SwiftSpace_1.9.0_universal-release.apk` (all devices)
+            - **Removed Auto-Test Bloat:** Deleted the entire Auto-Test suite cleanly.
+            - **Fixed Core Engine Uninstall/Delete Hang (AB-BA Deadlock + CME):** Fixed `BPackageManagerService.deleteUser()` locking `mPackages` before `mInstallLock` while mutating `mPackages` during iteration, and fixed `BUserManagerService.deleteUser()` holding `mUsers` during directory deletion — deleting clones is now instant and deadlock-free.
+            - **Clone App Pro Clean Home Screen (Mint Green):** Full-bleed Mint-Green gradient canvas, minimal header (`SwiftSpace` left, Search + Settings right), 4-column borderless app grid, centered circular `+` FAB, and Clone App Pro's clean 4-item long-press popup (`Management`, `Create Shortcut`, `Modify name/icon`, `Delete`).
+            - **Clone App Pro "Select the app to clone" + "Custom" Pre-Clone Screen:** Added `Show all apps` toggle, `HOT` popular apps section, clean icon + name + green `+` rows, and full pre-clone **Custom** screen (Name, Icon Change, Device privacy preset, Location privacy).
+            - **Clone App Pro "Management" Screen:** Dedicated per-clone Management screen with gradient header, `Stop` & `Restart` pill buttons, `Fix` crash helper (without affecting data), `Device privacy`, `Location privacy`, per-clone `GMS` toggle, `Clear Data`, and per-app logs.
           files: release_apks/*.apk
           make_latest: true
